@@ -269,7 +269,7 @@ room({
     const pan = w.group({ pos: [4.6, 0, .2], rot: [0, -.58, 0], scale: .86 }); board(pan, 3.5, 2.5, 1.62); const sl = (k, y, min, max, step, f) => { const q = w.slider({ label: f(S.opt[k]), min, max, step, value: S.opt[k], width: 1.35, pos: [-.88, y, .06], color: '#b5522a', parent: pan, onChange: v => { S.opt[k] = v; q.set({ label: f(v) }); change(); } }); return q; };
     S.sl = { height: sl('height', 2.56, 20, 250, 5, v => `Høyde ${nf(v)} mm`), twist: sl('twist', 2.04, -360, 360, 15, v => v ? `Vri ${nf(v)}°` : 'Vri: ingen'), wall: sl('wall', 1.52, 0, 12, .5, v => v ? `Hul, vegg ${nf(v, v % 1 ? 1 : 0)} mm` : 'Massiv'), smooth: sl('smooth', 1, 0, 10, 1, v => v ? `Jevn ${v} av 10` : 'Jevn: av') };
     const B = (label, x, y, color, f) => w.button({ label, pos: [x, y, .04], color, parent: pan, onClick: f }); S.bPlate = B(plateL(), .42, 2.5, '#6f7f8f', () => { S.opt.plate = !S.opt.plate; S.bPlate.set({ label: plateL() }); change(); }); S.bOpen = B(openL(), 1.24, 2.5, '#6f7f8f', () => { S.opt.open = !S.opt.open; if (S.opt.open && !S.opt.wall) { S.opt.wall = 3; S.sl.wall.set({ value: 3, label: 'Hul, vegg 3 mm' }); } S.bOpen.set({ label: openL() }); change(); });
-    B('Støp på nytt', .83, 1.74, '#b5522a', () => begin(S.src)); B('Ta med', .42, 1.02, '#c79a4b', () => { if (S.fine) give(); }); B('Lag 3D-fil', 1.24, 1.02, '#2f7f6a', exportFile); w.block({ x: 4.6, z: .2, r: .9 });
+    B('Støp på nytt', .83, 1.74, '#b5522a', () => begin(S.src)); B('Ta med', .42, 1.02, '#c79a4b', () => { if (S.phase !== 'rest' || S.queue || S.dirty) S.w.say('Vent til formen er åpen igjen.'); else if (S.fine) give(); }); B('Lag 3D-fil', 1.24, 1.02, '#2f7f6a', exportFile); w.block({ x: 4.6, z: .2, r: .9 });
     w.light({ color: '#ffe2ba', intensity: 6, range: 9, pos: [0, 5.2, 6.4] }); S.heat = w.light({ color: '#ff9a4a', intensity: 0, range: 11, pos: [0, 2.3, 1.5] });
     w.box({ size: [1.75, .3, .05], pos: [0, .5, 1.62], rot: [-.12, 0, 0], color: cream, rough: .6 }); w.text({ text: 'Legg en ting på bordet', size: .1, color: '#33241c', weight: 650, pos: [0, .505, 1.656], rot: [-.12, 0, 0] });
 
@@ -323,7 +323,7 @@ function paintMetal() {
   const im = glowOf(293 + (mean - 293) * .93); for (const h of S.half) { const C2 = h.m.colors, n = h.n * h.n; for (let q = 0; q < n; q++) { const d = clamp(h.depth[q] * 7, 0, 1); for (let j = 0; j < 3; j++) C2[q * 3 + j] = S.sand[j] * (1 - .5 * d) + d * im.c[j] * im.e * .5; } h.m.touch('colors'); }
 }
 function facts() {
-  const m = S.fine, cm3 = m.volume / 1000, g = cm3 * 1.24, metre = m.volume / (Math.PI * .875 ** 2) / 1000; m.grams = g; S.title.text((S.src.name || 'Uten navn').slice(0, 24) + (S.src.example ? ' (eksempel)' : ''));
+  const m = S.fine, cm3 = m.volume / 1000, g = cm3 * 1.24, metre = m.volume / (Math.PI * .875 ** 2) / 1000; m.grams = g; S.title.text(((S.src.name || 'Uten navn').length > 24 ? (S.src.name || '').slice(0, 23) + '…' : S.src.name || 'Uten navn') + (S.src.example ? ' (eksempel)' : ''));
   const pr = v => nf(v, v < 10 ? 1 : 0); S.vals.text([`${nf(m.dims[0])} × ${nf(m.dims[1])} × ${nf(m.dims[2])} mm`, `${pr(cm3)} cm³`, `${pr(g)} g`, `${pr(metre)} meter`, m.tight ? m.wasOpen ? 'ja, åpen form fikk vegg' : `ja, ${nf(m.i.length / 3)} trekanter` : 'nei', m.parts > 1 ? `løse deler: ${m.parts - 1}` : m.stands && m.lean >= 1 ? `ja, tåler ${nf(m.lean)}° helning` : 'nei, slå på fot'].join('\n')); [0, .5, 1].forEach((k, i) => S.rule[i].text(i === 2 ? `${nf(m.dims[1])} mm` : nf(m.dims[1] * k))); if (S.opt.wall && m.wall) S.sl.wall.set({ label: `Hul, vegg ${nf(m.wall, 1)} mm` }); const top = m.dims[1] * S.scale; S.ruler.scale(1, top / TALL, 1);
 }
 function give() {
@@ -331,6 +331,7 @@ function give() {
   S.gift = w.thing({ name: ('Støpt ' + S.src.name.replace(/^Støpt /, '')).slice(0, 60), from: S.src.thing, pos: [-.62, TABLE + .45, 1.32], facets: { shape: { p: P, i: c.i }, number: +m.grams.toFixed(1), color: S.src.color, text: `${S.src.name}, støpt: ${nf(m.dims[0])} × ${nf(m.dims[1])} × ${nf(m.dims[2])} mm, ${nf(m.grams, m.grams < 10 ? 1 : 0)} g i PLA.` } });
 }
 async function exportFile() {
+  if (S.phase !== 'rest' || S.queue || S.dirty) { S.w.say('Vent til formen er åpen igjen, så får du riktig fil.'); return; }
   const w = S.w, m = S.fine; if (!m) return; if (!m.tight) { w.say('Formen er ikke tett. Prøv å jevne den litt.'); return; } const name = (S.src.name || 'form').toLowerCase().replace(/[^a-z0-9æøå]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40) || 'form';
   const ok = await w.download({ filename: `${name}-${Math.round(m.dims[1])}mm.stl`, data: stl(m.p, m.i, S.src.name || '') }); w.say(ok ? `Ferdig: ${nf(m.dims[1])} mm høy, ${nf(m.grams, m.grams < 10 ? 1 : 0)} g i PLA. Filen er i millimeter.` : 'Filen ble ikke lagret.');
 }

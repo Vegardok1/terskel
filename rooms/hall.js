@@ -10,7 +10,7 @@ room({
     for (const [n, R, r, off] of [[8, 2.2, .72, Math.PI / 8], [8, 3.15, .86, 0]]) for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI + off, b = Math.PI / n, tip = [Math.sin(a) * R, Math.cos(a) * R], l = [Math.sin(a - b) * r, Math.cos(a - b) * r], q = [Math.sin(a + b) * r, Math.cos(a + b) * r]; tri([0, 0], l, tip, off ? '#d99a2b' : '#1f3f8f'); tri([0, 0], tip, q, off ? '#f0bd4a' : '#4a78c9'); }
     w.mesh({ positions: P, indices: I, colors: C, double: true });
     // lyset i taket
-    w.disc({ r: 2.1, pos: [0, H - .012, 0], rot: [Math.PI / 2, 0, 0], color: '#cfe6f6', glow: 1.5, seg: 64 }); w.torus({ r: 2.2, tube: .14, pos: [0, H - .03, 0], rot: [flat, 0, 0], color: '#d9b25e', metal: .7, rough: .35 }); for (let k = 0; k < 6; k++) w.box({ size: [4.2, .07, .06], pos: [0, H - .05, 0], rot: [0, k * Math.PI / 6, 0], color: '#d9b25e', metal: .6, rough: .4 });
+    w.disc({ r: 2.1, pos: [0, H - .012, 0], rot: [Math.PI / 2, 0, 0], color: '#cfe6f6', glow: 1.5, seg: 64, cast: false }); w.torus({ r: 2.2, tube: .14, pos: [0, H - .03, 0], rot: [flat, 0, 0], color: '#d9b25e', metal: .7, rough: .35 }); for (let k = 0; k < 6; k++) w.box({ size: [4.2, .07, .06], pos: [0, H - .05, 0], rot: [0, k * Math.PI / 6, 0], color: '#d9b25e', metal: .6, rough: .4 });
     w.cyl({ r1: 2, r2: 2.9, h: H - .1, open: true, double: true, opacity: .016, color: '#fff3d0', glow: 1, pos: [0, H / 2, 0], cast: false });
     // sokkelen med de første tingene
     w.lathe({ points: [[1.3, 0], [1.3, .07], [1.12, .1], [1.06, .3], [1.22, .38], [1.24, .44], [0, .44]], color: '#f7eedd', seg: 72 }); w.torus({ r: 1.23, tube: .022, pos: [0, .42, 0], rot: [flat, 0, 0], color: '#c9a25a', metal: .8, rough: .3 }); w.block({ x: 0, z: 0, r: 1.15 });

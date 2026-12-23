@@ -4,7 +4,7 @@
   position:fixed;inset:0;z-index:4;display:grid;grid-template-rows:auto auto minmax(0,1fr);background:var(--p);color:var(--i);font:16px/1.5 var(--f);overflow:hidden;text-align:start}
 :root[data-theme=light] .ws{color-scheme:light}:root[data-theme=dark] .ws{color-scheme:dark}
 .ws *,.ws *::before,.ws *::after{box-sizing:border-box;min-width:0}
-.ws [hidden]{display:none!important}
+.ws[hidden],.ws [hidden]{display:none!important}
 .ws h1,.ws h2,.ws h3,.ws h4,.ws p,.ws ul,.ws ol,.ws dl,.ws dd,.ws pre{margin:0;padding:0}
 .ws ul,.ws ol{list-style:none}
 .ws h2{font-size:26px;line-height:1.15;letter-spacing:-.015em;font-weight:650;text-wrap:balance}
