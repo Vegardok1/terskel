@@ -44,7 +44,7 @@ Alle tar `{pos:[x,y,z], rot:[x,y,z], scale, color:'#rrggbb', glow, rough, metal,
 | `w.picture` | `image` (se under), `size:[b,h]` |
 | `w.light` | `color`, `intensity` (1–30), `range`. Høyst 4 per rom |
 | `w.group` | samler andre |
-| `w.button` | `label`, `onClick` |
+| `w.button` | `label`, `onClick`. Alle `onClick` får `(at, h)`, ikke argumentene dine: skriv `onClick: () => start()` |
 | `w.slider` | `label`, `min`, `max`, `value`, `step`, `width`, `onChange` |
 
 Håndtak: `.pos(x,y,z) .rot(x,y,z) .scale(s) .color(c) .glow(g) .opacity(o) .visible(b) .text(s) .set({...}) .onClick(fn) .onThing(fn) .remove()`, og `h.p` er siste plass.
@@ -60,7 +60,7 @@ En ting har **fasetter** (sider): `number`, `text`, `color`, `series` (tallrekke
 Lag nye ting med `w.thing({name, facets, pos, from})`. Send med `from: thing` når den er laget av en annen, så huskes reisen. **Hvert rom skal ta imot en ting og gi noe tilbake som er verdt å bære videre.** Gi gjerne flere fasetter samtidig. En ting som legges ned, blir borte i rommet hvis du ikke selv setter den fram igjen med `w.thing({id: thing.id, ...})` (den ligger fortsatt i lomma). Høyst 32 ting per rom, fjern gamle med `w.unthing(t)`.
 
 ## Ellers
-`w.play(melody, {wave:'sine','triangle','bell','pluck','organ','marimba','bass', bpm, gain, pos})`, `w.say('kort beskjed')`, `w.save(obj)` og `w.saved` (huskes til neste besøk), `w.player` (`x,y,z,yaw,inside`), `w.held` (tingen i hånda, eller null), `w.random()` (fast frø), `w.on('key', d => d.key, d.down)`, `w.go('romid')`, `w.move(x, z, yaw)` (flytter den besøkende), `w.on('taken', d => d.id)` (noen tok en ting).
+`w.play(melody, {wave:'sine','triangle','bell','pluck','organ','marimba','bass', bpm, gain, pos})`, `w.say('kort beskjed')`, `w.save(obj)` og `w.saved` (huskes til neste besøk), `w.player` (`x,y,z,yaw,inside`), `w.held` (tingen i hånda, eller null), `w.random()` (fast frø), `w.on('key', d => d.key, d.down)`, `w.go('romid')`, `w.move(x, z, yaw)` (flytter den besøkende med en gang), `w.walk(x, z)` (lar den besøkende gå dit), `w.on('taken', d => d.id)` (noen tok en ting).
 Med `await`: `w.input({title,placeholder,value,multiline})` → tekst eller null, `w.choose({title,options:[...]})` → indeks eller null, `w.file({accept})` → `{name,text,image}` eller null, `w.download({filename,data})`, `w.ask(prompt,{json:true})` → svar fra Claude (kan avvises), `w.call('Gmail','search_threads',{...})` (bare innebygde rom, må stå i `needs`), `w.can('ask')` → true/false.
 Ferdige hjelpere: `clamp mix hash rng hsl(h,s,l) rgb(c) linear(c) toHsl(c) hex(r,g,b) norm(serie) resample(serie,n) fmt(tall) lathe(profil) relief(bilde) SCALES NAMES`.
 

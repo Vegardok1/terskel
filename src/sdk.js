@@ -48,7 +48,7 @@ function makeRuntime(post, boot = {}) {
     env: o => op('env', o), block: o => { const id = blocks++; op('block', id, o); return { remove: () => op('unblock', id) }; }, ground: o => op('ground', { ...o, heights: Float32Array.from(o.heights) }),
     say: (s, o = {}) => op('say', String(s).slice(0, 400), o), play: (notes, o = {}) => op('play', notes, o), save: o => { w.saved = o; op('save', JSON.parse(JSON.stringify(o))); },
     thing: ({ name, facets, pos, from, id }) => { const g = new Thing({ id, name, facets, trail: from ? [...from.trail] : [] }); op('thing', g.toJSON(), pos || [0, 1.2, 0]); return g; }, unthing: g => op('unthing', g.id || g),
-    on: (e, f) => { events[e] = f; op('listen', e); }, go: id => op('go', id), move: (x, z, yaw) => op('move', x, z, yaw), clear: () => { for (const h of [...H.values()]) h.remove(); },
+    on: (e, f) => { events[e] = f; op('listen', e); }, go: id => op('go', id), move: (x, z, yaw) => op('move', x, z, yaw), walk: (x, z) => op('walk', x, z), clear: () => { for (const h of [...H.values()]) h.remove(); },
     ask: (prompt, o = {}) => svc('ask', { prompt, ...o }), call: (server, tool, args = {}) => svc('call', { server, tool, args }), can: name => svc('can', { name }),
     input: o => svc('input', o), choose: o => svc('choose', o), file: o => svc('file', o || {}), download: o => svc('download', o),
   };
