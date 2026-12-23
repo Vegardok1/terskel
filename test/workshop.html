@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prøve av verkstedet</title>
+<link rel="stylesheet" href="../css/app.css"><link rel="stylesheet" href="../css/workshop.css">
+<style>body{padding:24px;font:16px/1.5 system-ui}dialog{max-width:420px}#log{white-space:pre-wrap;font:13px/1.4 ui-monospace,monospace}</style></head>
+<body><h1>Prøve av verkstedet</h1><p>Rommene prøves i et ekte bur. Claude er en attrapp som først svarer med feil i koden.</p><button id="open">Åpne verkstedet</button><pre id="log"></pre><div id="workshop"></div>
+<script type="module">
+// Attrapp av huset. ?uten=claude slår av Claude, ?tema=dark tvinger mørkt, ?feil=alltid lar aldri Claude lykkes.
+import { createWorkshop, createTester } from '../src/workshop.js'; import { TEMPLATES } from '../src/templates.js';
+const q = new URLSearchParams(location.search), log = (...a) => { window.calls.push(a); document.getElementById('log').textContent += a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') + '\n'; }; window.calls = []; window.prompts = [];
+if (q.get('tema')) document.documentElement.dataset.theme = q.get('tema');
+const text = p => fetch(p).then(r => r.text()), [things, sdk, guide, verksted] = await Promise.all([text('../src/things.js'), text('../src/sdk.js'), text('../docs/ROMGUIDE.md'), text('../rooms/verksted.js')]);
+const rooms = new Map([['verksted', { builtin: true, code: verksted, id: 'verksted', name: 'Verkstedet', about: 'Tegn et rom, så får huset en ny dør.', accent: '#cf3f2b' }]]), testRoom = createTester(things, sdk);
+const GOOD = TEMPLATES[2].code.replace("id: 'ringen'", "id: 'verksted'").replace("name: 'Ringen'", "name: 'Regnhagen'").replace("'Legg fra deg en ting og se formen på tallene i den.'", "'Stolper som vokser når det regner på dem.'").replace(/^\/\/ Ta imot.*\n.*\n/, '// Idé: En hage av stolper der regnet er tallene du bærer inn.\n'), BAD = GOOD.replace('skilt = w.text(', 'skilt = w.tekst('), sleep = ms => new Promise(r => setTimeout(r, ms)); let nth = 0;
+async function sample(prompt, { onText, signal } = {}) {
+  window.prompts.push(prompt); log('sample', ++nth, prompt.length + ' tegn'); const out = nth === 1 || q.get('feil') === 'alltid' ? 'Her er rommet ditt:\n\n```js\n' + BAD + '```\nHåper det passer!' : '```js\n' + GOOD + '```'; await sleep(+q.get('treg') || 300);
+  for (let i = 0; i < out.length; i += 420) { if (signal?.aborted) throw { code: 'cancelled', message: 'aborted', text: out.slice(0, i) }; onText?.({ text: out.slice(0, i + 420), delta: out.slice(i, i + 420) }); await sleep(q.get('treg') ? 120 : 25); } return { text: out, truncated: false };
+}
+const api = {
+  listRooms: () => [...rooms.values()].map(({ code, ...r }) => r), getCode: async id => rooms.get(id)?.code, testRoom, goTo: id => log('goTo', id), sample: async () => q.get('uten') === 'claude' ? null : sample, guide: async () => guide, download: async (f, t) => { log('download', f, t.length); return true; },
+  saveRoom: async code => { const r = await testRoom(code); if (!r.ok) return { ok: false, meta: r.meta, errors: r.errors }; rooms.set(r.meta.id, { ...r.meta, builtin: false, code }); log('saveRoom', r.meta.id); return { ok: true, meta: r.meta, errors: [] }; }, removeRoom: async id => { rooms.delete(id); log('removeRoom', id); },
+  confirm: t => new Promise(ok => { log('confirm', t); const d = document.createElement('dialog'), p = document.createElement('p'); p.textContent = t; const a = document.createElement('button'), b = document.createElement('button'); a.textContent = 'Ja'; b.textContent = 'Avbryt'; a.onclick = () => { d.close(); ok(true); }; b.onclick = () => { d.close(); ok(false); }; d.append(p, a, b); document.body.append(d); d.showModal(); d.addEventListener('close', () => { d.remove(); ok(false); }); }),
+};
+window.ws = createWorkshop(document.getElementById('workshop'), api); window.rooms = rooms; window.api = api; document.getElementById('open').onclick = () => window.ws.open(); if (!q.has('lukket')) await window.ws.open(q.get('rom') || undefined); window.ready = true;
+</script></body></html>

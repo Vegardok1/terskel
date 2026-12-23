@@ -1,0 +1,206 @@
+[
+ {
+  "id": "hall",
+  "name": "Hallen",
+  "about": "Alle dørene begynner her.",
+  "size": [
+   16,
+   5.4,
+   16
+  ],
+  "accent": "#1f49c9",
+  "needs": [],
+  "door": null,
+  "fly": false
+ },
+ {
+  "id": "hage",
+  "name": "Hagen",
+  "about": "Legg noe på jorda, så vokser det til sin egen plante.",
+  "size": [
+   46,
+   14,
+   46
+  ],
+  "accent": "#7c9a5e",
+  "needs": [],
+  "door": null,
+  "fly": true
+ },
+ {
+  "id": "orgel",
+  "name": "Orgelet",
+  "about": "Legg fra deg noe, så spiller orgelet det.",
+  "size": [
+   22,
+   15,
+   25
+  ],
+  "accent": "#2450a8",
+  "needs": [],
+  "door": null,
+  "fly": false
+ },
+ {
+  "id": "stjerner",
+  "name": "Stjernerommet",
+  "about": "Solsystemet slik det står akkurat nå. Send opp noe eget.",
+  "size": [
+   28,
+   16,
+   28
+  ],
+  "accent": "#8a4f3a",
+  "needs": [],
+  "door": null,
+  "fly": false
+ },
+ {
+  "id": "vann",
+  "name": "Speilvannet",
+  "about": "Slipp noe i vannet og se bølgene møtes.",
+  "size": [
+   22,
+   9,
+   24
+  ],
+  "accent": "#c9587a",
+  "needs": [],
+  "door": null,
+  "fly": false
+ },
+ {
+  "id": "stoperi",
+  "name": "Støperiet",
+  "about": "Legg en ting på bordet. Den støpes i metall og blir en ekte 3D-fil.",
+  "size": [
+   18,
+   10,
+   17
+  ],
+  "accent": "#b5522a",
+  "needs": [],
+  "door": null,
+  "fly": false
+ },
+ {
+  "id": "data",
+  "name": "Dataskogen",
+  "about": "Gi skogen en tabell, og gå tur i tallene.",
+  "size": [
+   50,
+   16,
+   54
+  ],
+  "accent": "#5f8f6b",
+  "needs": [],
+  "door": null,
+  "fly": false
+ },
+ {
+  "id": "veveri",
+  "name": "Veveriet",
+  "about": "Legg en ting ved veven. Den blir til et ekte mønster og vevd tøy.",
+  "size": [
+   18,
+   8,
+   17
+  ],
+  "accent": "#2f5d7c",
+  "needs": [],
+  "door": null,
+  "fly": false
+ },
+ {
+  "id": "labyrint",
+  "name": "Labyrinten",
+  "about": "Legg fra deg en ting, og løp gjennom den.",
+  "size": [
+   46,
+   14,
+   54
+  ],
+  "accent": "#c4552f",
+  "needs": [],
+  "door": null,
+  "fly": false
+ },
+ {
+  "id": "verksted",
+  "name": "Verkstedet",
+  "about": "Tegn et rom, så får huset en ny dør.",
+  "size": [
+   15,
+   5.4,
+   13
+  ],
+  "accent": "#cf3f2b",
+  "needs": [],
+  "door": null,
+  "fly": false
+ },
+ {
+  "id": "minne",
+  "name": "Minnepalasset",
+  "about": "Øv til noe. Hvert spørsmål får sin egen nisje og sin egen figur.",
+  "size": [
+   20,
+   9,
+   46
+  ],
+  "accent": "#cf6a42",
+  "needs": [],
+  "door": null,
+  "fly": false
+ },
+ {
+  "id": "orakel",
+  "name": "Orakelet",
+  "about": "Legg ned en ting eller to, og spør.",
+  "size": [
+   16,
+   9.4,
+   16
+  ],
+  "accent": "#3f9c86",
+  "needs": [
+   "ask",
+   "Wolfram"
+  ],
+  "door": null,
+  "fly": false
+ },
+ {
+  "id": "tid",
+  "name": "Tidsrommet",
+  "about": "Uka foran deg er et landskap. En runde er et døgn.",
+  "size": [
+   46,
+   12,
+   46
+  ],
+  "accent": "#e0803f",
+  "needs": [
+   "Google Calendar"
+  ],
+  "door": null,
+  "fly": false
+ },
+ {
+  "id": "post",
+  "name": "Postrommet",
+  "about": "Innboksen din som et gammelt sorteringskontor.",
+  "size": [
+   13,
+   5.6,
+   13
+  ],
+  "accent": "#a93226",
+  "needs": [
+   "Gmail",
+   "ask"
+  ],
+  "door": null,
+  "fly": false
+ }
+]
