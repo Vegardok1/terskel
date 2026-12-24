@@ -30,3 +30,5 @@ Dette stiller Claude seg selv hver gang en runde er ferdig. Promptet får lov ti
 
 | Runde | Når | Svakest før | Gjort | Dom |
 |---|---|---|---|---|
+| 1 | 24.12 kl. 14–17 | Terskel var flott å se på, men uten grunn til å komme tilbake | Nytt produkt: fysikk, tegning, app, 18 oppdrag, lyd, deling | Vegi: «helt nydelig, elsker designet». Dommeren stoppet på bruksgrensen |
+| 2 | 24.12 kl. 17–18 | Mange scener var nesten svarte, og det manglet et øyeblikk som får folk til å måpe | Følsomme farger, Slank den, fra bilde, jordskjelv med tre oppdrag, naturens svar, dagsresultat, diagram, Regn først. Rettet falsk knekking og falsk friksjon | Venter på dommeren |

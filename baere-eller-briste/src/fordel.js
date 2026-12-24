@@ -41,11 +41,11 @@ function en(ks, ting, w) {
     const P = [], R = [], myk = []; ks.forEach((k, i) => { const r = k._r; if (!st[i]) return; if (k.slag === 'k') { if (st[i] === 1) { P.push([[r, 1]], [[r + 1, 1]]); R.push(r, r + 1); } else { myk.push(P.length + 1); P.push([[r, 1], [r + 1, st[i] === 2 ? k.mu : -k.mu]], [[r + 1, 1]]); R.push(r, r + 1); } } else { const c = k.slag === 'tau' ? 1 : k.slag === 'feste' ? 3 : 2; for (let q = 0; q < c; q++) { P.push([[r + q, 1]]); R.push(r + q); } } });
     const z = P.length, N = z + 3 * nb, K = new Float64Array(N * N), b = new Float64Array(N); if (!z) return false;
     for (let i = 0; i < z; i++) { for (let j = 0; j < z; j++) { let q = 0; for (const [c, v] of P[j]) q += C[R[i] * m + c] * v; K[i * N + j] = q; } for (let e = 0; e < 3 * nb; e++) K[i * N + z + e] = A[e * m + R[i]]; }
-    for (const i of myk) K[i * N + i] += 60; // den som glir, kan så vidt gi etter, ellers går ikke likevekten alltid opp
+    for (const i of myk) K[i * N + i] += 3000; // den som glir, kan så vidt gi etter, ellers går ikke likevekten alltid opp
     for (let e = 0; e < 3 * nb; e++) { for (let j = 0; j < z; j++) { let q = 0; for (const [c, v] of P[j]) q += A[e * m + c] * v; K[(z + e) * N + j] = q; } K[(z + e) * N + z + e] = -1e-9; b[z + e] = rhs0[e]; }
     if (!lu(K, b, N)) return false; lam.fill(0); for (let j = 0; j < z; j++) for (const [c, v] of P[j]) lam[c] += b[j] * v;
     let ch = false, big = 0; for (let j = 0; j < m; j++) big = Math.max(big, Math.abs(lam[j]));
-    ks.forEach((k, i) => { const r = k._r; if (k.slag !== 'k' && k.slag !== 'tau') return; if (st[i] && lam[r] < -1e-6 * big) { st[i] = 0; ch = true; return; } if (!st[i]) { let g = 0; for (let j = 0; j < m; j++) g += C[r * m + j] * lam[j]; for (let e = 0; e < 3 * nb; e++) g += A[e * m + r] * b[z + e]; if (g < -1e-6 * big && it < 6) { st[i] = 1; ch = true; } return; } if (k.slag === 'k' && st[i] === 1 && Math.abs(lam[r + 1]) > k.mu * lam[r] * 1.0001 + 1e-9 * big) { st[i] = lam[r + 1] > 0 ? 2 : 3; ch = true; } });
+    ks.forEach((k, i) => { const r = k._r; if (k.slag !== 'k' && k.slag !== 'tau') return; if (st[i] && lam[r] < -1e-6 * big) { st[i] = 0; ch = true; return; } if (!st[i]) { let g = 0; for (let j = 0; j < m; j++) g += C[r * m + j] * lam[j]; for (let e = 0; e < 3 * nb; e++) g += A[e * m + r] * b[z + e]; if (g < -1e-6 * big && it < 6) { st[i] = 1; ch = true; } return; } if (k.slag === 'k' && st[i] > 1 && it < 6 && Math.abs(lam[r + 1]) < k.mu * lam[r] * .97) { st[i] = 1; ch = true; return; } /* den trengte ikke gli likevel */ if (k.slag === 'k' && st[i] === 1 && Math.abs(lam[r + 1]) > k.mu * lam[r] * 1.0001 + 1e-9 * big) { st[i] = lam[r + 1] > 0 ? 2 : 3; ch = true; } });
     if (!ch) { good = true; break; }
   }
   if (!good) return false;

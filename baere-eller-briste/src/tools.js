@@ -5,14 +5,14 @@ import { lengde, vekt, grader, tall } from './tall.js';
 
 export const GRUPPER = [
   { id: 'hand', navn: 'Hånd', v: ['hand'] }, { id: 'tegn', navn: 'Tegn', v: ['strek', 'frihand', 'boks', 'sirkel'] }, { id: 'kutt', navn: 'Kutt', v: ['visk', 'snitt', 'hull'] },
-  { id: 'fest', navn: 'Fest', v: ['bolt', 'feste', 'tau'] }, { id: 'last', navn: 'Last', v: ['lodd', 'kule', 'presse', 'bil'] }, { id: 'maal', navn: 'Mål', v: ['foler', 'maalsnitt'] },
+  { id: 'fest', navn: 'Fest', v: ['bolt', 'feste', 'tau'] }, { id: 'last', navn: 'Last', v: ['lodd', 'kule', 'presse', 'bil'] }, { id: 'maal', navn: 'Mål', v: ['foler', 'maalsnitt', 'diagram'] },
 ];
-export const NAVN = { hand: 'Hånd', strek: 'Strek', frihand: 'Frihånd', boks: 'Boks', sirkel: 'Sirkel', visk: 'Sag', snitt: 'Rett snitt', hull: 'Hull', bolt: 'Bolt', feste: 'Feste', tau: 'Tau', lodd: 'Lodd', kule: 'Kule', presse: 'Presse', bil: 'Lastebil', foler: 'Føler', maalsnitt: 'Snitt' };
+export const NAVN = { hand: 'Hånd', strek: 'Strek', frihand: 'Frihånd', boks: 'Boks', sirkel: 'Sirkel', visk: 'Sag', snitt: 'Rett snitt', hull: 'Hull', bolt: 'Bolt', feste: 'Feste', tau: 'Tau', lodd: 'Lodd', kule: 'Kule', presse: 'Presse', bil: 'Lastebil', foler: 'Føler', maalsnitt: 'Snitt', diagram: 'Diagram' };
 export const HJELP = {
   hand: 'Dra for å flytte. Når tiden går, drar du med kraft.', strek: 'Dra fra ende til ende.', frihand: 'Tegn formen fritt.', boks: 'Dra fra hjørne til hjørne.', sirkel: 'Dra ut fra midten.',
   visk: 'Dra over det du vil ha bort. Trykk på et lodd eller en bolt for å fjerne det.', snitt: 'Dra en strek, så deles tingen der.', hull: 'Trykk der hullet skal være, eller dra for størrelsen.',
   bolt: 'Trykk der to ting overlapper, eller på én ting for å feste den til veggen bak. Kan svinge.', feste: 'Som en bolt, men kan ikke svinge.', tau: 'Dra fra det ene festet til det andre.',
-  lodd: 'Trykk der loddet skal stå.', kule: 'Trykk der kula skal ligge.', presse: 'Trykk der pressa skal treffe, og dra for retning.', bil: 'Trykk der bilen skal starte.', foler: 'Hold over et punkt. Trykk for å sette den fast.', maalsnitt: 'Dra tvers over noe for å se kreftene i snittet.',
+  lodd: 'Trykk der loddet skal stå.', kule: 'Trykk der kula skal ligge.', presse: 'Trykk der pressa skal treffe, og dra for retning.', bil: 'Trykk der bilen skal starte.', foler: 'Hold over et punkt. Trykk for å sette den fast.', maalsnitt: 'Dra tvers over noe for å se kreftene i snittet.', diagram: 'Trykk på noe avlangt for å se skjærkraft og moment langs hele.',
 };
 const TEGNER = new Set(['strek', 'frihand', 'boks', 'sirkel']), KUTTER = new Set(['visk', 'snitt', 'hull']);
 export const gruppeFor = v => GRUPPER.find(g => g.v.includes(v)), harBredde = v => v === 'strek' || v === 'frihand' || v === 'visk' || v === 'hull';
@@ -59,11 +59,11 @@ export class Verktoy {
   loddstr(kg) { const { w } = this; return w.bredde * Math.min(.075, Math.max(.022, .03 * Math.cbrt(kg / (w.refKg || w._refKg())))); }
 
   // ---------- pekeren ----------
-  sveve(p) { this.svev = p; if (!this.a) this.snapp = this.v === 'hand' || this.v === 'visk' || this.v === 'foler' ? p : this.magnet(p); }
+  sveve(p) { this.svev = p; if (!this.a) this.snapp = this.v === 'hand' || this.v === 'visk' || this.v === 'foler' || this.v === 'diagram' ? p : this.magnet(p); }
   borte() { this.svev = null; this.snapp = null; }
   ned(p) {
     const { app, v } = this; this.p = p; this.feil = null; this.svev = p.beroring ? null : p; this.bekreft = false;
-    if (v === 'hand') return this._handNed(p); if (v === 'foler') { this.a = p; app.foler = { x: p.x, y: p.y, beroring: p.beroring }; return true; }
+    if (v === 'hand') return this._handNed(p); if (v === 'diagram') { app.settDiagram(p.x, p.y); return false; } if (v === 'foler') { this.a = p; app.foler = { x: p.x, y: p.y, beroring: p.beroring }; return true; }
     if (v === 'visk') { app.S.husk(); this.n = 0; this.a = p; this.pts = [[p.x, p.y]]; this.ferdig = 0; this.sist = 0; return true; }
     this.a = this.v === 'frihand' ? { x: p.x, y: p.y } : this.magnet(p); this.b = { ...this.a }; if (v === 'frihand') { this.pts = [[p.x, p.y]]; this.glatt = [p.x, p.y]; } this.snapp = this.a; return true;
   }
@@ -155,7 +155,7 @@ export class Verktoy {
     if (v === 'bolt' || v === 'feste') { const q = a || m || s; if (!q) return; const n = app.S.w.ting.filter(t => t.type !== 'kasse' && t.type !== 'hjul' && t.type !== 'presse' && app.S.w._i(t, q.x, q.y)), d = n.filter(t => t.dyn), [u, w] = X([q.x, q.y]); x.strokeStyle = d.length ? na : T.dempet; x.lineWidth = 2; x.beginPath(); x.arc(u, w, 9, 0, 7); if (v === 'feste') x.rect(u - 13, w - 13, 26, 26); x.stroke(); if (d.length) for (const t of n.slice(-2)) omriss(app.S.w.verdensflate(t), null, na, 1); app.lapp({ sx: u, sy: w, beroring: q.beroring }, [!d.length ? 'Ingenting å feste her' : n.length > 1 ? 'Holder to ting sammen' : 'Fester til veggen bak'], false, true); return; }
     if (v === 'tau') { const q = m || s; if (a) { x.strokeStyle = na; x.lineWidth = 2; x.beginPath(); x.moveTo(...X([a.x, a.y])); x.lineTo(...X([b.x, b.y])); x.stroke(); krok(a, a.slag); krok(b, b.slag); app.lapp(this.p, [lengde(Math.hypot(b.x - a.x, b.y - a.y))]); } else if (q) krok(q, q.slag); return; }
     if (v === 'maalsnitt') { if (a) { x.strokeStyle = na; x.lineWidth = 1.5; x.beginPath(); x.moveTo(...X([a.x, a.y])); x.lineTo(...X([b.x, b.y])); x.stroke(); } else if (m || s) krok(m || s); return; }
-    if (v === 'foler') return;
+    if (v === 'foler' || v === 'diagram') return;
     const q = a || m || s; if (!q) return; const o = this.lastform(q, b || q, a && b ? Math.hypot(b.x - a.x, b.y - a.y) * k : 0); if (!o) return; const r = this.loddstr(app.kg), kant = T.messing, svak = T.messingsvak;
     if (o.type === 'lodd') { omriss(G.translate([LODD.map(p => [p[0] * r, p[1] * r])], o.x, o.y + r), svak, kant); app.lapp({ sx: X([o.x, o.y + 2 * r])[0], sy: X([o.x, o.y + 2 * r])[1] }, [vekt(o.kg)], false, true); }
     else if (o.type === 'kule') { omriss(G.circle(o.x, o.y, r, 40), svak, kant); app.lapp({ sx: X([o.x, o.y + r])[0], sy: X([o.x, o.y + r])[1] }, [vekt(o.kg)], false, true); }

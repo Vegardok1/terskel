@@ -3,6 +3,7 @@
 import { ikon } from './ikoner.js';
 import { GRUPPER, NAVN, HJELP, gruppeFor, harBredde } from './tools.js';
 import { MATERIALER } from './materials.js';
+import { TYPER as RT } from './regn.js';
 import { STORRELSER, TYNGDE, TYKKELSER, FORSOK, storrelseFor } from './benk.js';
 import { lengde, vekt, kraft, moment, mpa, prosent, med, lesKg, tall } from './tall.js';
 
@@ -18,6 +19,7 @@ const ik = (n, s) => { const e = document.createElement('span'); e.className = '
 const knapp = (navn, ikn, fn, o = {}) => h('button.ikknapp', { 'aria-label': navn, title: o.tips || navn, onclick: fn, ...o.o, class: o.class }, ik(ikn, o.str), o.tekst && h('span', {}, o.tekst));
 export const ordmerke = () => h('span.ordmerke', {}, 'Bære eller ', h('span.brist', { 'data-t': 'briste' }, 'briste'));
 const NS = 'http://www.w3.org/2000/svg', s = (t, a = {}, ...b) => { const e = document.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); e.append(...b); return e; };
+const REGNTYPER = RT.map(t => [t.id, t.navn]);
 const sett = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 
 export class Ui {
@@ -30,11 +32,11 @@ export class Ui {
 
   // ---------- øverst ----------
   _topp() {
-    const a = this.app; this.nav = h('nav', { 'aria-label': 'Hovedmeny' }, ...[['Oppdrag', () => this.visKart()], ['Fri benk', () => this.visBenk()], ['Byggverk', () => this.visByggverk()], ['Del', () => this.visDel()], ['Innstillinger', () => this.visInnst()]].map(([n, f]) => h('button', { onclick: f }, n)));
+    const a = this.app; this.nav = h('nav', { 'aria-label': 'Hovedmeny' }, ...[['Oppdrag', () => this.visKart()], ['Regn', () => { this.lukk(); a.regn(); }], ['Fri benk', () => this.visBenk()], ['Byggverk', () => this.visByggverk()], ['Del', () => this.visDel()], ['Innstillinger', () => this.visInnst()]].map(([n, f]) => h('button', { onclick: f }, n)));
     this.opp = h('div#oppdrag', { hidden: true }); return h('header#topp', {}, h('button#hjem', { 'aria-label': 'Bære eller briste. Til åpningsbildet', onclick: () => a.visAapning() }, ordmerke()), this.opp, this.nav,
       h('div.smaa', {}, this.a1 = knapp('Angre', 'angre', () => a.angre()), this.a2 = knapp('Gjør om', 'gjorom', () => a.gjorom()), knapp('Meny', 'meny', () => this.visMeny())));
   }
-  visMeny() { this._skuff('Meny', h('div.menyliste', {}, ...[['oppdrag', 'Oppdrag', () => this.visKart()], ['benk', 'Fri benk', () => this.visBenk()], ['lagre', 'Byggverk', () => this.visByggverk()], ['del', 'Del og eksporter', () => this.visDel()], ['juster', 'Innstillinger', () => this.visInnst()], ['hjelp', 'Slik virker det', () => this.visSlik()]].map(([i, n, f]) => h('button', { onclick: f }, ik(i), n)))); }
+  visMeny() { this._skuff('Meny', h('div.menyliste', {}, ...[['oppdrag', 'Oppdrag', () => this.visKart()], ['benk', 'Fri benk', () => this.visBenk()], ['diagram', 'Regn først', () => { this.lukk(); app.regn(); }], ['lagre', 'Byggverk', () => this.visByggverk()], ['del', 'Del og eksporter', () => this.visDel()], ['juster', 'Innstillinger', () => this.visInnst()], ['hjelp', 'Slik virker det', () => this.visSlik()]].map(([i, n, f]) => h('button', { onclick: f }, ik(i), n)))); }
 
   // Oppdragslinja: hva du skal, og vekten din som en målestrek
   oppdater() { this._oppdrag(); this._verktoy(); this._valg(); this._knapper(); }
@@ -96,6 +98,17 @@ export class Ui {
     const gl = (n, k, a, z, st) => h('label.glid', {}, h('span', {}, n), h('input', { type: 'range', min: a, max: z, step: st, value: String(I[k]), 'aria-label': n, oninput: e => { I[k] = +e.target.value; snart(); } })), br = (n, k) => h('label.bryter', {}, h('span', {}, n), h('input', { type: 'checkbox', role: 'switch', onchange: e => { I[k] = e.target.checked; snart(); } }));
     this._skuff('Fra bilde', h('div.fotoramme', {}, c), ut, gl('Hvor mye som blir med', 'terskel', -1, 1, .05), gl('Tykkere strek', 'tykkere', 0, 9, .5), br('Fyll det som er omringet', 'fyll'), br('Snu lyst og mørkt', 'snu'), h('div.stoffer', { role: 'radiogroup', 'aria-label': 'Materiale' }, ...Object.values(MATERIALER).map(q => h('button', { role: 'radio', 'aria-checked': q.id === mat, onclick: e => { mat = q.id; for (const k of e.currentTarget.parentNode.children) k.setAttribute('aria-checked', k === e.currentTarget); } }, h('i.prove', { style: { '--f': q.farge } }), h('span', {}, q.navn)))), knappen); this.visKort(null); regn();
   }
+  // ---------- regn først ----------
+  visRegn(O) {
+    const { app } = this; if (!O) { if (this.regnB) this.regnB.hidden = true; document.body.classList.remove('regner', 'slapp'); return; } if (!this.regnB) this.rot.append(this.regnB = h('section#regn', { 'aria-label': 'Regneoppgave' })); const e = this.regnB; e.hidden = false; document.body.classList.add('regner'); document.body.classList.toggle('slapp', O.slapp); const T = O.m.TYPER, alle = O.sporsmal.every(q => q.rett || q.vist), fokus = document.activeElement?.dataset?.q, n = app.framgang.regn?.n || 0; this._maalt = [];
+    fyll(e, h('button.lenke.ut', { onclick: () => this.visKart() }, 'Til oppdragene'), h('header', {}, h('label.typevalg', {}, h('span', {}, 'Regn først'), h('select', { 'aria-label': 'Type oppgave', onchange: v => app.regn(v.target.value) }, ...T.map(t => h('option', { value: t.id, selected: t.id === O.type }, t.navn)))), n > 0 && h('output', { title: 'Riktige svar til nå' }, `${n} riktige`)),
+      h('p.oppg', {}, O.tekst), h('p.svak', {}, 'Bruk g = 9,81 m/s², og se bort fra vekta til det som bærer.'),
+      h('ol.deler', {}, ...O.sporsmal.map((q, i) => { const m = h('p.maalt', { hidden: !O.slapp || !q.maaling }, 'Målt i verdenen: ', h('b', {}, q.maalt || '…')); this._maalt[i] = m; const felt = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: q.svart, 'data-q': i, 'aria-label': `${q.tekst}, svar i ${q.enhet}`, 'aria-invalid': q.rett === false, onkeydown: k => { if (k.key === 'Enter') { k.preventDefault(); app.regnSvar(q, felt.value); } k.stopPropagation(); }, onchange: () => { if (felt.value !== q.svart) app.regnSvar(q, felt.value); } });
+        return h('li', { class: q.rett ? 'rett' : q.rett === false ? 'galt' : '' }, h('span.spm', {}, h('b', {}, 'abc'[i] + ')'), ' ' + q.tekst), h('div.svar', {}, felt, h('span', {}, q.enhet), q.rett ? h('em', {}, 'Riktig') : q.rett === false ? h('em', {}, 'Ikke helt') : null, h('button.lenke', { onclick: () => { q.vist = !q.vist; this.visRegn(O); } }, q.vist ? 'Skjul' : 'Vis utregning')), q.vist && h('div.steg', {}, ...q.steg.map(s => h('p', {}, s))), m); })),
+      h('div.knapper', {}, h('button.vanlig', { onclick: () => app.regn(O.type) }, 'Ny oppgave'), h('button.hoved', { onclick: () => (O.slapp ? (app.spol(), O.slapp = false, app.diagramId = null, this.visRegn(O)) : app.regnSlipp()) }, O.slapp ? 'Spol tilbake' : alle ? 'Slipp og se' : 'Slipp likevel')));
+    if (fokus !== undefined) { const f = e.querySelectorAll('input')[+fokus + (O.sporsmal[+fokus]?.rett ? 1 : 0)] || e.querySelectorAll('input')[+fokus]; f?.focus({ preventScroll: true }); }
+  }
+  visRegnMaalt(O) { O.sporsmal.forEach((q, i) => { const m = this._maalt?.[i]; if (m && q.maaling) { m.hidden = false; sett(m.lastChild, q.maalt || '…'); } }); }
   // ---------- slank den ----------
   visSlank(S, o = {}) {
     const { app } = this; if (!S) { this.slankB?.remove(); this.slankB = null; document.body.classList.remove('slanker'); return; } document.body.classList.add('slanker');
@@ -232,7 +245,7 @@ export class Ui {
     const glass = (o, x = {}) => { const c = h('canvas', { width: 280, height: 186 }), f = F[o.id]; app.miniOppdrag(c, o); return h('button.glass', { class: o === neste ? 'neste' : f ? 'klart' : '', 'aria-label': `${o.navn}${f ? `, ${f.stjerner} av 3 stjerner` : ''}`, onclick: () => { this.lukk(); app.startOppdrag(o, x); } }, c, h('span.navn', {}, o.navn), f ? h('span.st', {}, ...[1, 2, 3].map(i => ik(i <= f.stjerner ? 'stjernef' : 'stjerne', 13))) : x.under ? h('small', {}, x.under) : null); };
     const D = app.dagens, delte = h('div.rutenett', {}, h('p.svak', {}, 'Henter …')), sum = OP.reduce((a, o) => a + (F[o.id]?.stjerner || 0), 0);
     fyll(K, h('header', {}, h('h2', {}, 'Oppdrag'), OP.length ? h('p.sum', {}, `${sum} av ${OP.length * 3}`, ik('stjernef', 14)) : null, knapp('Lukk', 'lukk', () => this.lukk())), h('div.inn', {},
-      D && h('section.dagens', {}, h('div', {}, h('h3', {}, 'Dagens'), h('p', {}, D.tekst), h('p.svak', {}, app.dagerPaaRad() > 1 ? `Likt for alle i dag. Du har ${app.dagerPaaRad()} dager på rad.` : 'Likt for alle i dag. Ny i morgen.')), glass(D, { fra: 'dagens' })), ...[...kap].map(([k, l]) => h('section', {}, h('h3', {}, k), h('div.rutenett', {}, ...l.map(o => glass(o))))), !OP.length && h('p.svak', {}, 'Oppdragene er ikke på plass ennå. Prøv benken så lenge.'),
+      D && h('section.dagens', {}, h('div', {}, h('h3', {}, 'Dagens'), h('p', {}, D.tekst), h('p.svak', {}, app.dagerPaaRad() > 1 ? `Likt for alle i dag. Du har ${app.dagerPaaRad()} dager på rad.` : 'Likt for alle i dag. Ny i morgen.')), glass(D, { fra: 'dagens' })), h('section.dagens.regninn', {}, h('div', {}, h('h3', {}, 'Regn først'), h('p', {}, 'Statikk i eksamensstil, med nye tall hver gang. Svar først, så slipper du lasten og ser om verdenen er enig.')), h('div.typer', {}, ...REGNTYPER.map(([id, n]) => h('button.vanlig', { onclick: () => app.regn(id) }, n)))), ...[...kap].map(([k, l]) => h('section', {}, h('h3', {}, k), h('div.rutenett', {}, ...l.map(o => glass(o))))), !OP.length && h('p.svak', {}, 'Oppdragene er ikke på plass ennå. Prøv benken så lenge.'),
       h('section', {}, h('h3', {}, 'Delte'), delte), h('section', {}, h('h3', {}, 'Lag ditt eget'), h('p.svak', {}, 'Bygg noe på benken, sett et mål, klar det selv, og del det.'), h('div.knapperad', {}, h('button.vanlig', { onclick: () => { this.lukk(); if (app.oppdrag || app.side === 'aapning') { app.nyBenk(); this.si('Bygg noe med et lodd, og velg så «Lag oppdrag» under Fri benk.', 5000); } else this.visLag(); } }, 'Lag oppdrag')), app.C?.klar && h('div', {}, h('p.svak', {}, 'Eller be Claude lage et:'), this._claude()))));
     K.querySelector('header button').focus({ preventScroll: true }); const N = K.querySelector('.neste'); if (N && N.getBoundingClientRect().bottom > innerHeight) N.scrollIntoView({ block: 'center' });
     const visDelte = async () => { const L = await app.trygt(() => app.L.oppdrag(), []); fyll(delte, ...(L?.length ? L.map(o => h('div.delt', {}, h('button.glass', { onclick: async () => { const q = await app.trygt(() => app.L.hentOppdrag(o.id)); if (!q) return this.si('Fikk ikke hentet oppdraget.'); this.lukk(); app.startOppdrag(q.oppdrag || q, { fra: 'delt', id: o.id }); } }, bilde(o.bilde) ? h('img', { src: o.bilde, alt: '', loading: 'lazy' }) : h('i.tomt'), h('span.navn', {}, o.navn), h('small', {}, o.venter ? 'Sendes når du er på nett' : o.meg ? 'Delt av deg' : o.av ? `av ${o.av}` : dato(o.tid))), o.meg && slettknapp(o.navn, async () => { await app.trygt(() => app.L.slettOppdrag(o.id)); visDelte(); }))) : [h('p.svak', {}, app.L.delt ? 'Ingen har delt noe ennå. Bli den første.' : 'Oppdrag du deler med kode, åpnes under Del.')])); }; await visDelte();

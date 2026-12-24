@@ -33,7 +33,7 @@ const NAIV = {
   'storebrua': { 'bare et dekke': [del(boks(-9.9, -.9, 9.9, -.06))] },
 };
 
-if (!bare) ok('16–18 oppdrag', OPPDRAG.length >= 16 && OPPDRAG.length <= 18, OPPDRAG.length); ok('ulike id-er', new Set(OPPDRAG.map(o => o.id)).size === OPPDRAG.length);
+if (!bare) ok('16–24 oppdrag', OPPDRAG.length >= 16 && OPPDRAG.length <= 24, OPPDRAG.length); ok('ulike id-er', new Set(OPPDRAG.map(o => o.id)).size === OPPDRAG.length);
 for (const o of OPPDRAG) {
   if (bare && !bare.includes(o.id)) continue; const n = o.navn, F0 = feil, s = sjekk(o); ok(`${n}: kontrollen godtar`, s === null, s);
   const setn = t => t.split(/[.!?](?:\s|$)/).filter(x => x.trim()).length; ok(`${n}: høyst to setninger, og én i forklaringen`, setn(o.tekst) <= 2 && setn(o.laer) === 1 && o.hint.length > 0 && !/\bai\b/i.test(o.tekst)); ok(`${n}: tåler JSON`, JSON.stringify(JSON.parse(JSON.stringify(o))) === JSON.stringify(o));

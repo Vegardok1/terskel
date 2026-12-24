@@ -7,6 +7,11 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **21 oppdrag** og ett nytt hver dag
 - **Fri benk** fra lommestørrelse til bro på 60 meter, åtte materialer, fire tyngdekrefter
 - **Snitt** hvor som helst: normalkraft, skjærkraft, moment og spenning over tverrsnittet
+- **Slank den:** se formen vokse fram når alt som ikke bærer, forsvinner (topologioptimering, regnet mens du ser på)
+- **Regn først:** statikkoppgaver i eksamensstil med a, b og c. Svar, slipp lasten, og se om verdenen er enig
+- **Diagram:** skjærkraft og moment tegner seg selv under hva som helst, også mens bilen kjører over
+- **Fra bilde:** tegn på papir, ta bilde, og sett tegningen på bordet
+- **Jordskjelv** fra 0,1 til 1 g
 - **Lag egne oppdrag** og del dem som en kort tekstkode
 - **Eksporter** delen din til 3D-print (STL), laserkutter (SVG) eller CAD (DXF)
 
