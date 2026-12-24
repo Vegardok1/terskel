@@ -1,0 +1,135 @@
+// Styrkeregning i skiver (plan spenning) med trekanter av andre orden. Regnes ferdig én gang per form,
+// så hver ny belastning bare koster én rask løsning. Kreftene inn trenger ikke være i balanse:
+// det som mangler, blir til akselerasjon, akkurat som for en ekte kloss (d'Alembert).
+// Enheter er SI: meter, newton, pascal. x, y er i formens eget koordinatsystem.
+import { mesh } from './mesh.js';
+
+export class Fem {
+  // flate: [ytterring, hull …] i meter. nu: Poissons tall. opts går videre til nettet.
+  constructor(flate, nu = .35, opts = {}) {
+    const m = opts.mesh || mesh(flate, opts), nv = m.x.length, tri = m.tri, ne = tri.length / 3; this.nu = nu; this.ne = ne; this.h = m.h;
+    // Midtpunkter på kantene → seks punkter per trekant
+    const em = new Map(), el = new Int32Array(ne * 6), X = [...m.x], Y = [...m.y], N = 1 << 20, cnt = [];
+    for (let e = 0; e < ne; e++) for (let k = 0; k < 3; k++) { const a = tri[e * 3 + k], b = tri[e * 3 + (k + 1) % 3]; el[e * 6 + k] = a; const key = a < b ? a * N + b : b * N + a; let id = em.get(key); if (id === undefined) { id = X.length; em.set(key, id); X.push((X[a] + X[b]) / 2); Y.push((Y[a] + Y[b]) / 2); cnt[id] = 0; } cnt[id]++; el[e * 6 + 3 + k] = id; }
+    const n = this.n = X.length; this.nv = nv;
+    // Nummerering som gir smalt bånd (Cuthill–McKee baklengs)
+    const nb = Array.from({ length: n }, () => new Set()); for (let e = 0; e < ne; e++) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if (i !== j) nb[el[e * 6 + i]].add(el[e * 6 + j]);
+    const ord = rcm(nb), pos = new Int32Array(n); ord.forEach((v, i) => { pos[v] = i; });
+    this.x = new Float64Array(n); this.y = new Float64Array(n); for (let v = 0; v < n; v++) { this.x[pos[v]] = X[v]; this.y[pos[v]] = Y[v]; } for (let i = 0; i < el.length; i++) el[i] = pos[el[i]]; this.el = el;
+    // Randen som kanter [hjørne, midt, hjørne], orientert med materialet til venstre
+    const ed = []; for (let e = 0; e < ne; e++) for (let k = 0; k < 3; k++) { const a = tri[e * 3 + k], b = tri[e * 3 + (k + 1) % 3], id = em.get(a < b ? a * N + b : b * N + a); if (cnt[id] === 1) ed.push(pos[a], pos[id], pos[b]); } this.edges = Int32Array.from(ed);
+    this.edgeW = new Float64Array(n); this.onEdge = new Uint8Array(n); for (let i = 0; i < ed.length; i += 3) { const [a, c, b] = [ed[i], ed[i + 1], ed[i + 2]], l = Math.hypot(this.x[a] - this.x[b], this.y[a] - this.y[b]); this.edgeW[a] += l / 6; this.edgeW[b] += l / 6; this.edgeW[c] += l * 2 / 3; this.onEdge[a] = this.onEdge[b] = this.onEdge[c] = 1; }
+    this.edgeNodes = Int32Array.from([...Array(n).keys()].filter(i => this.onEdge[i]));
+
+    // Stivhet og masse
+    const { x, y } = this, D0 = 1 / (1 - nu * nu), D1 = nu * D0, D2 = (1 - nu) / 2 * D0, first = new Int32Array(2 * n), nbp = new Int32Array(n).fill(n); for (let v = 0; v < n; v++) { nbp[v] = v; } for (let e = 0; e < ne; e++) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const a = el[e * 6 + i], b = el[e * 6 + j]; if (b < nbp[a]) nbp[a] = b; }
+    for (let v = 0; v < n; v++) first[2 * v] = first[2 * v + 1] = 2 * nbp[v];
+    const ptr = new Int32Array(2 * n + 1); for (let i = 0; i < 2 * n; i++) ptr[i + 1] = ptr[i] + i - first[i] + 1; const K = new Float64Array(ptr[2 * n]); this.first = first; this.ptr = ptr;
+    const m1 = this.m1 = new Float64Array(n), mx = this.mx = new Float64Array(n), my = this.my = new Float64Array(n), G = this.G = new Float64Array(ne * 7); let A = 0, Sx = 0, Sy = 0, J = 0; const ke = new Float64Array(144), dN = new Float64Array(12);
+    for (let e = 0; e < ne; e++) {
+      const v = el.subarray(e * 6, e * 6 + 6), x1 = x[v[0]], y1 = y[v[0]], x2 = x[v[1]], y2 = y[v[1]], x3 = x[v[2]], y3 = y[v[2]], d = (x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1), a = d / 2;
+      const b1 = (y2 - y3) / d, b2 = (y3 - y1) / d, b3 = (y1 - y2) / d, c1 = (x3 - x2) / d, c2 = (x1 - x3) / d, c3 = (x2 - x1) / d; G.set([b1, b2, b3, c1, c2, c3, a], e * 7); ke.fill(0);
+      for (let g = 0; g < 3; g++) { // tre punkter midt på kantene er nøyaktig her
+        const L1 = g === 2 ? 0 : .5, L2 = g === 1 ? 0 : .5, L3 = g === 0 ? 0 : .5; shape(dN, L1, L2, L3, b1, b2, b3, c1, c2, c3); const w = a / 3;
+        for (let i = 0; i < 6; i++) { const ix = dN[2 * i], iy = dN[2 * i + 1]; for (let j = 0; j < 6; j++) { const jx = dN[2 * j], jy = dN[2 * j + 1]; const o = (2 * i) * 12 + 2 * j; ke[o] += w * (ix * D0 * jx + iy * D2 * jy); ke[o + 1] += w * (ix * D1 * jy + iy * D2 * jx); ke[o + 12] += w * (iy * D1 * jx + ix * D2 * jy); ke[o + 13] += w * (iy * D0 * jy + ix * D2 * jx); } }
+      }
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) for (let p = 0; p < 2; p++) for (let q = 0; q < 2; q++) { const r = 2 * v[i] + p, s = 2 * v[j] + q; if (s <= r) K[ptr[r] + s - first[r]] += ke[(2 * i + p) * 12 + 2 * j + q]; }
+      A += a; const gx = (x1 + x2 + x3) / 3, gy = (y1 + y2 + y3) / 3; Sx += a * gx; Sy += a * gy;
+      // Massematrisen ganget med 1, x og y (feltene er lineære, så dette er nøyaktig)
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const mij = M6[i * 6 + j] * a / 180; m1[v[i]] += mij; mx[v[i]] += mij * x[v[j]]; my[v[i]] += mij * y[v[j]]; }
+    }
+    this.area = A; this.cx = Sx / A; this.cy = Sy / A; for (let i = 0; i < n; i++) J += x[i] * mx[i] + y[i] * my[i]; this.J = J - A * (this.cx ** 2 + this.cy ** 2);
+    // Lås tre bevegelser et sted (belastningen er alltid i balanse, så låsen tar ingen krefter)
+    let p0 = 0, p1 = 0, best = -1; for (let i = 0; i < n; i++) { const q = Math.hypot(x[i] - this.cx, y[i] - this.cy); if (q > best) { best = q; p0 = i; } } best = -1; for (let i = 0; i < n; i++) { const q = Math.hypot(x[i] - x[p0], y[i] - y[p0]); if (q > best) { best = q; p1 = i; } }
+    const wide = Math.abs(x[p1] - x[p0]) > Math.abs(y[p1] - y[p0]); this.pins = [2 * p0, 2 * p0 + 1, 2 * p1 + (wide ? 1 : 0)]; let big = 0; for (let i = 0; i < 2 * n; i++) big = Math.max(big, K[ptr[i + 1] - 1]); for (const p of this.pins) K[ptr[p + 1] - 1] += big * 1e7;
+    factor(K, first, ptr, 2 * n); this.K = K; this.f = new Float64Array(2 * n);
+    // Vekter for å jevne spenningen ut i punktene
+    this.wn = new Float64Array(n); for (let e = 0; e < ne; e++) for (let i = 0; i < 6; i++) this.wn[el[e * 6 + i]] += G[e * 7 + 6];
+  }
+
+  // laster: [{x, y, fx, fy, w}] der w er halve bredden lasten fordeles over. inni: true fordeler over materialet rundt punktet (bolt).
+  // Gir { u: [ux, uy …] for E·t = 1, s: [sxx, syy, sxy …] for t = 1 }. Del på E·t og t etterpå.
+  solve(laster, omega2rho = 0, out) {
+    const { n, x, y, f, cx, cy, area: A, J, m1, mx, my } = this; f.fill(0); let Fx = 0, Fy = 0, M = 0;
+    for (const l of laster) this.spread(l, f);
+    for (let i = 0; i < n; i++) { Fx += f[2 * i]; Fy += f[2 * i + 1]; M += (x[i] - cx) * f[2 * i + 1] - (y[i] - cy) * f[2 * i]; }
+    const ax = Fx / A, ay = Fy / A, al = M / J; // akselerasjon per flatetetthet
+    for (let i = 0; i < n; i++) { const rx = mx[i] - cx * m1[i], ry = my[i] - cy * m1[i]; f[2 * i] -= ax * m1[i] - al * ry - omega2rho * rx; f[2 * i + 1] -= ay * m1[i] + al * rx - omega2rho * ry; }
+    solveInPlace(this.K, this.first, this.ptr, 2 * n, f);
+    // Ta ut stiv bevegelse, så forskyvningen måles rundt tyngdepunktet
+    let ux = 0, uy = 0, r = 0; for (let i = 0; i < n; i++) { ux += m1[i] * f[2 * i]; uy += m1[i] * f[2 * i + 1]; } ux /= A; uy /= A; for (let i = 0; i < n; i++) r += (mx[i] - cx * m1[i]) * f[2 * i + 1] - (my[i] - cy * m1[i]) * f[2 * i]; r /= J;
+    const u = out?.u || new Float32Array(2 * n), s = out?.s || new Float32Array(3 * n); for (let i = 0; i < n; i++) { u[2 * i] = f[2 * i] - ux + r * (y[i] - cy); u[2 * i + 1] = f[2 * i + 1] - uy - r * (x[i] - cx); }
+    this.stress(f, s); return { u, s };
+  }
+
+  spread(l, f) {
+    const { x, y } = this, w = Math.max(l.w || 0, this.h * .55); let sum = 0; const ids = l.inni ? null : this.edgeNodes, W = l.inni ? this.m1 : this.edgeW, m = ids ? ids.length : this.n; const pick = this._p || (this._p = []), pw = this._q || (this._q = []); pick.length = pw.length = 0;
+    for (let grow = w, t = 0; t < 6 && sum <= 0; t++, grow *= 1.8) { pick.length = pw.length = 0; for (let k = 0; k < m; k++) { const i = ids ? ids[k] : k, d = ((x[i] - l.x) ** 2 + (y[i] - l.y) ** 2) / (grow * grow); if (d < 1) { const q = W[i] * (1 - d); if (q > 0) { pick.push(i); pw.push(q); sum += q; } } } }
+    if (sum <= 0) { let b = 0, bd = Infinity; for (const i of this.edgeNodes) { const d = (x[i] - l.x) ** 2 + (y[i] - l.y) ** 2; if (d < bd) { bd = d; b = i; } } pick.push(b); pw.push(sum = 1); }
+    // Fordelingen skal ha samme moment som punktkraften: legg til et lite kraftpar over de samme punktene
+    let mx = 0, my = 0, rr = 0; for (let k = 0; k < pick.length; k++) { pw[k] /= sum; mx += pw[k] * x[pick[k]]; my += pw[k] * y[pick[k]]; } for (let k = 0; k < pick.length; k++) rr += pw[k] * ((x[pick[k]] - mx) ** 2 + (y[pick[k]] - my) ** 2);
+    const c = rr > 1e-18 ? ((l.x - mx) * l.fy - (l.y - my) * l.fx + (l.m || 0)) / rr : 0; for (let k = 0; k < pick.length; k++) { const i = pick[k]; f[2 * i] += pw[k] * (l.fx - c * (y[i] - my)); f[2 * i + 1] += pw[k] * (l.fy + c * (x[i] - mx)); }
+  }
+
+  stress(u, s) {
+    const { el, G, ne, nu, wn } = this, D0 = 1 / (1 - nu * nu), D1 = nu * D0, D2 = (1 - nu) / 2 * D0; s.fill(0);
+    for (let e = 0; e < ne; e++) {
+      const o = e * 7, b1 = G[o], b2 = G[o + 1], b3 = G[o + 2], c1 = G[o + 3], c2 = G[o + 4], c3 = G[o + 5], a = G[o + 6], q = e * 6;
+      const i1 = el[q], i2 = el[q + 1], i3 = el[q + 2], i4 = el[q + 3], i5 = el[q + 4], i6 = el[q + 5];
+      for (let k = 0; k < 6; k++) {
+        const L1 = k === 0 ? 1 : k === 3 || k === 5 ? .5 : 0, L2 = k === 1 ? 1 : k === 3 || k === 4 ? .5 : 0, L3 = k === 2 ? 1 : k === 4 || k === 5 ? .5 : 0;
+        const n1 = 4 * L1 - 1, n2 = 4 * L2 - 1, n3 = 4 * L3 - 1; let xx = 0, yy = 0, xy = 0;
+        const X1 = n1 * b1, Y1 = n1 * c1, X2 = n2 * b2, Y2 = n2 * c2, X3 = n3 * b3, Y3 = n3 * c3, X4 = 4 * (L1 * b2 + L2 * b1), Y4 = 4 * (L1 * c2 + L2 * c1), X5 = 4 * (L2 * b3 + L3 * b2), Y5 = 4 * (L2 * c3 + L3 * c2), X6 = 4 * (L3 * b1 + L1 * b3), Y6 = 4 * (L3 * c1 + L1 * c3);
+        xx = X1 * u[2 * i1] + X2 * u[2 * i2] + X3 * u[2 * i3] + X4 * u[2 * i4] + X5 * u[2 * i5] + X6 * u[2 * i6];
+        yy = Y1 * u[2 * i1 + 1] + Y2 * u[2 * i2 + 1] + Y3 * u[2 * i3 + 1] + Y4 * u[2 * i4 + 1] + Y5 * u[2 * i5 + 1] + Y6 * u[2 * i6 + 1];
+        xy = Y1 * u[2 * i1] + Y2 * u[2 * i2] + Y3 * u[2 * i3] + Y4 * u[2 * i4] + Y5 * u[2 * i5] + Y6 * u[2 * i6] + X1 * u[2 * i1 + 1] + X2 * u[2 * i2 + 1] + X3 * u[2 * i3 + 1] + X4 * u[2 * i4 + 1] + X5 * u[2 * i5 + 1] + X6 * u[2 * i6 + 1];
+        const v = el[q + k], w = a / wn[v]; s[3 * v] += w * (D0 * xx + D1 * yy); s[3 * v + 1] += w * (D1 * xx + D0 * yy); s[3 * v + 2] += w * D2 * xy;
+      }
+    }
+  }
+
+  // Finn trekanten rundt et punkt. Gir -1 utenfor.
+  find(px, py) {
+    if (!this._g) this._index(); const g = this._g, i = Math.floor((px - g.x0) / g.c), j = Math.floor((py - g.y0) / g.c); if (i < 0 || j < 0 || i >= g.w || j >= g.hh) return -1; const L = g.b[i + j * g.w]; if (!L) return -1;
+    for (const e of L) { const o = e * 7, v = e * 6, G = this.G, dx = px - this.x[this.el[v]], dy = py - this.y[this.el[v]], l2 = G[o + 1] * dx + G[o + 4] * dy, l3 = G[o + 2] * dx + G[o + 5] * dy, l1 = 1 - l2 - l3; if (l1 > -1e-6 && l2 > -1e-6 && l3 > -1e-6) { this.L1 = l1; this.L2 = l2; this.L3 = l3; return e; } }
+    return -1;
+  }
+  _index() { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i < this.n; i++) { x0 = Math.min(x0, this.x[i]); y0 = Math.min(y0, this.y[i]); x1 = Math.max(x1, this.x[i]); y1 = Math.max(y1, this.y[i]); } const c = this.h * 1.2, w = Math.ceil((x1 - x0) / c) + 1, hh = Math.ceil((y1 - y0) / c) + 1, b = new Array(w * hh); for (let e = 0; e < this.ne; e++) { const v = this.el.subarray(e * 6, e * 6 + 3), xs = [...v].map(i => this.x[i]), ys = [...v].map(i => this.y[i]); for (let j = Math.floor((Math.min(...ys) - y0) / c); j <= Math.floor((Math.max(...ys) - y0) / c); j++) for (let i = Math.floor((Math.min(...xs) - x0) / c); i <= Math.floor((Math.max(...xs) - x0) / c); i++) (b[i + j * w] ||= []).push(e); } this._g = { x0, y0, c, w, hh, b }; }
+  // Verdien av et felt med k tall per punkt, i punktet (px, py). null utenfor.
+  sample(field, k, px, py) { const e = this.find(px, py); if (e < 0) return null; const { L1, L2, L3 } = this, N = [L1 * (2 * L1 - 1), L2 * (2 * L2 - 1), L3 * (2 * L3 - 1), 4 * L1 * L2, 4 * L2 * L3, 4 * L3 * L1], o = new Array(k).fill(0); for (let i = 0; i < 6; i++) { const v = this.el[e * 6 + i]; for (let c = 0; c < k; c++) o[c] += N[i] * field[k * v + c]; } return o; }
+
+  // Snitt fra a til b: spenning på snittflaten og resultantene N (strekk +), V og M om snittets midte. s må være i Pa, t i meter.
+  section(s, t, ax, ay, bx, by, m = 160) {
+    const L = Math.hypot(bx - ax, by - ay), tx = (bx - ax) / L, ty = (by - ay) / L, nx = ty, ny = -tx, pts = []; let i0 = -1, i1 = -1;
+    for (let i = 0; i < m; i++) { const q = (i + .5) / m * L, v = this.sample(s, 3, ax + tx * q, ay + ty * q); if (v) { if (i0 < 0) i0 = i; i1 = i; const px = v[0] * nx + v[2] * ny, py = v[2] * nx + v[1] * ny; pts.push({ q, sn: px * nx + py * ny, st: px * tx + py * ty }); } else if (i0 >= 0) break; }
+    if (pts.length < 2) return null; const d = L / m; let N = 0, V = 0; for (const p of pts) { N += p.sn * d; V += p.st * d; } const mid = (pts[0].q + pts[pts.length - 1].q) / 2; let M = 0; for (const p of pts) M += p.sn * (p.q - mid) * d;
+    return { N: N * t, V: V * t, M: M * t, pts, q0: i0 / m * L, q1: (i1 + 1) / m * L, L };
+  }
+}
+
+function shape(o, L1, L2, L3, b1, b2, b3, c1, c2, c3) { const p = (4 * L1 - 1), q = (4 * L2 - 1), r = (4 * L3 - 1); o[0] = p * b1; o[1] = p * c1; o[2] = q * b2; o[3] = q * c2; o[4] = r * b3; o[5] = r * c3; o[6] = 4 * (L1 * b2 + L2 * b1); o[7] = 4 * (L1 * c2 + L2 * c1); o[8] = 4 * (L2 * b3 + L3 * b2); o[9] = 4 * (L2 * c3 + L3 * c2); o[10] = 4 * (L3 * b1 + L1 * b3); o[11] = 4 * (L3 * c1 + L1 * c3); }
+// Massematrise for seks punkter, ganges med A/180
+const M6 = [6, -1, -1, 0, -4, 0, -1, 6, -1, 0, 0, -4, -1, -1, 6, -4, 0, 0, 0, 0, -4, 32, 16, 16, -4, 0, 0, 16, 32, 16, 0, -4, 0, 16, 16, 32];
+
+function rcm(nb) {
+  const n = nb.length, deg = nb.map(s => s.size), seen = new Uint8Array(n), out = [];
+  const bfs = s => { const lev = new Int32Array(n).fill(-1); lev[s] = 0; const q = [s]; for (let i = 0; i < q.length; i++) for (const w of nb[q[i]]) if (lev[w] < 0) { lev[w] = lev[q[i]] + 1; q.push(w); } return [q[q.length - 1], lev[q[q.length - 1]]]; };
+  for (let s0 = 0; s0 < n; s0++) if (!seen[s0]) { let s = s0, d = -1; for (let k = 0; k < 4; k++) { const [e, l] = bfs(s); if (l <= d) break; d = l; s = e; } const q = [s]; seen[s] = 1; for (let i = 0; i < q.length; i++) { const v = q[i]; out.push(v); const w = [...nb[v]].filter(a => !seen[a]).sort((a, b) => deg[a] - deg[b]); for (const a of w) { seen[a] = 1; q.push(a); } } }
+  return out.reverse();
+}
+// Cholesky for en matrise lagret radvis fra første element ulik null
+function factor(K, first, ptr, n) {
+  for (let i = 0; i < n; i++) {
+    const fi = first[i], pi = ptr[i] - fi; let d = K[pi + i];
+    for (let j = fi; j < i; j++) { const fj = first[j], pj = ptr[j] - fj, s = fi > fj ? fi : fj; let q = K[pi + j]; for (let k = s; k < j; k++) q -= K[pi + k] * K[pj + k]; q *= K[pj + j]; K[pi + j] = q; d -= q * q; }
+    K[pi + i] = d > 0 ? 1 / Math.sqrt(d) : 0; // lagrer 1/diagonalen
+  }
+}
+function solveInPlace(K, first, ptr, n, b) {
+  for (let i = 0; i < n; i++) { const fi = first[i], pi = ptr[i] - fi; let q = b[i]; for (let k = fi; k < i; k++) q -= K[pi + k] * b[k]; b[i] = q * K[pi + i]; }
+  for (let i = n - 1; i >= 0; i--) { const fi = first[i], pi = ptr[i] - fi, q = b[i] * K[pi + i]; b[i] = q; for (let k = fi; k < i; k++) b[k] -= K[pi + k] * q; }
+}
+
+// Hovedspenninger: [størst, minst, vinkelen til den største]
+export function principal(xx, yy, xy) { const c = (xx + yy) / 2, r = Math.hypot((xx - yy) / 2, xy); return [c + r, c - r, .5 * Math.atan2(2 * xy, xx - yy)]; }
+export const vonMises = (xx, yy, xy) => Math.sqrt(xx * xx - xx * yy + yy * yy + 3 * xy * xy);

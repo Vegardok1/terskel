@@ -1,0 +1,115 @@
+# Bære eller briste: kontrakten mellom delene
+
+**Hva det er.** Tegn hva som helst på et lysbord. Det blir ekte: tyngde, krefter, materiale. Du ser spenningen inni tingene som farger, slik ingeniører gjør med klar plast mellom to polarisasjonsfiltre. Blir spenningen for stor, sprekker tingen langs den veien den faktisk ville sprukket. Skjær vekk det som er svart (det bærer ikke), og gjør konstruksjonen lettere. Spill, verktøy og verksted i ett.
+
+**Språk.** All tekst til brukeren er norsk bokmål, kort og vanlig. Kode, filnavn og felter som står under, er allerede bestemt.
+
+**Teknikk.** Ren JavaScript-moduler uten byggesteg. Ingen nett-kall, ingen CDN. `lib/` har planck, polygon-clipping, delaunator, earcut og to fonter. Alt i SI: meter, kilo, newton, pascal, sekund. y peker opp. Alt må virke på 360 px bredde og med berøring, i lyst og mørkt tema, og uten lyd.
+
+## Hvem eier hva
+| Fil | Innhold |
+|---|---|
+| `src/geom.js`, `mesh.js`, `fem.js` | geometri, trekantnett, styrkeregning (ferdig, sjekket mot formler i `test/fasit.mjs`) |
+| `src/materials.js`, `src/world.js`, `src/fordel.js` | materialer, verdenen, kreftene, brudd |
+| `src/render.js`, `src/optics.js`, `src/lines.js` | tegningen |
+| `src/sound.js` | lyd |
+| `src/export.js` | STL, SVG, DXF, PNG |
+| `src/app.js`, `src/tools.js`, `src/ui.js`, `css/`, `index.html` | appen |
+| `src/missions.js`, `oppdrag/` | oppdragene |
+| `src/store.js`, `src/claude.js`, `src/share.js` | lagring, Claude, deling |
+
+Rør bare dine egne filer. Trenger du noe annet, si det i svaret ditt.
+
+## Verdenen (`src/world.js`)
+```js
+import { World } from './world.js';
+const w = new World({ bredde: 1.2, g: 9.81, t: .01 });  // bredde: hvor mange meter som er synlig, t: tykkelse på platene
+w.add({ type: 'del', flate, mat: 'akryl', t? })          // noe som kan bøye seg og briste. flate = [ytterring, hull …] i verdenskoordinater
+w.add({ type: 'fast', flate })                            // står bom fast (underlag, vegg, opplager)
+w.add({ type: 'lodd', x, y, kg, form: 'lodd'|'kule' })     // uknuselig vekt, x, y er midten av bunnen (lodd) eller sentrum (kule)
+w.add({ type: 'bil', x, y, kg, fart })                    // kjører mot høyre (fart < 0: venstre). x, y: midt mellom hjulene, på bakken
+w.add({ type: 'presse', x, y, bredde, rate, maks, retning })  // presser med en kraft som vokser med rate N/s til maks. x, y: spissen
+w.join({ type: 'bolt', x, y })                            // hengsler de to øverste tingene i punktet, eller tingen til veggen bak
+w.join({ type: 'feste', x, y })                           // som bolt, men kan ikke rotere
+w.join({ type: 'tau', a: [x, y], b: [x, y] })              // tar bare strekk
+w.step(dt)                                                // gå dt sekunder fram (kall med ≤ 1/30)
+w.refresh()                                               // regn spenninger på nytt uten å gå fram (etter redigering i pause)
+w.edit(del, [flate, …])                                   // bytt formen til én eller flere nye (i verdenskoordinater), fart og ledd følger med
+w.remove(ting eller ledd)
+w.pick(x, y, type?)                                       // øverste ting i punktet, eller null
+w.grab(x, y), w.pull(x, y), w.release()                   // dra i noe. w.grip = {x, y, px, py, F} mens du drar
+w.probe(x, y)      → { del, s1, s2, vinkel, vm, bruk } eller null   // hovedspenninger i Pa, bruk = andel av det materialet tåler
+w.section(ax, ay, bx, by) → { del, N, V, M, pts: [{q, sn, st}], q0, q1, L, a, b } eller null
+w.save() → JSON,  World.load(json) → ny verden
+w.drain() → hendelser siden sist
+```
+**Ting** (`w.ting`, tegnes i rekkefølge): `{ id, type, flate, x, y, a, mat, t, kg }`. `flate` er i tingens eget koordinatsystem; `x, y, a` er plassering og vinkel. En `del` har i tillegg:
+`fem` (se under), `s` Float32Array [sxx, syy, sxy] per punkt i Pa, `u` Float32Array [ux, uy] per punkt i meter (ekte størrelse), `ganger` (hvor mye bøyningen skal forstørres), `vis: {x, y, a}` (liten ekstra flytting så ting ser ut til å berøre hverandre når de bøyer seg), `bruk` (0–1, hvor nær brudd), `rev` (øker når s og u endres).
+**Punkt på skjermen:** p = (x_fem + ganger·ux, y_fem + ganger·uy), roter med a + vis.a, flytt med (x + vis.x, y + vis.y).
+**`fem`:** `n` punkter i `x, y`; `el` med seks punktnumre per trekant (tre hjørner 0,1,2, så midten av kant 0–1, 1–2, 2–0), altså fire små trekanter: (0,3,5) (3,1,4) (5,4,2) (3,4,5); `edges` med [hjørne, midt, hjørne] per bit av randen; `ne` trekanter; `h` typisk trekantstørrelse. `fem` byttes ut når formen endres og kan deles av flere like ting: bufre per `fem`, ikke per ting.
+**Bil:** tre ting med `type: 'kasse'` og `type: 'hjul'` (feltet `gruppe` er likt). **Presse:** én ting med `type: 'presse'` og `F` (newton nå), `maks`, `retning`, `bredde`.
+**Ledd** (`w.ledd`): `{ id, type, x, y, a: ting, b: ting|null, fx, fy }`, for tau også `p: [x, y], q: [x, y], F, lengde`.
+**Kontakter** (`w.kontakter`): `[{ x, y, fx, fy, a, b }]`, kraften på `b`.
+**Hendelser:** `{ type: 'brudd', x, y, mat, sti: [[x, y] …], del, biter, grunn: { slag: 'strekk'|'trykk'|'flyt', sigma, grense, x, y, N, V, M }, kraft }`, `{ type: 'stot', x, y, F, mat }`, `{ type: 'knirk', x, y, bruk, mat }`, `{ type: 'ut', ting }`.
+
+## Materialer (`src/materials.js`)
+`MATERIALER[id] = { id, navn, E, nu, rho, ft, fc, fy?, mu, sprett, farge: '#rrggbb', klar: 0–1, orden, lyd, kilde }`. `ft` strekkfasthet, `fc` trykkfasthet (positivt tall), `fy` flytegrense for seige materialer. `orden` = hvor mange fargerunder fra uten last til brudd. `klar` = hvor gjennomsiktig det ser ut.
+
+## Tegningen (`src/render.js`)
+```js
+const r = new Render(canvas);            // WebGL2. Kaster en feil med norsk tekst hvis WebGL mangler
+r.draw(w, view, o);                      // view = { cx, cy, k, w, h, dpr }: midten i meter, k = css-piksler per meter, størrelse i css-piksler
+// o = { tema: 'mork'|'lys', filter: 0–1, natrium: bool, visning: 'lys'|'strekk'|'bruk', styrke: 1, kraftlinjer: bool, tid, ro: bool }
+r.legend(canvas2d, o)                    // fargestripa: farge mot andel av bruddgrensen, for samme o
+r.dispose()
+```
+`filter` 0 = kryssede filtre (svart bakgrunn, mørkt felt), 1 = parallelle (lyst felt). Mørkt tema starter på 0, lyst på 1, og brukeren kan vri fritt mellom.
+
+## Utseendet
+Et **lysbord med polarisasjonsfilter** i et prøvelaboratorium. Tre stoffer møtes: klar plast som lyser i spektralfarger, mørk grafitt med maskinerte kanter (det som står fast) og **messing** (lodd med inngravert vekt). Aksentfargen er **natriumgul** (#ffb21a på mørkt), lampen slike apparater ble brukt med. Mørkt tema er kryssede filtre: nesten svart, varmt, med fint målepapir. Lyst tema er parallelle filtre: hvitt lysbord der tingene er klare og kaster fargede skygger. Ingen lilla overganger, ingen neon-pynt, ingen glassmorfisme. Fargene i materialet skal være det sterkeste på skjermen, alt annet er rolig.
+Font: `lib/schibsted.woff2` (Schibsted Grotesk, variabel 400–900) for tekst, `lib/martian.woff2` (Martian Mono, variabel) for tall og enheter.
+
+## Oppdrag (`src/missions.js`)
+```js
+export const OPPDRAG = [ oppdrag, … ]                 // i rekkefølge
+export class Runde { constructor(oppdrag, w); step(dt) → { status: 'gar'|'klart'|'feil', hvorfor, framdrift: 0–1, delmal: [{ tekst, ok, verdi }] } }
+export function stjerner(oppdrag, kg) → 1|2|3
+export function sjekk(oppdrag) → null | 'norsk feilmelding'   // tåler ukjente data fra andre
+export function dagens(dato: 'ÅÅÅÅ-MM-DD') → oppdrag           // likt for alle samme dag, alltid mulig å klare
+```
+```js
+oppdrag = {
+  id, navn, kapittel, tekst,                    // tekst: én–to setninger om hva du skal
+  hint: ['…'], laer: '…',                       // laer: én setning om ideen bak, vises når du har klart det
+  scene: { bredde, g, t, mat, ting: […], ledd: […] },   // samme felter som w.add/w.join. Alt her er låst (laast: 1). merke: 'navn' på ting som målene peker på
+  mat: ['gran', …], maksKg: 0.8 | null,         // hva og hvor mye du kan bygge med
+  verktoy: ['strek','frihand','boks','sirkel','kutt','bolt','feste','tau'],
+  sone: [x0, y0, x1, y1] | null,                // der du kan tegne
+  start: { ting, ledd } | null,                 // ting du får utdelt og kan endre (ikke låst), f.eks. en kloss som skal gjøres lettere
+  mal: [ { type: 'hold', merke, sek }           // tingen med merket må holde seg oppe (ikke falle mer enn 15 % av bredden) i sek sekunder
+       | { type: 'fram', merke, x }             // må passere x
+       | { type: 'last', merke, N }             // pressa med merket må nå N uten at noe ryker
+       | { type: 'brudd', x, y, r }             // noe må ryke innenfor sirkelen, og ikke utenfor
+       | { type: 'hel' }                        // ingenting du har bygget, får ryke
+       | { type: 'under', kg } ],
+  stjerner: [kg2, kg3],                         // to og tre stjerner når du bruker mindre enn dette
+  losning: { ting, ledd },                      // en løsning som er kjørt og klarer det (minst to stjerner)
+}
+```
+
+## Lagring, deling, Claude
+```js
+import { Lager } from './store.js';   const L = await Lager.apne();
+L.meg                                  // { navn } eller null
+L.hent(nokkel), L.sett(nokkel, verdi)  // privat: framgang, innstillinger, egne byggverk (db i artefakten, ellers localStorage, ellers minnet)
+L.byggverk() → [{ id, navn, tid, bilde }], L.lagreBygg({ navn, scene, bilde }) → id, L.hentBygg(id), L.slettBygg(id)
+L.delt                                 // true når andre kan se det du deler
+L.oppdrag() → [{ id, navn, av, tid, bilde }], L.delOppdrag(oppdrag, bilde) → id, L.hentOppdrag(id)   // felles for alle som har siden
+L.toppliste(oppdragId) → [{ navn, kg, tid, meg }], L.meldInn(oppdragId, kg, scene)
+import { tilKode, fraKode } from './share.js'   // scene/oppdrag ↔ kort tekst som kan limes inn hvor som helst ('BEB1.…', komprimert)
+import { Hjelper } from './claude.js';  const C = await Hjelper.apne();
+C.klar                                 // Claude er tilgjengelig i siden
+C.forklar(hendelse, w) → { kort, lang }   // hvorfor brakk den. Virker alltid: regler først, Claude gir `lang` når den finnes
+C.lagOppdrag(onske, framdrift) → oppdrag  // kontrollert med sjekk() og prøvekjørt før det leveres
+C.tips(oppdrag, w) → tekst
+```

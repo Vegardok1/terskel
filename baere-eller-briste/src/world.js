@@ -1,0 +1,276 @@
+// Verdenen: ting som faller, støter, bæres og brister. Bevegelsen regnes med planck (Box2D), spenningen med Fem,
+// og kraftfordelingen med fordel.js. Alt utenfor denne fila er i SI. Inni planck er lengder ganget med S, så bordet alltid er 20 enheter bredt.
+import * as pl from '../lib/planck.mjs';
+import earcut from '../lib/earcut.js';
+import * as G from './geom.js';
+import { Fem, principal, vonMises } from './fem.js';
+import { materiale, utnyttelse } from './materials.js';
+import { fordel } from './fordel.js';
+
+const V = pl.Vec2, DELSTEG = 8, na = () => (globalThis.performance ? performance.now() : Date.now());
+const femLager = new Map(); // like former deler utregning
+
+function lagFem(flate, nu, bredde) {
+  const g = bredde * 1e-5, key = nu + JSON.stringify(flate.map(r => r.map(p => [Math.round(p[0] / g), Math.round(p[1] / g)]))); let f = femLager.get(key);
+  if (f) { femLager.delete(key); femLager.set(key, f); return f; }
+  const q = Math.sqrt(G.area(flate)) / bredde, o = q < .02 ? { minTri: 20, maxTri: 60 } : q < .05 ? { minTri: 70, maxTri: 200 } : q < .1 ? { minTri: 140, maxTri: 420 } : { minTri: 240, maxTri: 800 };
+  f = new Fem(flate, nu, o); if (!(f.area > 0) || f.ne < 2) throw new Error('Formen er for tynn'); femLager.set(key, f); if (femLager.size > 160) femLager.delete(femLager.keys().next().value); return f;
+}
+
+// Deler en flate i konvekse biter med høyst åtte hjørner
+export function konveks(flate, tol) {
+  const f = flate.map(r => { const q = G.cleanRing(r, tol); return q.length > 2 ? q : r; }), d = f.flat(2), hull = []; let k = 0; for (let i = 0; i < f.length - 1; i++) { k += f[i].length; hull.push(k); }
+  const t = earcut(d, hull), P = [], X = i => d[2 * i], Y = i => d[2 * i + 1], kr = (a, b, c) => (X(b) - X(a)) * (Y(c) - Y(b)) - (Y(b) - Y(a)) * (X(c) - X(b));
+  for (let i = 0; i < t.length; i += 3) { const [a, b, c] = [t[i], t[i + 1], t[i + 2]], q = kr(a, b, c); if (Math.abs(q) > tol * tol * .02) P.push(q > 0 ? [a, b, c] : [a, c, b]); }
+  for (let igjen = true; igjen;) { // slå sammen naboer så lenge resultatet er konvekst
+    igjen = false; const E = new Map(); P.forEach((p, i) => { if (p) p.forEach((a, j) => E.set(a + '_' + p[(j + 1) % p.length], [i, j])); });
+    const par = []; for (const [key, [i, j]] of E) { const [a, b] = key.split('_').map(Number); if (a < b) { const o = E.get(b + '_' + a); if (o) par.push([Math.hypot(X(a) - X(b), Y(a) - Y(b)), i, j, o[0], o[1]]); } } par.sort((a, b) => b[0] - a[0]); const brukt = new Set();
+    for (const [, i, j, u, v] of par) { if (brukt.has(i) || brukt.has(u)) continue; const p = P[i], q = P[u], n = p.length + q.length - 2; if (n > 8) continue; const r = [...p.slice(j + 1), ...p.slice(0, j + 1)].slice(0, p.length - 0), s = [...q.slice(v + 1), ...q.slice(0, v + 1)], m = [...r.slice(0, -1), ...s.slice(0, -1)]; if (m.length !== n || m.some((_, x) => kr(m[x], m[(x + 1) % n], m[(x + 2) % n]) < -tol * tol * 1e-3)) continue; P[i] = m; P[u] = null; brukt.add(i); brukt.add(u); igjen = true; }
+  }
+  return P.filter(Boolean).map(p => p.map(i => [X(i), Y(i)]));
+}
+
+export class World {
+  constructor({ bredde = 1.2, g = 9.81, t = .01, mat = 'akryl', bunn = -1.5 } = {}) {
+    Object.assign(this, { bredde, g, t, mat, bunn: bunn * bredde, S: 20 / bredde, tid: 0, ting: [], ledd: [], kontakter: [], hendelser: [], _id: 1, budsjett: 7, forstorr: 1, grip: null, uknuselig: false });
+    this.tol = bredde * 4e-4; this.lapp = bredde * .008; this.boltR = bredde * .013; this.handkraft = .0022 * bredde * t * 70e6;
+    this.pw = new pl.World({ gravity: V(0, -g * this.S), allowSleep: true, continuousPhysics: false }); this.vegg = this.pw.createBody(); this._minSlag = .07 * Math.sqrt(g * bredde) * this.S;
+  }
+
+  // ---------- bygge ----------
+  add(o) {
+    const S = this.S, id = o.id && !this.ting.some(t => t.id === o.id) ? (this._id = Math.max(this._id, o.id + 1), o.id) : this._id++; let t = { id, type: o.type, t: o.t || this.t, a: o.a || 0 };
+    if (o.type === 'del' || o.type === 'fast') {
+      let f = G.clean(o.flate, this.tol * .5); if (!f) return null; if (!o.lokal) { const c = o.type === 'fast' ? [0, 0] : G.centroid(f); if (o.a && o.x !== undefined) f = G.transform(f, 0, 0, 0); t.x = c[0]; t.y = c[1]; f = G.translate(f, -c[0], -c[1]); } else { t.x = o.x; t.y = o.y; }
+      t.flate = f; t.areal = G.area(f);
+      if (o.type === 'del') { t.mat = materiale(o.mat || this.mat); t.dyn = true; try { this._femPaa(t); } catch { return null; } t.kg = t.fem.area * t.t * t.mat.rho; }
+      this._kropp(t, o.type === 'del' ? 'dynamic' : 'static', konveks(f, Math.max(this.tol, Math.sqrt(t.areal) * .004)), { friction: t.mat ? t.mat.mu : .5, restitution: t.mat ? t.mat.sprett : .1 });
+      if (t.dyn) t.pb.setMassData({ mass: t.kg, center: V(0, 0), I: t.fem.J * t.t * t.mat.rho * S * S });
+    } else if (o.type === 'lodd' || o.type === 'kule') {
+      const kule = o.type === 'kule' || o.form === 'kule', r = o.str || this.bredde * Math.min(.075, Math.max(.022, .03 * Math.cbrt(o.kg / (this.refKg || (this.refKg = this._refKg()))))); Object.assign(t, { type: kule ? 'kule' : 'lodd', kg: o.kg, dyn: true, str: r, mat: { mu: .5, sprett: .08, lyd: 'metall', navn: 'Lodd' } });
+      if (kule) { t.x = o.x; t.y = o.y; t.flate = G.circle(0, 0, r, 40); this._kropp(t, 'dynamic', null, { friction: .5, restitution: .08 }, r); }
+      else { t.flate = [loddform(r)]; t.x = o.x; t.y = o.lokal ? o.y : o.y + r; this._kropp(t, 'dynamic', konveks(t.flate, r * .02), { friction: .6, restitution: .05 }); }
+      const I = t.kg * r * r * (kule ? .5 : .55); t.pb.setMassData({ mass: t.kg, center: V(0, 0), I: I * S * S });
+    } else if (o.type === 'bil') return this._bil(o, id);
+    else if (o.type === 'presse') {
+      const b = o.bredde || this.bredde * .05, l = o.retning || [0, -1], n = Math.hypot(l[0], l[1]), d = [l[0] / n, l[1] / n], h = this.bredde * .05; Object.assign(t, { kg: this._refKg() * 2, dyn: true, retning: d, bredde: b, rate: o.rate || this._refKg() * 40, maks: o.maks || 1e12, F: 0, tilstand: 'ned', x: o.x - d[0] * h / 2, y: o.y - d[1] * h / 2, a: Math.atan2(d[1], d[0]) + Math.PI / 2, spiss: [o.x, o.y], mat: { mu: .5, sprett: 0, lyd: 'metall', navn: 'Presse' } });
+      const e = h * .22; t.flate = [[[-b / 2 + e, -h / 2], [b / 2 - e, -h / 2], [b / 2, -h / 2 + e], [b / 2, h / 2], [-b / 2, h / 2], [-b / 2, -h / 2 + e]]]; this._kropp(t, 'dynamic', konveks(t.flate, h * .01), { friction: .5, restitution: 0 }); t.pb.setMassData({ mass: t.kg, center: V(0, 0), I: t.kg * (b * b + h * h) / 12 * S * S }); t.pb.setGravityScale(0); t.pb.setSleepingAllowed(false);
+      this.pw.createJoint(new pl.PrismaticJoint({ collideConnected: false }, this.vegg, t.pb, V(t.x * S, t.y * S), V(d[0], d[1])));
+    } else return null;
+    this.ting.push(t); return t;
+  }
+  _refKg() { return this.handkraft / this.g / 4; }
+  _kropp(t, type, biter, fx, radius) {
+    const S = this.S, b = t.pb = this.pw.createBody({ type, position: V(t.x * S, t.y * S), angle: t.a, linearDamping: .02, angularDamping: .04, bullet: type === 'dynamic' && t.type !== 'del' }); b.t = t; if (type === 'dynamic') t.dyn = true;
+    const skap = s => { const f = b.createFixture(s, { density: 1, ...fx }); f.t = t; };
+    if (radius) skap(new pl.Circle(radius * S)); else for (const p of biter) { const q = []; for (const [x, y] of p) { const l = q[q.length - 1]; if (!l || Math.hypot(x * S - l.x, y * S - l.y) > .012) q.push(V(x * S, y * S)); } while (q.length > 3 && Math.hypot(q[0].x - q[q.length - 1].x, q[0].y - q[q.length - 1].y) <= .012) q.pop(); if (q.length < 3) continue; let A = 0; for (let i = 0; i < q.length; i++) { const c = q[(i + 1) % q.length]; A += q[i].x * c.y - c.x * q[i].y; } if (Math.abs(A) < 2e-4) continue; try { skap(new pl.Polygon(q)); } catch { /* for liten bit */ } }
+  }
+  _femPaa(t) {
+    const f = t.fem = lagFem(t.flate, t.mat.nu, this.bredde), n = f.n; t.raa = { u: new Float32Array(2 * n), s: new Float32Array(3 * n) }; t._s = new Float32Array(3 * n); t._u = new Float32Array(2 * n); t.s = new Float32Array(3 * n); t.u = new Float32Array(2 * n); t._vs = new Float32Array(3 * n); t._vu = new Float32Array(2 * n); t.vis = { x: 0, y: 0, a: 0 }; t.bruk = 0; t.rev = (t.rev || 0) + 1; t.over = 0; t.alder = 0; t.bbox = Math.hypot(...(b => [b[2] - b[0], b[3] - b[1]])(G.bounds(t.flate)));
+    t._g = .02 / (Math.min(t.mat.fy || 1e99, t.mat.ft) / t.mat.E); t.ganger = t._g * this.forstorr; t._ny = true;
+  }
+  _bil(o, id) {
+    const S = this.S, l = o.str || this.bredde * .15, r = l * .15, kg = o.kg, dir = Math.sign(o.fart || 1), gr = id, u = r * .55; const k = { id, gruppe: gr, type: 'kasse', x: o.x, y: o.y + u + l * .2, a: 0, t: this.t, kg: kg * .86, bilkg: kg, dyn: true, dir, str: l, fart: o.fart || this.bredde * .12, mat: { mu: .4, sprett: .05, lyd: 'metall', navn: 'Lastebil' } };
+    const f = dir > 0 ? 1 : -1, ring = [[-.5, -.2], [.5, -.2], [.5, .02], [.43, .22], [.27, .22], [.27, .1], [-.5, .1]].map(p => [p[0] * l * f, p[1] * l]); if (f < 0) ring.reverse(); k.flate = [ring]; this._kropp(k, 'dynamic', konveks(k.flate, l * .004), { friction: .4, restitution: .05, filterGroupIndex: -gr }); k.pb.setMassData({ mass: k.kg, center: V(0, -.1 * l * S), I: k.kg * l * l * .09 * S * S }); this.ting.push(k);
+    k.hjul = [-1, 1].map(s => { const h = { id: this._id++, gruppe: gr, type: 'hjul', x: o.x + s * l * .32, y: o.y + r, a: 0, t: this.t, kg: kg * .07, dyn: true, str: r, flate: G.circle(0, 0, r, 32), mat: { mu: 1, sprett: .05, lyd: 'plast', navn: 'Hjul' } }; this._kropp(h, 'dynamic', null, { friction: 1.1, restitution: .02, filterGroupIndex: -gr }, r); h.pb.setMassData({ mass: h.kg, center: V(0, 0), I: h.kg * r * r / 2 * S * S }); this.ting.push(h); const j = this.pw.createJoint(new pl.RevoluteJoint({ enableMotor: true, motorSpeed: -k.fart / r, maxMotorTorque: kg * this.g * r * .45 * S * S, collideConnected: false }, k.pb, h.pb, V(h.x * S, h.y * S))); h.akse = j; return h; }); return k;
+  }
+  join(o) {
+    const S = this.S, id = o.id && !this.ledd.some(t => t.id === o.id) ? (this._id = Math.max(this._id, o.id + 1), o.id) : this._id++; let l;
+    if (o.type === 'tau') {
+      const A = this.pick(...o.a), B = this.pick(...o.b); if (A === B && (A || !A)) { if (!A || A === B) return null; } l = { id, type: 'tau', a: A, b: B, la: this._lok(A, o.a), lb: this._lok(B, o.b), lengde: o.lengde || Math.hypot(o.a[0] - o.b[0], o.a[1] - o.b[1]), F: 0 }; if (!(A?.dyn || B?.dyn)) return null;
+      l.pj = this.pw.createJoint(new pl.RopeJoint({ maxLength: l.lengde * S, localAnchorA: V(l.la[0] * S, l.la[1] * S), localAnchorB: V(l.lb[0] * S, l.lb[1] * S), bodyA: A?.pb || this.vegg, bodyB: B?.pb || this.vegg, collideConnected: true }));
+    } else {
+      const treff = o.ting || this.ting.filter(t => t.type !== 'kasse' && t.type !== 'hjul' && t.type !== 'presse' && this._i(t, o.x, o.y)).reverse(), dyn = treff.find(t => t.dyn); if (!dyn) return null; const annen = treff.find(t => t !== dyn) || null; // øverst mot det under, ellers mot veggen
+      l = { id, type: o.type, x: o.x, y: o.y, a: dyn, b: annen, la: this._lok(dyn, [o.x, o.y]), fx: 0, fy: 0, m: 0 }; const p = V(o.x * S, o.y * S);
+      l.pj = this.pw.createJoint(o.type === 'feste' ? new pl.WeldJoint({ collideConnected: false }, dyn.pb, annen?.pb || this.vegg, p) : new pl.RevoluteJoint({ collideConnected: false }, dyn.pb, annen?.pb || this.vegg, p));
+    }
+    this.ledd.push(l); for (const t of [l.a, l.b]) t?.pb?.setAwake(true); return l;
+  }
+  remove(x) {
+    if (this.ledd.includes(x)) { this.pw.destroyJoint(x.pj); this.ledd.splice(this.ledd.indexOf(x), 1); for (const t of [x.a, x.b]) t?.pb?.setAwake(true); return; }
+    if (x.gruppe) { for (const t of this.ting.filter(t => t.gruppe === x.gruppe)) this._ut(t); return; } this._ut(x);
+  }
+  _ut(t) { if (this.grip?.t === t) this.release(); const i = this.ting.indexOf(t); if (i < 0) return; this.ledd = this.ledd.filter(l => l.a !== t && l.b !== t); this.pw.destroyBody(t.pb); this.ting.splice(i, 1); for (const o of this.ting) if (o.dyn) o.pb.setAwake(true); }
+
+  // ---------- plassering ----------
+  _lok(t, p) { if (!t) return [p[0], p[1]]; const c = Math.cos(-t.a), s = Math.sin(-t.a), x = p[0] - t.x, y = p[1] - t.y; return [c * x - s * y, s * x + c * y]; }
+  _ver(t, p) { if (!t) return [p[0], p[1]]; const c = Math.cos(t.a), s = Math.sin(t.a); return [t.x + c * p[0] - s * p[1], t.y + s * p[0] + c * p[1]]; }
+  _i(t, x, y) { const p = this._lok(t, [x, y]); return G.inside(t.flate, p[0], p[1]); }
+  pick(x, y, type) { for (let i = this.ting.length - 1; i >= 0; i--) { const t = this.ting[i]; if ((!type || t.type === type) && this._i(t, x, y)) return t; } return null; }
+  verdensflate(t) { return G.transform(t.flate, t.x, t.y, t.a); }
+
+  // Bytt formen til en del. flater er i verdenskoordinater. Fart, ledd og spenning følger med.
+  edit(d, flater) { return this._erstatt(d, flater.map(f => f.map(r => r.map(p => this._lok(d, p))))); }
+  _erstatt(d, lokale) {
+    const S = this.S, i = this.ting.indexOf(d), v = d.pb.getLinearVelocity(), om = d.pb.getAngularVelocity(), ledd = this.ledd.filter(l => l.a === d || l.b === d), nye = []; if (i < 0) return nye;
+    for (const f0 of lokale) {
+      const f = G.clean(f0, this.tol * .5); if (!f) continue; const c = G.centroid(f), n = { id: this._id++, type: 'del', t: d.t, a: d.a, mat: d.mat, flate: G.translate(f, -c[0], -c[1]), dyn: true, farge: d.farge }; [n.x, n.y] = this._ver(d, c); n.areal = G.area(n.flate); if (n.areal < (this.bredde * .0035) ** 2) continue;
+      try { this._femPaa(n); } catch { continue; } n.kg = n.fem.area * n.t * n.mat.rho; this._kropp(n, 'dynamic', konveks(n.flate, Math.max(this.tol, Math.sqrt(n.areal) * .004)), { friction: d.mat.mu, restitution: d.mat.sprett }); n.pb.setMassData({ mass: n.kg, center: V(0, 0), I: n.fem.J * n.t * n.mat.rho * S * S });
+      const rx = (n.x - d.x) * S, ry = (n.y - d.y) * S; n.pb.setLinearVelocity(V(v.x - om * ry, v.y + om * rx)); n.pb.setAngularVelocity(om); n.vis = { ...d.vis }; n.over = 0;
+      const fe = n.fem, od = d.fem; for (let k = 0; k < fe.n; k++) { const e = od.find(fe.x[k] + c[0], fe.y[k] + c[1]); if (e < 0) continue; const { L1, L2, L3 } = od; for (let q = 0; q < 3; q++) { const val = L1 * d.s[3 * od.el[e * 6] + q] + L2 * d.s[3 * od.el[e * 6 + 1] + q] + L3 * d.s[3 * od.el[e * 6 + 2] + q], lav = L1 * d._s[3 * od.el[e * 6] + q] + L2 * d._s[3 * od.el[e * 6 + 1] + q] + L3 * d._s[3 * od.el[e * 6 + 2] + q]; n.s[3 * k + q] = val; n._s[3 * k + q] = lav * .5; } }
+      nye.push(n);
+    }
+    for (const l of ledd) { this.pw.destroyJoint(l.pj); this.ledd.splice(this.ledd.indexOf(l), 1); }
+    if (this.grip?.t === d) this.release();
+    this.pw.destroyBody(d.pb); this.ting.splice(i, 1, ...nye);
+    for (const l of ledd) {
+      const er = t => (t === d ? null : t), p = l.type === 'tau' ? null : this._ver(d, l.a === d ? l.la : this._lok(d, [l.x, l.y]));
+      if (l.type === 'tau') { const P = l.a === d ? this._ver(d, l.la) : this._ver(l.a, l.la), Q = l.b === d ? this._ver(d, l.lb) : this._ver(l.b, l.lb); this.join({ type: 'tau', a: P, b: Q, lengde: l.lengde }); } else { const n = nye.find(t => this._i(t, ...p)), o = er(l.a === d ? l.b : l.a); if (n) this.join({ type: l.type, x: p[0], y: p[1], ting: o ? [n, o] : [n] }); }
+    }
+    for (const o of this.ting) if (o.dyn) o.pb.setAwake(true); return nye;
+  }
+
+  // ---------- dra ----------
+  grab(x, y) { this.release(); const t = this.ting.filter(t => t.dyn && t.type !== 'presse' && this._i(t, x, y)).pop(); if (!t) return null; t.pb.setAwake(true); const S = this.S, j = this.pw.createJoint(new pl.MouseJoint({ maxForce: Math.max(this.handkraft, t.kg * this.g * 4) * S, frequencyHz: 4, dampingRatio: .8 }, this.vegg, t.pb, V(x * S, y * S))); this.grip = { t, j, l: this._lok(t, [x, y]), x, y, px: x, py: y, F: 0, fx: 0, fy: 0 }; return t; }
+  pull(x, y) { if (this.grip) { this.grip.px = x; this.grip.py = y; this.grip.j.setTarget(V(x * this.S, y * this.S)); this.grip.t.pb.setAwake(true); } }
+  release() { if (this.grip) { try { this.pw.destroyJoint(this.grip.j); } catch { /* kroppen er borte */ } this.grip = null; } }
+
+  // ---------- tid ----------
+  step(dt) {
+    const h = dt / DELSTEG, S = this.S, sam = new Map(); for (const l of this.ledd) l._x = l._y = l._m = 0; if (this.grip) this.grip._x = this.grip._y = 0;
+    for (let i = 0; i < DELSTEG; i++) {
+      for (const p of this.ting) if (p.type === 'presse') this._presse(p, h);
+      for (const t of this.ting) if (t.dyn) { const v = t.pb.getLinearVelocity(); t._fx = v.x; t._fy = v.y; t._fo = t.pb.getAngularVelocity(); }
+      this.pw.step(h, 10, 4); this._samle(sam, h);
+      for (const l of this.ledd) { const f = l.pj.getReactionForce(1 / h); l._x += f.x / S / DELSTEG; l._y += f.y / S / DELSTEG; if (l.type === 'feste') l._m += l.pj.getReactionTorque(1 / h) / S / S / DELSTEG; }
+      if (this.grip) { const f = this.grip.j.getReactionForce(1 / h); this.grip._x += f.x / S / DELSTEG; this.grip._y += f.y / S / DELSTEG; }
+    }
+    this.tid += dt; for (const t of this.ting) if (t.dyn) { const p = t.pb.getPosition(); t.x = p.x / S; t.y = p.y / S; t.a = t.pb.getAngle(); if (t.alder !== undefined) t.alder += dt; }
+    if (this.grip) { const g = this.grip; [g.x, g.y] = this._ver(g.t, g.l); g.fx = g._x; g.fy = g._y; g.F = Math.hypot(g.fx, g.fy); }
+    this._krefter(sam, dt); this._slag(); this._spenning(dt); this._brudd();
+    for (const t of [...this.ting]) if (t.dyn && (t.y < this.bunn || Math.abs(t.x) > 3 * this.bredde)) { this.hendelser.push({ type: 'ut', ting: t }); this._ut(t); }
+  }
+  refresh() { // spenningen etter en endring i pause: bruk kreftene fra sist, og la formen ordne seg
+    this._spenning(.2, true);
+  }
+  _presse(p, h) {
+    const S = this.S, d = p.retning, kon = p._kon; if (p.tilstand === 'ferdig') { p.pb.setLinearVelocity(V(0, 0)); return; }
+    if (p.tilstand === 'ned') { const v = this.bredde * .16 * S; p.pb.setLinearVelocity(V(d[0] * v, d[1] * v)); if (kon) { p.tilstand = 'last'; p.pb.setLinearVelocity(V(0, 0)); p.pb.setLinearDamping(30); } return; }
+    if (!kon) { p._fri = (p._fri || 0) + h; if (p._fri > 1.2) p.tilstand = 'ferdig'; const v = this.bredde * .03 * S; p.pb.setLinearVelocity(V(d[0] * v, d[1] * v)); return; }
+    p._fri = 0; p.F = Math.min(p.maks, p.F + p.rate * h); p.pb.applyForceToCenter(V(d[0] * p.F * S, d[1] * p.F * S), true);
+  }
+  _samle(sam, h) {
+    const S = this.S; for (const t of this.ting) if (t.type === 'presse') t._kon = false;
+    const alle = [], truffet = new Map();
+    for (let c = this.pw.getContactList(); c; c = c.getNext()) {
+      if (!c.isTouching()) { c._i = false; continue; } const m = c.getManifold(), a = c.getFixtureA().t, b = c.getFixtureB().t, W = c.getWorldManifold(null); if (!W || !a || !b) continue; if (a.type === 'presse') a._kon = true; if (b.type === 'presse') b._kon = true;
+      const ny = !c._i; c._i = true; let E = 0, J = 0, X = 0, Y = 0; const n = W.normal;
+      for (let i = 0; i < m.pointCount; i++) { const q = m.points[i], x = W.points[i].x, y = W.points[i].y, o = { c, i, a, b, x, y, nx: n.x, ny: n.y, jn: q.normalImpulse, jt: -q.tangentImpulse }; alle.push(o); if (ny && o.jn > 0) { const v = fart(a, x, y, n, S) - fart(b, x, y, n, S); if (v > 0) { E += .5 * o.jn * v; J += o.jn; X += x * o.jn; Y += y * o.jn; } } }
+      if (J > 0 && 2 * E / J > this._minSlag) { const hit = { E: E / S / S, J: J / S, x: X / J / S, y: Y / J / S }; for (const t of [a, b]) { const g = truffet.get(t); g ? (g.E += hit.E, g.J += hit.J) : truffet.set(t, { t, ...hit }); } }
+    }
+    for (const [t, g] of truffet) if (t.dyn && (!t._stot || t._stot.E < g.E)) { t._stot = g; if (t.fem) { t._stot.L = alle.filter(o => (o.a === t || o.b === t) && o.jn > 0).map(o => { const sg = o.b === t ? 1 : -1, l = this._lokNaa(t, o.x / S, o.y / S), fx = sg * (o.nx * o.jn - o.ny * o.jt) / S, fy = sg * (o.ny * o.jn + o.nx * o.jt) / S; return { x: l[0], y: l[1], fx: l[2] * fx - l[3] * fy, fy: l[3] * fx + l[2] * fy, w: this.lapp }; }); } }
+    for (const o of alle) { const { c, i, a, b } = o, k = c._k || (c._k = []); let e = sam.get(k[i] || (k[i] = {})); if (!e) sam.set(k[i], e = { a, b, fn: 0, ft: 0, c, i, hopp: 0, mu: c.getFriction(), slag: 'k', w: this.lapp }); if (truffet.has(a) || truffet.has(b)) e.hopp++; else { e.fn += o.jn / h / S; e.ft += o.jt / h / S; } e.x = o.x / S; e.y = o.y / S; e.nx = o.nx; e.ny = o.ny; }
+  }
+  _lokNaa(t, x, y) { const p = t.pb.getPosition(), a = -t.pb.getAngle(), c = Math.cos(a), s = Math.sin(a), dx = x - p.x / this.S, dy = y - p.y / this.S; return [c * dx - s * dy, s * dx + c * dy, c, s]; }
+  // Et støt: energien i støtet blir til bøyning i materialet. Kraften som skal til for det, avgjør om noe ryker.
+  _slag() {
+    for (const t of [...this.ting]) { const g = t._stot; if (!g) continue; t._stot = null; let F = g.J / .004;
+      if (t.fem && g.L?.length) {
+        const f = t.fem, r = f.solve(g.L), iu = 1 / (t.t * t.mat.E), it = 1 / t.t; let W = 0; for (const l of g.L) { const u = f.sample(r.u, 2, l.x, l.y) || nodeU(f, r.u, l.x, l.y); W += (l.fx * u[0] + l.fy * u[1]) * iu; }
+        const k = Math.min(Math.sqrt(.55 * 2 * g.E / Math.max(W, 1e-30)), Math.sqrt(t.mat.E / t.mat.rho) / (1.5 * t.bbox)); F = k * g.J; let m = 0, mi = 0; const s = r.s; t.laster_ = t.laster; t.laster = g.L; const nær = this._naer(t); t.laster = t.laster_; for (let i = 0; i < f.n; i++) { const a = s[3 * i] *= k * it, b = s[3 * i + 1] *= k * it, c = s[3 * i + 2] *= k * it; let v = utnyttelse(t.mat, a, b, c); if (nær && nær[i]) v *= .5; if (v > m) { m = v; mi = i; } }
+        const syn = Math.min(1, .9 / Math.max(m, 1e-9)); for (let i = 0; i < s.length; i++) t.s[i] += s[i] * syn; for (let i = 0; i < r.u.length; i++) t.u[i] += r.u[i] * k * iu * syn * .5; t.rev++;
+        if (m > 1 && t.alder > .02 && !t.uknuselig && !this.uknuselig && t.areal > (this.bredde * .012) ** 2) { t._s.set(s); t.maks = Math.min(m, 4); this.hendelser.push({ type: 'stot', x: g.x, y: g.y, F, mat: t.mat, tung: t.kg }); this.brist(t, mi).stot = true; continue; }
+      }
+      if (!t._sist || this.tid - t._sist > .06) { t._sist = this.tid; if (!(t.gruppe && t.type === 'hjul')) this.hendelser.push({ type: 'stot', x: g.x, y: g.y, F, mat: t.mat, tung: t.kg }); } }
+  }
+  _krefter(sam, dt) {
+    const kon = []; for (const e of sam.values()) { const n = Math.max(1, DELSTEG - e.hopp); e.fn /= n; e.ft /= n; if (e.fn > 0) kon.push(e); }
+    for (const l of this.ledd) {
+      if (l.type === 'tau') { const p = this._ver(l.a, l.la), q = this._ver(l.b, l.lb); l.p = p; l.q = q; const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (p[0] - q[0]) / L, ny = (p[1] - q[1]) / L, F = Math.hypot(l._x, l._y); l._k = { slag: 'tau', a: l.a, b: l.b, x: p[0], y: p[1], x2: q[0], y2: q[1], nx, ny, fn: F, w: this.boltR }; if (F > 0) kon.push(l._k); }
+      else { [l.x, l.y] = this._ver(l.a, l.la); l._k = { slag: l.type, a: l.a, b: l.b, x: l.x, y: l.y, nx: 0, ny: 0, fx: l._x, fy: l._y, m: l._m, w: this.boltR * (l.type === 'feste' ? 1.9 : 1) }; kon.push(l._k); }
+    }
+    this.fordelt = this.elastisk === false ? 0 : fordel(kon, this);
+    for (const l of this.ledd) if (l.type === 'tau') l.F = l._k.fn; else { l.fx = l._k.fx; l.fy = l._k.fy; l.m = l._k.m; }
+    this._last = kon; this._gjorLaster(kon);
+  }
+  _gjorLaster(kon) {
+    for (const t of this.ting) if (t.fem) t.laster = []; const legg = (t, p, fx, fy, w, inni, m) => { if (!t?.fem || !(Math.hypot(fx, fy) + Math.abs(m || 0) > 0)) return; const q = this._lok(t, p), c = Math.cos(-t.a), s = Math.sin(-t.a); t.laster.push({ x: q[0], y: q[1], fx: c * fx - s * fy, fy: s * fx + c * fy, w, inni, m }); };
+    this.kontakter = []; const par = new Map(); for (const e of kon) if (e.slag === 'k') { const g = par.get(e.c); g ? g.push(e) : par.set(e.c, [e]); this.kontakter.push({ x: e.x, y: e.y, fx: e.nx * e.fn - e.ny * e.ft, fy: e.ny * e.fn + e.nx * e.ft, a: e.a, b: e.b }); }
+    for (const g of par.values()) {
+      let P = g; if (g.length === 2) { // flate mot flate: trykket fordeles lineært, som under et fundament
+        const [p, q] = g, F = p.fn + q.fn, T = p.ft + q.ft, d = Math.hypot(q.x - p.x, q.y - p.y); if (F > 0 && d > this.lapp * 1.5) { const ux = (q.x - p.x) / d, uy = (q.y - p.y) / d, e = q.fn / F * d; let a = 0, b = d, qa, qb; if (e < d / 3) { b = Math.max(3 * e, this.lapp); qa = 2; qb = 0; } else if (e > 2 * d / 3) { a = d - Math.max(3 * (d - e), this.lapp); qa = 0; qb = 2; } else { qa = 4 - 6 * e / d; qb = 6 * e / d - 2; } const n = Math.min(24, Math.max(2, Math.ceil((b - a) / this.lapp))); P = []; let sm = 0; for (let i = 0; i < n; i++) { const s = (i + .5) / n, r = (qa + (qb - qa) * s) / n; sm += r; P.push({ ...p, x: p.x + ux * (a + (b - a) * s), y: p.y + uy * (a + (b - a) * s), r }); } for (const o of P) { o.fn = F * o.r / sm; o.ft = T * o.r / sm; } } }
+      for (const e of P) { const fx = e.nx * e.fn - e.ny * e.ft, fy = e.ny * e.fn + e.nx * e.ft; legg(e.b, [e.x, e.y], fx, fy, e.w); legg(e.a, [e.x, e.y], -fx, -fy, e.w); }
+    }
+    for (const e of kon) if (e.slag === 'tau') { legg(e.a, [e.x, e.y], -e.nx * e.fn, -e.ny * e.fn, e.w, true); legg(e.b, [e.x2, e.y2], e.nx * e.fn, e.ny * e.fn, e.w, true); } else if (e.slag !== 'k') { legg(e.b, [e.x, e.y], e.fx, e.fy, e.w, true, e.m); legg(e.a, [e.x, e.y], -e.fx, -e.fy, e.w, true, -e.m); }
+    if (this.grip) legg(this.grip.t, [this.grip.x, this.grip.y], this.grip.fx, this.grip.fy, this.boltR, true);
+  }
+  _spenning(dt, alt) {
+    const D = this.ting.filter(t => t.fem), t0 = na(), k = Math.min(1, 1 - Math.exp(-dt / .028)); this._tur = (this._tur || 0) + 1;
+    for (let q = 0; q < D.length; q++) {
+      const t = D[(q + this._tur) % D.length], vaken = t.pb.isAwake(), ro = !vaken && t._ro > 40 && !t._ny; if (!ro && (alt || t._ny || na() - t0 < this.budsjett)) {
+        const om = t.pb.getAngularVelocity(); t.fem.solve(t.laster || [], om * om * t.mat.rho * t.t, t.raa); const it = 1 / t.t, iu = 1 / (t.t * t.mat.E), { u, s } = t.raa; for (let i = 0; i < s.length; i++) s[i] *= it; for (let i = 0; i < u.length; i++) u[i] *= iu; t._ny = false; t._klar = true;
+      } if (!t._klar || (t._ro > 40 && !vaken)) continue; t._ro = vaken ? 0 : (t._ro || 0) + 1;
+      const n = t.fem.n, S = t._s, U = t._u, rs = t.raa.s, ru = t.raa.u, m = t.mat; if (alt && !(t.alder > 0)) { S.set(rs); U.set(ru); }
+      let maks = 0, mi = 0; for (let i = 0; i < 3 * n; i++) S[i] += (rs[i] - S[i]) * k; for (let i = 0; i < 2 * n; i++) U[i] += (ru[i] - U[i]) * k;
+      const nær = this._naer(t); for (let i = 0; i < n; i++) { const a = S[3 * i], b = S[3 * i + 1], c = S[3 * i + 2]; let v = utnyttelse(m, a, b, c); if (nær && nær[i]) v *= a + b < 0 ? .35 : nær[i] & 2 ? .6 : 1; /* rett under en last er formelen for streng */ if (v > maks) { maks = v; mi = i; } } t.maks = maks; t.maksPunkt = mi; t.bruk = Math.min(1, maks);
+      // Det du ser, svinger litt rundt det riktige svaret, som en fjær
+      const om0 = 46, z = .3, N = 2, hh = Math.min(dt, 1 / 30) / N, kk = om0 * om0 * hh, dd = Math.exp(-2 * z * om0 * hh), { s, u, _vs: vs, _vu: vu } = t; if (alt) { s.set(S); u.set(U); vs.fill(0); vu.fill(0); } else for (let r = 0; r < N; r++) { for (let i = 0; i < 3 * n; i++) { vs[i] = (vs[i] + (S[i] - s[i]) * kk) * dd; s[i] += vs[i] * hh; } for (let i = 0; i < 2 * n; i++) { vu[i] = (vu[i] + (U[i] - u[i]) * kk) * dd; u[i] += vu[i] * hh; } }
+      let um = 0; for (let i = 0; i < 2 * n; i++) um = Math.max(um, Math.abs(U[i])); const g = t._g * this.forstorr; t.ganger = um * g > .07 * t.bbox ? .07 * t.bbox / um : g; t.rev++;
+      if (maks > .8 && dt < .1 && this.tid - (t._knirk || -9) > .9 - .6 * Math.min(1, (maks - .8) * 5)) { t._knirk = this.tid; const p = this._ver(t, [t.fem.x[mi], t.fem.y[mi]]); this.hendelser.push({ type: 'knirk', x: p[0], y: p[1], bruk: maks, mat: m }); }
+    }
+    this._pass();
+  }
+  _naer(t) { if (!t.laster?.length) return null; const f = t.fem, o = t._nm && t._nm.length === f.n ? t._nm : (t._nm = new Uint8Array(f.n)); o.fill(0); for (const l of t.laster) { const w = Math.max(l.w, f.h * .55) * (l.inni ? 1.1 : 2.2), w2 = w * w; for (let i = 0; i < f.n; i++) if ((f.x[i] - l.x) ** 2 + (f.y[i] - l.y) ** 2 < w2) o[i] |= l.inni ? 1 : 2; } return o; }
+  // Ting som bøyer seg skal fortsatt se ut til å berøre hverandre: flytt hver ting bittelitt til kontaktpunktene møtes.
+  _pass() {
+    const kon = this._last || []; if (!kon.length) return; const D = this.ting.filter(t => t.dyn), B = new Map(D.map(t => [t, []])), nod = (t, x, y) => { if (!t?.fem) return [0, 0]; const p = this._lok(t, [x, y]), f = t.fem; let b = 0, bd = Infinity; for (let i = 0; i < f.n; i++) { const d = (f.x[i] - p[0]) ** 2 + (f.y[i] - p[1]) ** 2; if (d < bd) { bd = d; b = i; } } const c = Math.cos(t.a), s = Math.sin(t.a), ux = t.u[2 * b] * t.ganger, uy = t.u[2 * b + 1] * t.ganger; return [c * ux - s * uy, s * ux + c * uy]; };
+    for (const t of D) t.vis ||= { x: 0, y: 0, a: 0 };
+    for (const e of kon) { const F = e.slag === 'k' || e.slag === 'tau' ? e.fn : Math.hypot(e.fx, e.fy); if (!(F > 0) || e.slag === 'tau') continue; const ua = nod(e.a, e.x, e.y), ub = nod(e.b, e.x, e.y), r = { e, dx: ub[0] - ua[0], dy: ub[1] - ua[1], F }; if (B.has(e.a)) B.get(e.a).push([r, -1]); if (B.has(e.b)) B.get(e.b).push([r, 1]); }
+    const v0 = { x: 0, y: 0, a: 0 }, vi = t => (t?.vis && t.dyn ? t.vis : v0), L = this.bredde * .1;
+    for (let it = 0; it < 6; it++) for (const [t, l] of B) {
+      if (!l.length) { t.vis.x *= .8; t.vis.y *= .8; t.vis.a *= .8; continue; } let a00 = 1e-4, a01 = 0, a02 = 0, a11 = 1e-4, a12 = 0, a22 = 1e-3, b0 = 0, b1 = 0, b2 = 0, Fm = 0; for (const [r] of l) Fm = Math.max(Fm, r.F);
+      for (const [r, sg] of l) { const { e } = r, o = sg > 0 ? e.a : e.b, vo = vi(o), rx = (e.x - t.x) / L, ry = (e.y - t.y) / L, ox = o?.dyn ? e.x - o.x : 0, oy = o?.dyn ? e.y - o.y : 0, gx = sg * r.dx - vo.x + vo.a * oy, gy = sg * r.dy - vo.y - vo.a * ox, w = Math.min(1, 4 * r.F / Fm); const rad = (nx, ny) => { const j2 = -ry * nx + rx * ny, g = -(gx * nx + gy * ny); a00 += w * nx * nx; a01 += w * nx * ny; a11 += w * ny * ny; a02 += w * nx * j2; a12 += w * ny * j2; a22 += w * j2 * j2; b0 += w * nx * g; b1 += w * ny * g; b2 += w * j2 * g; }; if (e.slag === 'k') rad(e.nx, e.ny); else { rad(1, 0); rad(0, 1); } }
+      const d = a00 * (a11 * a22 - a12 * a12) - a01 * (a01 * a22 - a12 * a02) + a02 * (a01 * a12 - a11 * a02); if (Math.abs(d) < 1e-14) continue; const x = (b0 * (a11 * a22 - a12 * a12) - a01 * (b1 * a22 - a12 * b2) + a02 * (b1 * a12 - a11 * b2)) / d, y = (a00 * (b1 * a22 - a12 * b2) - b0 * (a01 * a22 - a12 * a02) + a02 * (a01 * b2 - b1 * a02)) / d, q = (a00 * (a11 * b2 - b1 * a12) - a01 * (a01 * b2 - b1 * a02) + b0 * (a01 * a12 - a11 * a02)) / d; t.vis.x += (x - t.vis.x) * .7; t.vis.y += (y - t.vis.y) * .7; t.vis.a += (q / L - t.vis.a) * .7;
+    }
+  }
+
+  // ---------- brudd ----------
+  _brudd() {
+    if (this.uknuselig) return; for (const t of this.ting.filter(t => t.fem)) { if (!(t.alder > .04) || t.areal < (this.bredde * .012) ** 2 || t.uknuselig) continue; t.over = t.maks > 1 ? t.over + 1 : 0; if (t.over >= 3 || (t.over && t.maks > 1.7)) this.brist(t); }
+  }
+  brist(t, punkt) {
+    const f = t.fem, m = t.mat, i = punkt ?? t.maksPunkt, p0 = [f.x[i], f.y[i]], s0 = [t._s[3 * i], t._s[3 * i + 1], t._s[3 * i + 2]], [s1, s2] = principal(...s0), over = t.maks, stier = [this._sprekk(t, p0)], ekstra = Math.min(5, Math.floor((over - 1) * 1.6 * m.sprutt)); for (let k = 0; k < ekstra; k++) stier.push(this._sprekk(t, p0, (k % 2 ? -1 : 1) * (.5 + .45 * (k >> 1) + Math.random() * .3)));
+    const b = this.bredde * .0011, snitt = st => { const l = [], r = []; for (let k = 0; k < st.length; k++) { const a = st[Math.max(0, k - 1)], c = st[Math.min(st.length - 1, k + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = -(c[1] - a[1]) / d * b / 2, ny = (c[0] - a[0]) / d * b / 2; l.push([st[k][0] + nx, st[k][1] + ny]); r.push([st[k][0] - nx, st[k][1] - ny]); } return [[...l, ...r.reverse()]]; };
+    let biter = G.difference(t.flate, stier.map(snitt), this.tol * .4); if (biter.length < 2) { const th = principal(...s0)[2] + Math.PI / 2, L = t.bbox * 1.2, st = [[p0[0] - L * Math.cos(th), p0[1] - L * Math.sin(th)], p0, [p0[0] + L * Math.cos(th), p0[1] + L * Math.sin(th)]]; stier[0] = st.map(p => p); biter = G.difference(t.flate, [snitt(st)], this.tol * .4); }
+    const st = stier[0], sn = f.section(t._s, t.t, ...st[0], ...st[st.length - 1]), P = this._ver(t, p0), slag = m.fy ? 'flyt' : s1 / m.ft > -s2 / m.fc ? 'strekk' : 'trykk', sigma = slag === 'flyt' ? vonMises(...s0) : slag === 'strekk' ? s1 : s2, grense = slag === 'flyt' ? m.fy : slag === 'strekk' ? m.ft : -m.fc;
+    const kraft = (t.laster || []).reduce((a, l) => a + Math.hypot(l.fx, l.fy), 0) / 2, verden = stier.map(q => q.map(p => this._ver(t, p))), nye = this._erstatt(t, biter); for (const p of this.ting) if (p.type === 'presse' && p.tilstand === 'last') { p.brakk = p.F; p.tilstand = 'ferdig'; }
+    // Litt av den lagrede energien blir til fart: bitene hopper så vidt fra hverandre
+    for (const n of nye) { const dx = n.x - P[0], dy = n.y - P[1], d = Math.hypot(dx, dy) || 1, v = .12 * this.S * this.bredde * Math.min(1, m.sprutt + .15) * Math.min(1.5, over); n.pb.applyLinearImpulse(V(dx / d * v * n.kg * .5, dy / d * v * n.kg * .5), n.pb.getWorldCenter(), true); n.pb.applyAngularImpulse((Math.random() - .5) * v * n.kg * .06 * n.bbox * this.S, true); }
+    const ev = { type: 'brudd', x: P[0], y: P[1], mat: m, sti: verden[0], stier: verden, del: t, biter: nye, kraft, grunn: { slag, sigma, grense, x: P[0], y: P[1], N: sn?.N ?? 0, V: sn?.V ?? 0, M: sn?.M ?? 0 } }; this.hendelser.push(ev); this.siste = ev; return ev;
+  }
+  // Følg veien på tvers av det største strekket, begge veier fra der det starter, til den når ut av formen.
+  _sprekk(t, p0, vri = 0) {
+    const f = t.fem, m = t.mat, ds = Math.min(f.h * .33, t.bbox * .02), halv = sg => {
+      const v = f.sample(t._s, 3, ...p0) || [1, 0, 0], a0 = principal(...v)[2] + Math.PI / 2 + vri; let dx = sg * Math.cos(a0), dy = sg * Math.sin(a0), x = p0[0], y = p0[1], sidelengs = 0; const ut = [];
+      for (let k = 0; k < 500; k++) {
+        const q = f.sample(t._s, 3, x + dx * ds * .5, y + dy * ds * .5); if (q) { const [s1, , th] = principal(...q); let ex = -Math.sin(th), ey = Math.cos(th); if (ex * dx + ey * dy < 0) { ex = -ex; ey = -ey; } const vekt = Math.max(0, Math.min(1, s1 / m.ft)) * .3; dx += (ex - dx) * vekt; dy += (ey - dy) * vekt; }
+        sidelengs = sidelengs * .6 + (Math.random() - .5) * m.ujevn * 1.6; const c = Math.cos(sidelengs * .5), s = Math.sin(sidelengs * .5), l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const gx = c * dx - s * dy, gy = s * dx + c * dy; x += gx * ds; y += gy * ds; ut.push([x, y]); if (k > 1 && f.find(x, y) < 0) { ut.push([x + gx * ds, y + gy * ds]); break; }
+      } return ut;
+    }; const a = halv(1), b = halv(-1); return [...b.reverse(), p0, ...a];
+  }
+
+  // ---------- måle ----------
+  probe(x, y) { const d = this.pick(x, y, 'del'); if (!d) return null; const p = this._lok(d, [x, y]), s = d.fem.sample(d._s, 3, ...p); if (!s) return null; const [s1, s2, a] = principal(...s); return { del: d, s1, s2, vinkel: a + d.a, vm: vonMises(...s), bruk: utnyttelse(d.mat, ...s), sxx: s[0], syy: s[1], sxy: s[2] }; }
+  section(ax, ay, bx, by) { const L = Math.hypot(bx - ax, by - ay); if (!(L > 0)) return null; let d = null; for (let i = 1; i < 60 && !d; i++) d = this.pick(ax + (bx - ax) * i / 60, ay + (by - ay) * i / 60, 'del'); if (!d) return null; const a = this._lok(d, [ax, ay]), b = this._lok(d, [bx, by]), r = d.fem.section(d._s, d.t, ...a, ...b, 240); if (!r) return null; const p = q => [ax + (bx - ax) * q / L, ay + (by - ay) * q / L]; return { del: d, ...r, a: p(r.q0), b: p(r.q1) }; }
+  drain() { const h = this.hendelser; this.hendelser = []; return h; }
+  masse(mat) { return this.ting.reduce((s, t) => s + (t.type === 'del' && !t.laast && (!mat || t.mat.id === mat) ? t.kg : 0), 0); }
+
+  // ---------- lagre ----------
+  save() {
+    const r = v => +v.toPrecision(7), R = f => f.map(q => q.map(p => [r(p[0]), r(p[1])])), T = [], L = [];
+    for (const t of this.ting) { const o = { id: t.id, type: t.type, x: r(t.x), y: r(t.y), a: r(t.a) }; if (t.laast) o.laast = 1; if (t.merke) o.merke = t.merke; if (t.type === 'del') T.push({ ...o, lokal: 1, mat: t.mat.id, ...(t.t !== this.t && { t: t.t }), ...(t.uknuselig && { uknuselig: 1 }), flate: R(t.flate) }); else if (t.type === 'fast') T.push({ ...o, lokal: 1, flate: R(t.flate) }); else if (t.type === 'lodd' || t.type === 'kule') T.push({ ...o, lokal: 1, kg: t.kg, str: r(t.str) }); else if (t.type === 'presse') T.push({ id: t.id, type: 'presse', x: r(t.spiss[0]), y: r(t.spiss[1]), bredde: r(t.bredde), rate: t.rate, maks: t.maks, retning: t.retning, ...(o.laast && { laast: 1 }) }); else if (t.type === 'kasse') T.push({ id: t.id, type: 'bil', x: r(t.x), y: r(t.y - t.str * (.2 + .15 * .55)), kg: t.bilkg, fart: t.fart, str: r(t.str), ...(o.laast && { laast: 1 }) }); }
+    for (const l of this.ledd) L.push(l.type === 'tau' ? { type: 'tau', ai: l.a?.id || 0, bi: l.b?.id || 0, la: l.la.map(r), lb: l.lb.map(r), lengde: r(l.lengde), ...(l.laast && { laast: 1 }) } : { type: l.type, x: r(l.x), y: r(l.y), ai: l.a.id, bi: l.b?.id || 0, ...(l.laast && { laast: 1 }) });
+    return { v: 1, bredde: this.bredde, g: this.g, t: this.t, mat: this.mat, ting: T, ledd: L };
+  }
+  static load(j) {
+    const w = new World({ bredde: j.bredde, g: j.g, t: j.t, mat: j.mat }); for (const o of j.ting || []) { const t = w.add(o); if (t) { if (o.laast) t.laast = 1; if (o.merke) t.merke = o.merke; if (o.uknuselig) t.uknuselig = 1; } }
+    for (const o of j.ledd || []) { let q = o; const id = i => w.ting.find(t => t.id === i); if (o.ai !== undefined) { if (o.type === 'tau') { q = { type: 'tau', lengde: o.lengde, a: w._ver(id(o.ai), o.la), b: w._ver(id(o.bi), o.lb) }; } else { const T = [id(o.ai), id(o.bi)].filter(Boolean); if (!T.length) continue; q = { ...o, id: undefined, ting: T }; } } const l = w.join(q); if (l && o.laast) l.laast = 1; } return w;
+  }
+}
+
+// planck: tangenten er (ny, −nx). Hos oss er den (−ny, nx), derfor minus foran tangentImpulse over.
+const fart = (t, x, y, n, S) => (t.dyn ? (t._fx - t._fo * (y - t.pb.getPosition().y)) * n.x + (t._fy + t._fo * (x - t.pb.getPosition().x)) * n.y : 0);
+const nodeU = (f, u, x, y) => { let b = 0, bd = Infinity; for (const i of f.edgeNodes) { const d = (f.x[i] - x) ** 2 + (f.y[i] - y) ** 2; if (d < bd) { bd = d; b = i; } } return [u[2 * b], u[2 * b + 1]]; };
+
+// Omrisset av et klassisk lodd: bred fot, skuldre, hals og knott. r er halve høyden.
+function loddform(r) { const p = [[-.86, -1], [.86, -1], [.92, -.93], [.92, .2], [.84, .38], [.42, .5], [.3, .6], [.34, .72], [.36, .85], [.26, .97], [.1, 1], [-.1, 1], [-.26, .97], [-.36, .85], [-.34, .72], [-.3, .6], [-.42, .5], [-.84, .38], [-.92, .2], [-.92, -.93]]; return p.map(q => [q[0] * r, q[1] * r]); }
