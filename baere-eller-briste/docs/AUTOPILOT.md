@@ -20,7 +20,7 @@ Dette stiller Claude seg selv hver gang en runde er ferdig. Promptet får lov ti
 
 **5. Grønt før noe legges ut.** `node test/alt.mjs` må være grønn. Legg ut artefakten, lagre på GitHub (bare repoet `terskel`), og oppdater loggen under og `claude/Bære eller briste.md` i prosjektet.
 
-**Lærdom:** Test alltid ferdig *før* artefakten oppdateres, aldri i samme slengen. Runde 2 la ut en delingskode som ikke lot seg lese i ti minutter.
+**Lærdom:** Test alltid ferdig *før* artefakten oppdateres, aldri i samme slengen. Runde 2 la ut en delingskode som ikke lot seg lese i tre minutter.
 
 **6. Stopp i tide.** Høyst seks runder på egen hånd. Stopp før hvis dommeren ikke finner noe alvorlig og alle karakterene er 8 eller mer, eller hvis en runde ikke gjorde appen merkbart bedre. Si fra hva som ble gjort, og hva som er igjen.
 
