@@ -1,0 +1,168 @@
+// De atten oppdragene. Hvert har én ny idé. Alt er i meter, kilo og newton, y peker opp.
+// losning er kjørt i test/oppdrag.mjs. Den erstatter start når det finnes en.
+import { boks, mange, skive, strek, planke, samle, uten, passe, hull } from './form.js';
+
+const fast = flate => ({ type: 'fast', flate }), del = (flate, o) => ({ type: 'del', flate, ...o }), bolt = (x, y) => ({ type: 'bolt', x, y }), feste = (x, y) => ({ type: 'feste', x, y }), tau = (a, b) => ({ type: 'tau', a, b });
+const lodd = (x, y, kg, str) => ({ type: 'lodd', x, y, kg, str, merke: 'lodd' }), hold = (sek, merke = 'lodd') => ({ type: 'hold', merke, sek });
+const speil = p => p.map(([x, y]) => [-x, y]).reverse();
+const BYGG = ['strek', 'frihand', 'boks', 'sirkel', 'kutt'], SKJAER = ['kutt', 'sirkel', 'boks', 'frihand'];
+
+// ---------- former som brukes flere steder under ----------
+const hylleKloss = boks(-.3, -.25, .24, .15);
+const glassbjelke = mange([-.2, -.02], [-.12, -.02], [-.12, -.09], [.12, -.09], [.12, -.02], [.2, -.02], [.2, .07], [-.2, .07]);
+const plate = boks(-.27, -.06, .27, .81), sprekk = mange([-.3, .372], [-.09, .3748], [-.09, .3752], [-.3, .378]);
+const plateTau = [tau([-.18, .72], [-.18, .945]), tau([.18, .72], [.18, .945]), tau([0, .03], [0, -.42])];
+const kake = boks(-.1, 0, .1, .03);
+const R = { x0: -.2, x1: .2, s: .03, h: .38 }; // ramma i «Firkanten»: s er hvor mye den heller
+const ben = (x, b = .04) => planke(b, [x - R.s * .05, .02 - R.h * .05], [x + R.s * 1.05, .02 + R.h * 1.05]);
+const rammedeler = [del(boks(-.24, 0, .24, .04)), del(boks(-.24 + R.s, R.h, .24 + R.s, R.h + .04)), del(ben(R.x0)), del(ben(R.x1))];
+const rammebolter = [bolt(R.x0, .02), bolt(R.x1, .02), bolt(R.x1 + R.s, R.h + .02), bolt(R.x0 + R.s, R.h + .02)];
+const klippeV = mange([-4, -2.4], [-1.7, -2.4], [-1.7, -1.1], [-2, -1.1], [-2, 0], [-4, 0]), klippeH = [speil(klippeV[0])], bueSone = [-2.6, -1.1, 2.6, .3];
+const elvV = mange([-11, -5], [-4, -5], [-4, -2.4], [-5, -2.4], [-5, 0], [-11, 0]), elvH = mange([11, -5], [11, 0], [5.6, 0], [5, -.08], [5, -2.4], [4, -2.4], [4, -5]), isblokk = boks(-4.94, -2.4, 4.94, -.04);
+// En krok rundt kula: tykk i ryggen, tynn i spissen
+const krok = (rygg, spiss, r = .0365, hals = .011) => {
+  const ut = [], inn = [];
+  for (let i = 0; i <= 28; i++) { const s = i / 28, a = Math.PI * (.6 + 1.12 * s), b = i < 3 ? rygg * .8 : rygg * Math.sin(Math.PI * Math.min(1, .28 + s * .6)) ** 1.2 + spiss * s; inn.push([r * Math.cos(a), r * Math.sin(a)]); ut.push([(r + b) * Math.cos(a), (r + b) * Math.sin(a)]); }
+  return samle([[...ut, ...inn.reverse()]], boks(-hals, .09, hals, .21), mange([-hals, .1], [-.045, .04], [-.0125, .035], [-.004, .05], [hals, .075], [hals, .1]));
+};
+const juvV = mange([-17, -7], [-9, -7], [-9, -.9], [-10, -.9], [-10, 0], [-17, 0]), juvH = mange([17, -7], [17, 0], [10.7, 0], [10, -.12], [10, -.9], [9, -.9], [9, -7]);
+// Dekke, trekanter og en strekkstav under
+const fagverk = (b, dybde, felt, dekke) => {
+  const X = i => -8.7 + 17.4 * i / felt, s = []; for (let i = 0; i < felt; i++) s.push(planke(b, [X(i), -.4], [X(i + .5), -dybde]), planke(b, [X(i + 1), -.4], [X(i + .5), -dybde]));
+  return samle(boks(-9.9, -.06 - dekke, 9.9, -.06), boks(-9.9, -.9, -8.6, -.06), boks(8.6, -.9, 9.9, -.06), ...s, planke(b, [X(.5) - .15, -dybde], [X(felt - .5) + .15, -dybde]));
+};
+const vegg = x => del(boks(x - .009, 0, x + .009, .12), { mat: 'pepperkake', merke: 'vegg', navn: 'Veggen' });
+const takSone = [-.17, .12, .17, .21];
+
+export const OPPDRAG = [
+  // ==================== 1 ====================
+  { id: 'over-gapet', navn: 'Over gapet', kapittel: 'Første strek', tekst: 'Loddet faller når du slipper. Tegn noe det kan stå på.',
+    hint: ['Tegn en strek fra den ene kanten til den andre.', 'Den må ligge litt innpå kanten på begge sider.'],
+    laer: 'En bjelke over et gap blir mest bøyd på midten, og det er undersiden som strekkes.',
+    scene: { bredde: .6, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.3, -.14, -.1, 0)), fast(boks(.1, -.14, .3, 0)), lodd(0, .03, 5, .028)], ledd: [] },
+    mat: ['akryl'], maksKg: null, verktoy: BYGG, sone: [-.25, 0, .25, .03], start: null, mal: [hold(3)], stjerner: [.05, .032],
+    losning: { ting: [del(strek(.01, [-.115, .025], [.115, .025]))], ledd: [] } },
+
+  { id: 'fire-ganger', navn: 'Fire ganger så tungt', kapittel: 'Første strek', tekst: 'Samme gap, men loddet er fire ganger så tungt. Hvor mye mer må du egentlig tegne?',
+    hint: ['Prøv streken fra i stad, bare dobbelt så høy.', 'Vil du ha tre stjerner? Hold høyden, og ta bort det som er svart.'],
+    laer: 'Dobbelt så høy bjelke tåler fire ganger så mye, for styrken i bøying vokser med høyden ganger høyden.',
+    scene: { bredde: .6, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.3, -.14, -.1, 0)), fast(boks(.1, -.14, .3, 0)), lodd(0, .05, 20, .036)], ledd: [] },
+    mat: ['akryl'], maksKg: .08, verktoy: BYGG, sone: [-.25, 0, .25, .05], start: null, mal: [hold(3)], stjerner: [.053, .04],
+    losning: { ting: [del(samle(boks(-.115, 0, .115, .006), planke(.007, [-.108, .003], [-.022, .046]), planke(.007, [.108, .003], [.022, .046]), boks(-.036, .042, .036, .05)))], ledd: [] } },
+
+  { id: 'svart', navn: 'Svart er dødvekt', kapittel: 'Første strek', tekst: 'Loddet veier fire tonn, som en elefant. Klossen tåler det lett, så skjær vekk minst halvparten av den.',
+    hint: ['Slipp loddet og se. Der det er svart, gjør klossen ingen nytte.', 'Øverst til høyre og venstre er det helt stille. Midt på nederst dras det, så la det stå.', 'Kraften går rett fra loddet og ned til støttene. Et tak med en list under holder.'],
+    laer: 'Kraften tar bestemte veier gjennom en ting, og stoffet utenfor de veiene er bare vekt.',
+    scene: { bredde: 2.4, g: 9.81, t: .02, mat: 'akryl', ting: [fast(boks(-.76, -.44, -.48, 0)), fast(boks(.48, -.44, .76, 0)), fast(boks(-1.2, -.6, 1.2, -.44)), lodd(0, .48, 4000, .15)], ledd: [] },
+    mat: ['akryl'], maksKg: null, verktoy: SKJAER, sone: null, start: { ting: [del(boks(-.68, 0, .68, .48))], ledd: [] }, mal: [hold(3), { type: 'under', kg: 7.8 }], stjerner: [6.2, 4.7],
+    losning: { ting: [del(uten(boks(-.54, 0, .54, .48), mange([-.44, .04], [.44, .04], [.07, .39], [-.07, .39]), mange([-.55, .06], [-.16, .49], [-.55, .49]), mange([.55, .06], [.55, .49], [.16, .49])))], ledd: [] } },
+
+  { id: 'hylla', navn: 'Hylla', kapittel: 'Første strek', tekst: 'Klossen er boltet i veggen og bærer 200 kilo ytterst. Gjør den til en hylle: høyst 900 gram.',
+    hint: ['Hjørnet nederst til høyre gjør ingenting.', 'Den øverste bolten holder igjen, den nederste dytter. Tenk på en stige som lener seg mot veggen.', 'Hull i midten er lov. Tre staver er nok.'],
+    laer: 'I en hyllevinkel dras det øverst og trykkes på skrå under, og jo lengre det er mellom boltene, jo mindre må de ta.',
+    scene: { bredde: 1, g: 9.81, t: .02, mat: 'gran', ting: [fast(boks(-.5, -.45, -.3, .3)), lodd(.16, .15, 200, .055)], ledd: [] },
+    mat: ['gran'], maksKg: null, verktoy: SKJAER, sone: null, start: { ting: [del(hylleKloss)], ledd: [bolt(-.25, .1), bolt(-.25, -.2)] }, mal: [hold(3), { type: 'under', kg: .9 }], stjerner: [.65, .45],
+    losning: { ting: [del(samle(boks(-.3, .122, .225, .15), boks(-.268, -.235, -.232, .15), planke(.03, [-.27, -.215], [.19, .135])))], ledd: [bolt(-.25, .1), bolt(-.25, -.2)] } },
+
+  // ==================== 2 ====================
+  { id: 'hjornet', navn: 'Hjørnet', kapittel: 'Der det sprekker', tekst: 'Glasset skal tåle 9 kN, men det sprekker i de to hjørnene. Gjør det sterkere uten å legge til noe, bare ved å ta bort.',
+    hint: ['Et skarpt hjørne samler kreftene i ett punkt. Hva om det ikke var skarpt?', 'Kutt en liten sirkel akkurat i hjørnet.', 'Tre stjerner? De øverste, ytterste hjørnene bærer nesten ingenting.'],
+    laer: 'I et skarpt innvendig hjørne hoper spenningen seg opp, og derfor har flyvinduer runde hjørner.',
+    scene: { bredde: .6, g: 9.81, t: .01, mat: 'glass', ting: [fast(boks(-.3, -.16, -.15, -.02)), fast(boks(.15, -.16, .3, -.02)), { type: 'presse', x: 0, y: .075, bredde: .06, rate: 5000, maks: 9000, merke: 'presse' }], ledd: [] },
+    mat: ['glass'], maksKg: null, verktoy: SKJAER, sone: null, start: { ting: [del(glassbjelke)], ledd: [] }, mal: [{ type: 'last', merke: 'presse', N: 9000 }, { type: 'hel' }], stjerner: [1.28, 1.16],
+    losning: { ting: [del(uten(glassbjelke, hull(-.12, -.02, .009), hull(.12, -.02, .009), mange([-.21, 0], [-.12, .08], [-.21, .08]), mange([.21, 0], [.21, .08], [.12, .08]), mange([-.121, -.091], [-.05, -.091], [-.121, -.05]), mange([.121, -.091], [.121, -.05], [.05, -.091])))], ledd: [] } },
+
+  { id: 'stoppehullet', navn: 'Stoppehullet', kapittel: 'Der det sprekker', tekst: 'Plata har fått en sprekk, og et lodd på halvannet tonn henger i den. Du har ikke lim, men du har noe å bore med.',
+    hint: ['Sprekken vil videre fra spissen sin. Spissen er problemet.', 'Bor et rundt hull akkurat der sprekken slutter.', 'Vil du ha flere stjerner, ligger det mye dødt stoff i hjørnene.'],
+    laer: 'Et boret hull i enden av en sprekk gjør spissen rund, og slik har man stoppet sprekker i både skip og fly.',
+    scene: { bredde: 1.8, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.9, .9, .9, 1.02)), lodd(0, -.62, 1500, .12)], ledd: [] },
+    mat: ['akryl'], maksKg: null, verktoy: SKJAER, sone: null, start: { ting: [del(uten(plate, sprekk))], ledd: plateTau }, mal: [hold(3), { type: 'hel' }], stjerner: [5, 4.3],
+    losning: { ting: [del(uten(plate, sprekk, hull(-.09, .375, .026), mange([-.3, -.09], [-.09, -.09], [-.1, .375], [-.3, .375]), mange([.3, -.09], [.3, .36], [.1, -.09]), mange([-.09, .84], [0, .64], [.09, .84])))], ledd: plateTau } },
+
+  { id: 'akkurat-der', navn: 'Akkurat der', kapittel: 'Der det sprekker', tekst: 'Søsken skal dele, og noen vil ha den minste biten. Få pepperkaka til å knekke inni ringen, ikke på midten.',
+    hint: ['Den ryker der den er svakest, ikke der du trykker.', 'Et lite, spisst hakk på undersiden holder. Sjokoladeplater bruker samme triks.', 'Tynn den ut andre steder også, men la midten være sterkere enn hakket.'],
+    laer: 'Et hakk er en bruddanviser: det er tynt der, og spenningen samler seg i spissen.',
+    scene: { bredde: .24, g: 9.81, t: .008, mat: 'pepperkake', ting: [fast(boks(-.1, -.055, -.08, 0)), fast(boks(.08, -.055, .1, 0)), fast(boks(-.12, -.07, .12, -.055)), { type: 'presse', x: 0, y: .038, bredde: .02, rate: 15, maks: 60, merke: 'presse' }], ledd: [] },
+    mat: ['pepperkake'], maksKg: null, verktoy: SKJAER, sone: null, start: { ting: [del(kake)], ledd: [] }, mal: [{ type: 'brudd', x: .045, y: .015, r: .018 }], stjerner: [.027, .0235],
+    losning: { ting: [del(uten(kake, mange([.041, -.001], [.049, -.001], [.045, .012]), mange([-.101, .008], [-.02, .031], [-.101, .031]), mange([.101, .008], [.101, .031], [.02, .031])))], ledd: [] } },
+
+  { id: 'glasset', navn: 'Lillebror og kula', kapittel: 'Der det sprekker', tekst: 'Lillebror slipper snart en kule på to kilo over glassbordet. Redd bordet, det du bygger får gjerne ryke.',
+    hint: ['Du kan bygge et tak over bordet, eller legge noe rett på glasset.', 'Noe som gir litt etter, stopper kula mykere enn noe som er stivt.'],
+    laer: 'Energien i fallet må bli til bøyning et sted, og det som gir etter, får kula til å stoppe med mindre kraft.',
+    scene: { bredde: 1, g: 9.81, t: .01, mat: 'gran', ting: [fast(boks(-.5, -.38, .5, -.3)), fast(boks(-.2, -.3, -.16, -.2)), fast(boks(.16, -.3, .2, -.2)), del(boks(-.21, -.2, .21, -.188), { mat: 'glass', merke: 'glass', navn: 'Glassbordet' }), { type: 'lodd', form: 'kule', x: 0, y: .33, kg: 2, str: .035, merke: 'kule' }], ledd: [] },
+    mat: ['gran', 'akryl'], maksKg: .25, verktoy: BYGG, sone: [-.35, -.3, .35, .1], start: null, mal: [hold(4, 'glass')], stjerner: [.065, .032],
+    losning: { ting: [del(boks(-.21, -.188, .21, -.174))], ledd: [] } },
+
+  // ==================== 3 ====================
+  { id: 'firkanten', navn: 'Firkanten', kapittel: 'Dra og dytt', tekst: 'Fire planker og fire bolter, og alt klapper sammen. Hva mangler?',
+    hint: ['Boltene er hengsler. En firkant kan skli over på skrå, det kan ikke en trekant.', 'Den vil falle mot høyre. Hvilke to hjørner kommer lenger fra hverandre da?', 'Et tau veier ingenting, men det må spennes den riktige veien.'],
+    laer: 'Tre staver med hengsler er stive, fire er det ikke, og derfor er det trekanter i kraner, sykler og bruer.',
+    scene: { bredde: 1.2, g: 9.81, t: .02, mat: 'gran', ting: [fast(boks(-.6, -.1, .6, 0)), lodd(R.s, R.h + .04, 60, .055)], ledd: [] },
+    mat: ['gran'], maksKg: null, verktoy: [...BYGG, 'bolt', 'tau'], sone: [-.45, 0, .45, R.h + .04], start: { ting: rammedeler, ledd: rammebolter }, mal: [hold(3)], stjerner: [.75, .65],
+    losning: { ting: rammedeler, ledd: [...rammebolter, tau([R.x0, .02], [R.x1 + R.s, R.h + .02])] } },
+
+  { id: 'hengebrua', navn: 'Tauet er gratis', kapittel: 'Dra og dytt', tekst: 'Hold halvannet tonn oppe midt over kløfta. Tårnene står der, og tau får du så mye du vil av.',
+    hint: ['Knyt tauet i toppen av et tårn og ned i brua, like ved loddet. Ett på hver side.', 'Med tau kan brua være mye tynnere enn du tror.', 'Når tauene bærer alt: hva er egentlig resten av brua til?'],
+    laer: 'Et tau tåler bare strekk, men det er det til gjengjeld svært godt i, og derfor henger de lengste bruspennene i verden i kabler.',
+    scene: { bredde: 6, g: 9.81, t: .06, mat: 'gran', ting: [fast(boks(-3, -1.2, -1.6, 0)), fast(boks(1.6, -1.2, 3, 0)), fast(boks(-1.97, 0, -1.77, 1.5)), fast(boks(1.77, 0, 1.97, 1.5)), lodd(0, .14, 1500, .24)], ledd: [] },
+    mat: ['gran'], maksKg: 13, verktoy: [...BYGG, 'tau'], sone: [-1.75, 0, 1.75, .14], start: null, mal: [hold(3)], stjerner: [7.5, 2],
+    losning: { ting: [del(boks(-.35, .06, .35, .14))], ledd: [tau([-1.87, 1.4], [-.25, .1]), tau([1.87, 1.4], [.25, .1])] } },
+
+  { id: 'steinbrua', navn: 'Uten jern', kapittel: 'Dra og dytt', tekst: 'Femten tonn på betong uten armering. Den tåler veldig mye trykk, men blir den dratt i, er det over.',
+    hint: ['En rett bjelke blir alltid dratt i på undersiden. Hvordan slipper du det?', 'La kreftene gå på skrå ned i fjellveggen. Da er det bare trykk.', 'Med lasten på ett sted er to rette bein bedre enn en rund bue.'],
+    laer: 'Betong og stein tåler over ti ganger så mye trykk som strekk, og derfor bygde romerne buer.',
+    scene: { bredde: 8, g: 9.81, t: .3, mat: 'betong', ting: [fast(klippeV), fast(klippeH), lodd(0, .3, 15000, .42)], ledd: [] },
+    mat: ['betong'], maksKg: 2200, verktoy: BYGG, sone: bueSone, start: null, mal: [hold(3)], stjerner: [1150, 880],
+    losning: { ting: [del(passe(samle(planke(.22, [-2.2, -1.06], [.05, .12]), planke(.22, [2.2, -1.06], [-.05, .12]), boks(-.4, .02, .4, .3)), bueSone, klippeV, klippeH))], ledd: [] } },
+
+  { id: 'soyla', navn: 'Søyla', kapittel: 'Dra og dytt', tekst: 'Hold 150 kilo oppe på en slank søyle av akryl. Den knuses ikke, den bøyer seg unna.',
+    hint: ['En tynn stav smetter ut til siden lenge før stoffet gir seg.', 'Lik mengde stoff, bare lenger fra midten, gjør den mye stivere.', 'To tynne bein med skråstag mellom. Slik ser en mast ut.'],
+    laer: 'En slank søyle knekker ut til siden, og den tåler fire ganger så mye når du halverer den frie lengden.',
+    scene: { bredde: .8, g: 9.81, t: .006, mat: 'akryl', ting: [fast(boks(-.4, -.06, .4, 0)), lodd(0, .42, 150, .05)], ledd: [] },
+    mat: ['akryl'], maksKg: .15, verktoy: BYGG, sone: [-.16, 0, .16, .42], start: null, mal: [hold(4), { type: 'hel' }], stjerner: [.1, .082],
+    losning: { ting: [del(samle(boks(-.032, 0, -.024, .42), boks(.024, 0, .032, .42), boks(-.032, 0, .032, .008), boks(-.036, .408, .036, .42), ...[0, 1, 2, 3, 4].map(i => { const s = i % 2 ? -1 : 1; return planke(.007, [s * .028, .008 + i * .08], [-s * .028, .088 + i * .08]); })))], ledd: [] } },
+
+  // ==================== 4 ====================
+  { id: 'kroken', navn: 'Kroken', kapittel: 'Små og store ting', tekst: 'Kula på 40 kilo skal henge fra bolten i taket, og røret er i veien på høyre side. Tegn en krok.',
+    hint: ['Start på bolten, gå rundt på venstre side og under kula.', 'Den ryker på innsiden av ryggen. Gjør den tykk der, og tynn i spissen.'],
+    laer: 'Når lasten henger ved siden av stoffet, får krokens rygg både strekk og bøyning, og derfor er kranas krok tykkest der.',
+    scene: { bredde: .5, g: 9.81, t: .01, mat: 'pla', ting: [fast(boks(-.25, .22, .25, .26)), fast(boks(.045, .02, .1, .22)), { type: 'lodd', form: 'kule', x: 0, y: 0, kg: 40, str: .035, merke: 'kule' }], ledd: [] },
+    mat: ['pla'], maksKg: .16, verktoy: [...BYGG, 'bolt'], sone: [-.15, -.12, .15, .22], start: { ting: [del(boks(-.012, .15, .012, .21))], ledd: [bolt(0, .195)] }, mal: [hold(4, 'kule')], stjerner: [.125, .1],
+    losning: { ting: [del(krok(.024, .006))], ledd: [bolt(0, .195)] } },
+
+  { id: 'pepperkakehuset', navn: 'Pepperkakehuset', kapittel: 'Små og store ting', tekst: 'Veggene står løst, og melisposen på fire kilo skal stå på mønet. Tegn et tak av pepperkake.',
+    hint: ['Et tak med bare to skråplater vil gli fra hverandre.', 'Bind sammen de to nederste hjørnene. Da får veggene bare tyngden rett ned.'],
+    laer: 'To skråplater som lener seg mot hverandre, vil sprike, så noe nederst må holde dem sammen, enten huset er av tre eller pepperkake.',
+    scene: { bredde: .5, g: 9.81, t: .02, mat: 'pepperkake', ting: [fast(boks(-.25, -.03, .25, 0)), vegg(-.12), vegg(.12), { ...lodd(0, .21, 4, .03), navn: 'Melisposen' }], ledd: [] },
+    mat: ['pepperkake'], maksKg: .24, verktoy: BYGG, sone: takSone, start: null, mal: [hold(3), hold(3, 'vegg'), { type: 'hel' }], stjerner: [.12, .09],
+    losning: { ting: [del(passe(samle(planke(.012, [-.15, .118], [.008, .21]), planke(.012, [.15, .118], [-.008, .21]), boks(-.029, .197, .029, .21), boks(-.135, .12, .135, .129)), takSone))], ledd: [] } },
+
+  { id: 'isbrua', navn: 'Isbrua', kapittel: 'Små og store ting', tekst: 'En bil på tolv tonn skal over elva med julegaver, og isbrua er altfor tung. Sag den ned til 45 tonn uten at noen blir våte.',
+    hint: ['Bilen flytter seg. Se hvor det lyser når den er midt på, og når den er ved kanten.', 'Ta fra undersiden, og la det være igjen mest ved endene.', 'Runde hjørner under brua. Is er skjør.'],
+    laer: 'Når lasten flytter seg, må hvert sted tåle sitt verste øyeblikk, og ei tung bru må dessuten bære seg selv.',
+    scene: { bredde: 22, g: 9.81, t: 3, mat: 'is', ting: [fast(elvV), fast(elvH), { type: 'bil', x: -8, y: 0, kg: 12000, fart: 4, str: 4, merke: 'bil', navn: 'Lastebilen' }], ledd: [] },
+    mat: ['is'], maksKg: null, verktoy: SKJAER, sone: null, start: { ting: [del(isblokk)], ledd: [] }, mal: [{ type: 'fram', merke: 'bil', x: 7 }, { type: 'under', kg: 45000 }], stjerner: [36000, 31000],
+    losning: { ting: [del(uten(isblokk, mange([-3.95, -3], [3.95, -3], [3.95, -1.55], [3.7, -1], [3.15, -.77], [-3.15, -.77], [-3.7, -1], [-3.95, -1.55])))], ledd: [] } },
+
+  { id: 'maanekanten', navn: 'På kanten av krateret', kapittel: 'Små og store ting', tekst: 'Vi er på månen, og en steinprøve på 200 kilo skal holdes ut over krateret. Ingen bolter, bare balanse.',
+    hint: ['Tegn en arm under loddet og langt inn på land, og gjør den tung i enden.', 'Vekt lengst bak hjelper mest. Nær kanten er den nesten til pynt.', 'Alt kan veie mindre enn loddet hvis det ligger langt nok bak.'],
+    laer: 'Balanse er kraft ganger arm, og månens svake tyngde endrer ingenting, for den er like svak på begge sider.',
+    scene: { bredde: 4, g: 1.62, t: .1, mat: 'staal', ting: [fast(mange([-2, -1.2], [.08, -1.2], [0, 0], [-2, 0])), lodd(.8, .1, 200, .17)], ledd: [] },
+    mat: ['staal'], maksKg: 320, verktoy: BYGG, sone: [-1.7, 0, 1.1, .6], start: null, mal: [hold(7)], stjerner: [240, 190],
+    losning: { ting: [del(uten(samle(boks(-1.7, 0, 1, .1), boks(-1.7, 0, -1.52, .6)), boks(.06, -.01, 1.01, .055), boks(-1.5, -.01, -.06, .055)))], ledd: [] } },
+
+  // ==================== 5 ====================
+  { id: 'taarnet', navn: 'Tårnet i vinden', kapittel: 'Mesterstykker', tekst: 'Vinden dytter med 200 kN mot toppen, åtte meter over bakken. Bygg et tårn som blir stående.',
+    hint: ['Uten bolter i bakken blåser det rett over ende.', 'Momentet vokser hele veien ned. Hvor må tårnet være bredest?', 'To bein som skrever: det ene dras, det andre trykkes, og ingen av dem må bøyes.'],
+    laer: 'Vindens moment er størst ved bakken, og derfor skrever Eiffeltårnet med beina.',
+    scene: { bredde: 12, g: 9.81, t: .1, mat: 'staal', ting: [fast(boks(-6, -1, 6, 0)), { type: 'presse', x: -.8, y: 7.6, bredde: .5, rate: 70000, maks: 200000, retning: [1, 0], merke: 'vind' }], ledd: [] },
+    mat: ['staal'], maksKg: 6000, verktoy: [...BYGG, 'bolt', 'feste'], sone: [-3.2, 0, 3.2, 8], start: null, mal: [{ type: 'last', merke: 'vind', N: 200000 }, { type: 'hel' }], stjerner: [3300, 2600],
+    losning: { ting: [del(samle(boks(-.3, 7.2, .3, 8), planke(.17, [-2.7, .02], [-.12, 7.8]), planke(.17, [2.7, .02], [.12, 7.8])))], ledd: [bolt(-2.67, .1), bolt(2.67, .1)] } },
+
+  { id: 'storebrua', navn: 'Den store brua', kapittel: 'Mesterstykker', tekst: 'Tjue meter juv og en lastebil på 40 tonn. Alt du har lært, på én gang.',
+    hint: ['Høyde gir styrke, og det er god plass under veien.', 'Trekanter under dekket, og korte felt der hjulene står.', 'Per kilo er gran sterkere enn vanlig stål. Prøv begge.'],
+    laer: 'Et fagverk er en høy bjelke der alt det svarte er tatt bort: over trykkes det, under dras det, og skråstavene holder dem fra hverandre.',
+    scene: { bredde: 34, g: 9.81, t: .13, mat: 'gran', ting: [fast(juvV), fast(juvH), { type: 'bil', x: -14, y: 0, kg: 40000, fart: 5, str: 5, merke: 'bil', navn: 'Lastebilen' }], ledd: [] },
+    mat: ['gran', 'staal'], maksKg: 8000, verktoy: [...BYGG, 'bolt', 'tau'], sone: [-9.9, -5, 9.9, -.06], start: null, mal: [{ type: 'fram', merke: 'bil', x: 12.6 }], stjerner: [3000, 2250],
+    losning: { ting: [del(fagverk(.45, 3.5, 6, .7))], ledd: [] } },
+];

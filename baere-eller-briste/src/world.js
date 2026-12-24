@@ -1,6 +1,6 @@
 // Verdenen: ting som faller, støter, bæres og brister. Bevegelsen regnes med planck (Box2D), spenningen med Fem,
 // og kraftfordelingen med fordel.js. Alt utenfor denne fila er i SI. Inni planck er lengder ganget med S, så bordet alltid er 20 enheter bredt.
-import * as pl from '../lib/planck.mjs';
+import * as pl from '../lib/planck.js';
 import earcut from '../lib/earcut.js';
 import * as G from './geom.js';
 import { Fem, principal, vonMises } from './fem.js';
@@ -78,7 +78,7 @@ export class World {
   join(o) {
     const S = this.S, id = o.id && !this.ledd.some(t => t.id === o.id) ? (this._id = Math.max(this._id, o.id + 1), o.id) : this._id++; let l;
     if (o.type === 'tau') {
-      const A = this.pick(...o.a), B = this.pick(...o.b); if (A === B && (A || !A)) { if (!A || A === B) return null; } l = { id, type: 'tau', a: A, b: B, la: this._lok(A, o.a), lb: this._lok(B, o.b), lengde: o.lengde || Math.hypot(o.a[0] - o.b[0], o.a[1] - o.b[1]), F: 0 }; if (!(A?.dyn || B?.dyn)) return null;
+      const A = o.A !== undefined ? o.A : this.pick(...o.a), B = o.B !== undefined ? o.B : this.pick(...o.b); if (A === B && (A || !A)) { if (!A || A === B) return null; } l = { id, type: 'tau', a: A, b: B, la: this._lok(A, o.a), lb: this._lok(B, o.b), lengde: o.lengde || Math.hypot(o.a[0] - o.b[0], o.a[1] - o.b[1]), F: 0 }; if (!(A?.dyn || B?.dyn)) return null;
       l.pj = this.pw.createJoint(new pl.RopeJoint({ maxLength: l.lengde * S, localAnchorA: V(l.la[0] * S, l.la[1] * S), localAnchorB: V(l.lb[0] * S, l.lb[1] * S), bodyA: A?.pb || this.vegg, bodyB: B?.pb || this.vegg, collideConnected: true }));
     } else {
       const treff = o.ting || this.ting.filter(t => t.type !== 'kasse' && t.type !== 'hjul' && t.type !== 'presse' && this._i(t, o.x, o.y)).reverse(), dyn = treff.find(t => t.dyn); if (!dyn) return null; const annen = treff.find(t => t !== dyn) || null; // øverst mot det under, ellers mot veggen
@@ -116,7 +116,8 @@ export class World {
     this.pw.destroyBody(d.pb); this.ting.splice(i, 1, ...nye);
     for (const l of ledd) {
       const er = t => (t === d ? null : t), p = l.type === 'tau' ? null : this._ver(d, l.a === d ? l.la : this._lok(d, [l.x, l.y]));
-      if (l.type === 'tau') { const P = l.a === d ? this._ver(d, l.la) : this._ver(l.a, l.la), Q = l.b === d ? this._ver(d, l.lb) : this._ver(l.b, l.lb); this.join({ type: 'tau', a: P, b: Q, lengde: l.lengde }); } else { const n = nye.find(t => this._i(t, ...p)), o = er(l.a === d ? l.b : l.a); if (n) this.join({ type: l.type, x: p[0], y: p[1], ting: o ? [n, o] : [n] }); }
+      if (l.type === 'tau') { // tauet følger biten festet sitter i. Er stoffet rundt festet borte, løsner det
+        const P = this._ver(l.a, l.la), Q = this._ver(l.b, l.lb), A = l.a === d ? nye.find(t => this._i(t, ...P)) : l.a, B = l.b === d ? nye.find(t => this._i(t, ...Q)) : l.b; if (A !== undefined && B !== undefined) this.join({ type: 'tau', a: P, b: Q, A, B, lengde: l.lengde }); } else { const n = nye.find(t => this._i(t, ...p)), o = er(l.a === d ? l.b : l.a); if (n) this.join({ type: l.type, x: p[0], y: p[1], ting: o ? [n, o] : [n] }); }
     }
     for (const o of this.ting) if (o.dyn) o.pb.setAwake(true); return nye;
   }
@@ -284,7 +285,7 @@ export class World {
   }
   static load(j) {
     const w = new World({ bredde: j.bredde, g: j.g, t: j.t, mat: j.mat }); for (const o of j.ting || []) { const t = w.add(o); if (t) { if (o.laast) t.laast = 1; if (o.merke) t.merke = o.merke; if (o.uknuselig) t.uknuselig = 1; } }
-    for (const o of j.ledd || []) { let q = o; const id = i => w.ting.find(t => t.id === i); if (o.ai !== undefined) { if (o.type === 'tau') { q = { type: 'tau', lengde: o.lengde, a: w._ver(id(o.ai), o.la), b: w._ver(id(o.bi), o.lb) }; } else { const T = [id(o.ai), id(o.bi)].filter(Boolean); if (!T.length) continue; q = { ...o, id: undefined, ting: T }; } } const l = w.join(q); if (l && o.laast) l.laast = 1; } return w;
+    for (const o of j.ledd || []) { let q = o; const id = i => w.ting.find(t => t.id === i); if (o.ai !== undefined) { if (o.type === 'tau') { q = { type: 'tau', lengde: o.lengde, a: w._ver(id(o.ai), o.la), b: w._ver(id(o.bi), o.lb), A: id(o.ai) || null, B: id(o.bi) || null }; } else { const T = [id(o.ai), id(o.bi)].filter(Boolean); if (!T.length) continue; q = { ...o, id: undefined, ting: T }; } } const l = w.join(q); if (l && o.laast) l.laast = 1; } return w;
   }
 }
 

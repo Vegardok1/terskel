@@ -1,0 +1,53 @@
+// Scenene appen selv har med: åpningsbildet, den tomme benken i fire størrelser, og prøvebenken med ferdige forsøk.
+import { World } from './world.js';
+import * as G from './geom.js';
+
+export const STORRELSER = [
+  { id: 'lomme', navn: 'Lommestørrelse', maal: '20 cm', bredde: .2, t: .004, mat: 'akryl', kg: [.5, 1, 2, 5, 10, 20] },
+  { id: 'bord', navn: 'Bord', maal: '1,2 m', bredde: 1.2, t: .01, mat: 'akryl', kg: [1, 2, 5, 10, 20, 50] },
+  { id: 'hus', navn: 'Hus', maal: '12 m', bredde: 12, t: .15, mat: 'gran', kg: [100, 200, 500, 1000, 2000, 5000] },
+  { id: 'bro', navn: 'Bro', maal: '60 m', bredde: 60, t: .6, mat: 'staal', kg: [1000, 5000, 10000, 20000, 40000, 100000] },
+];
+export const TYNGDE = [{ id: 'jord', navn: 'Jorda', g: 9.81 }, { id: 'mars', navn: 'Mars', g: 3.71 }, { id: 'maane', navn: 'Månen', g: 1.62 }, { id: 'ingen', navn: 'Ingen', g: 0 }];
+export const storrelseFor = b => STORRELSER.reduce((a, s) => (Math.abs(Math.log(s.bredde / b)) < Math.abs(Math.log(a.bredde / b)) ? s : a));
+export const TYKKELSER = { lomme: [.002, .004, .008, .02], bord: [.003, .005, .01, .02, .05], hus: [.05, .1, .15, .3], bro: [.2, .4, .6, 1.2] };
+
+const gulv = (w, y = 0) => { const B = w.bredde; const t = w.add({ type: 'fast', flate: [[[-B * 1.6, y - B * .06], [B * 1.6, y - B * .06], [B * 1.6, y], [-B * 1.6, y]]] }); t.laast = 1; return t; };
+export function tomBenk({ bredde = 1.2, t = .01, g = 9.81, mat = 'akryl' } = {}) { const w = new World({ bredde, t, g, mat }); gulv(w); return w; }
+
+// En strek med ulik bredde underveis, til krokformen
+function baand(p, br) { const v = [], h = []; for (let i = 0; i < p.length; i++) { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], q = br(i / (p.length - 1), i) / 2; v.push([p[i][0] + n[0] * q, p[i][1] + n[1] * q]); h.push([p[i][0] - n[0] * q, p[i][1] - n[1] * q]); } return [[...h, ...v.reverse()]]; }
+// Skaft rett ned, en myk skulder og så en bøye rundt (x, y) med radius R. b er bredden der den er tykkest.
+function krokform(x, y, R, b, skaft) {
+  const p = [], h = y + R * 1.62, topp = h + skaft, a0 = .72; for (let i = 0; i < 10; i++) p.push([x, topp - skaft * i / 10]);
+  const e = [x + R * Math.cos(a0), y + R * Math.sin(a0)], c1 = [x, h - R * .42], c2 = [e[0] - R * .42 * Math.sin(a0), e[1] + R * .42 * Math.cos(a0)]; for (let i = 0; i < 14; i++) { const t = i / 14, u = 1 - t; p.push([0, 1].map(k => u * u * u * [x, h][k] + 3 * u * u * t * c1[k] + 3 * u * t * t * c2[k] + t * t * t * e[k])); }
+  for (let i = 0; i <= 44; i++) { const a = a0 - i / 44 * 4.02; p.push([x + R * Math.cos(a), y + R * Math.sin(a)]); }
+  const S = [0]; for (let i = 1; i < p.length; i++) S.push(S[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); const L = S[S.length - 1], myk = (t, a, c) => { const u = Math.max(0, Math.min(1, (t - a) / (c - a))); return u * u * (3 - 2 * u); }, br = i => { const t = S[i] / L; return b * (.7 + .3 * myk(t, .12, .42) - .52 * myk(t, .62, 1)); };
+  const f = baand(p, (_, i) => br(i)), tupp = p[p.length - 1]; return G.union(f, [G.circle(x, topp, b * .6, 40), G.circle(tupp[0], tupp[1], br(p.length - 1) / 2 * .995, 24)], b * .006)[0];
+}
+
+// Åpningen: en krok med et lodd som gynger
+export function aapning() {
+  const w = new World({ bredde: .8, t: .01, mat: 'akryl' }), R = .1, y = .29, k = w.add({ type: 'del', flate: krokform(0, y, R, .05, .07), mat: 'akryl' }); w.join({ type: 'bolt', x: 0, y: y + R * 1.62 + .07 });
+  const l = w.add({ type: 'lodd', x: 0, y: .002, kg: 100, str: .05 }); w.join({ type: 'tau', a: [0, y - R - .006], b: [0, .002 + .094] }); l.pb.setLinearVelocity({ x: .24 * w.S, y: 0 }); k.merke = 'krok'; l.merke = 'lodd'; return w;
+}
+export const AAPNINGSRAMME = [-.17, 0, .17, .555];
+
+export const FORSOK = [
+  { id: 'krok', navn: 'Krok', tekst: 'Dra i loddet. Der kroken krummer mest på innsiden, ryker den.', lag: () => { const w = aapning(); return w; }, ramme: AAPNINGSRAMME },
+  { id: 'skive', navn: 'Skive i presse', tekst: 'Klem på en skive, og den sprekker på langs. Slik prøves betong i strekk.', ramme: [-.1, -.02, .1, .17], lag: () => { const w = tomBenk({ bredde: .4 }); w.add({ type: 'del', flate: G.circle(0, .0502, .05, 72), mat: 'betong' }); w.add({ type: 'presse', x: 0, y: .106, bredde: .03, rate: 800, maks: 12000 }); return w; } },
+  { id: 'bjelke', navn: 'Bjelke', tekst: 'Strekk under, trykk over, og nesten ingenting i midten. Dra et snitt og se.', ramme: [-.45, -.02, .45, .3], lag: () => { const w = tomBenk(); for (const s of [-1, 1]) w.add({ type: 'fast', flate: G.union(G.rect(s * .3, .04, .05, .08), [G.circle(s * .3, .08, .025, 40)], 1e-4)[0] }).laast = 1; w.add({ type: 'del', flate: G.rect(0, .1305, .74, .05), mat: 'akryl' }); w.add({ type: 'presse', x: 0, y: .162, bredde: .03, rate: 330, maks: 6000 }); return w; } },
+  { id: 'hull', navn: 'Hull i plate', tekst: 'Kreftene må rundt hullet. På kanten blir spenningen omtrent tre ganger så stor.', ramme: [-.13, 0, .13, .42], lag: () => { const w = new World({ bredde: .5, t: .005, mat: 'akryl' }), f = G.union(G.rect(0, .26, .07, .24), [G.rect(0, .372, .12, .036), G.rect(0, .15, .12, .036)], 1e-5)[0]; w.add({ type: 'del', flate: G.difference(f, [G.circle(0, .26, .014, 48)], 1e-5)[0], mat: 'akryl' }); for (const x of [-.045, 0, .045]) w.join({ type: 'bolt', x, y: .374 }); w.add({ type: 'lodd', x: 0, y: .005, kg: 380, str: .042 }); w.join({ type: 'tau', a: [0, .146], b: [0, .083] }); return w; } },
+  { id: 'bue', navn: 'Romansk bue', tekst: 'Løse steiner uten lim. Så lenge alt bare trykker, står den.', ramme: [-1.5, -.1, 1.5, 1.9], lag: () => {
+    const w = tomBenk({ bredde: 3.6, t: .3, mat: 'betong' }), r = .85, R = 1.17, n = 11, y0 = .5; for (const s of [-1, 1]) w.add({ type: 'fast', flate: G.rect(s * (r + R) / 2, y0 / 2, (R - r) * 1.35, y0) }).laast = 1;
+    const d = Math.PI / n, stein = [[]], m = 5; for (let i = 0; i <= m; i++) { const a = Math.PI / 2 - d / 2 + d * i / m; stein[0].push([R * Math.cos(a), R * Math.sin(a)]); } for (let i = m; i >= 0; i--) { const a = Math.PI / 2 - d / 2 + d * i / m; stein[0].push([r * Math.cos(a), r * Math.sin(a)]); }
+    const c = G.centroid(stein), lok = G.translate(stein, -c[0], -c[1]); for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + d * (i + .5), q = Math.hypot(...c); w.add({ type: 'del', lokal: 1, flate: lok, x: -q * Math.sin(a), y: y0 + .001 + q * Math.cos(a), a, mat: 'betong' }); } w.add({ type: 'lodd', x: 0, y: y0 + R + .004, kg: 250, str: .13 }); return w; } },
+  { id: 'haug', navn: 'Haug av skiver', tekst: 'Trykket går ikke jevnt nedover. Det finner veier, som lyn gjennom haugen.', ramme: [-.17, -.02, .17, .32], lag: () => {
+    const w = tomBenk({ bredde: .5, t: .01 }); for (const s of [-1, 1]) w.add({ type: 'fast', flate: G.rect(s * .131, .11, .02, .22) }).laast = 1; const r = [.0195, .0165]; let y = r[0] + .001; for (let i = 0; i < 5; i++) { const n = i % 2 ? 5 : 6; for (let j = 0; j < n; j++) w.add({ type: 'del', flate: G.circle((j - (n - 1) / 2) * .04, y, r[(i * 3 + j * 2) % 5 < 2 ? 1 : 0], 26), mat: 'akryl' }); y += .0355; }
+    w.add({ type: 'presse', x: 0, y: y + .012, bredde: .232, rate: 1400, maks: 16000 }); return w; } },
+  { id: 'fagverk', navn: 'Fagverk', tekst: 'Rette staver med bolter. Hver stav blir enten dratt i eller klemt sammen.', ramme: [-.5, -.02, .5, .45], visning: 'strekk', lag: () => {
+    const w = tomBenk({ t: .006 }), y = .16, h = .2, s = .22; for (const q of [-1, 1]) w.add({ type: 'fast', flate: G.rect(q * s * 1.5, .068, .07, .136) }).laast = 1;
+    const N = [[-1.5 * s, y], [-.5 * s, y], [.5 * s, y], [1.5 * s, y], [-s, y + h], [0, y + h], [s, y + h]], S = [[0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [0, 4], [4, 1], [1, 5], [5, 2], [2, 6], [6, 3]], T = S.map(([a, b]) => w.add({ type: 'del', mat: 'akryl', flate: G.stroke([N[a], N[b]], .026, 2e-4)[0] }));
+    N.forEach((p, i) => { const m = S.map((q, k) => (q.includes(i) ? T[k] : null)).filter(Boolean); for (let k = 1; k < m.length; k++) w.join({ type: 'bolt', x: p[0], y: p[1], ting: [m[k], m[0]] }); });
+    const l = w.add({ type: 'lodd', x: .5 * s, y: .02, kg: 14 }); w.join({ type: 'tau', a: [.5 * s, y], b: [.5 * s, l.y + l.str * .8] }); return w; } },
+];

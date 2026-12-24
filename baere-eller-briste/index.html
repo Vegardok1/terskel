@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Bære eller briste</title>
+<meta name="claude:search" content="Tegn noe, se kreftene inni som farger, og finn ut om det bærer eller brister.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Tegn noe, se kreftene inni som farger, og finn ut om det bærer eller brister.">
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="lib/schibsted.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<link rel="modulepreload" href="src/app.js"><link rel="modulepreload" href="src/world.js"><link rel="modulepreload" href="src/render.js"><link rel="modulepreload" href="lib/planck.js">
+</head>
+<body data-side="aapning">
+<canvas id="bord" aria-hidden="true"></canvas>
+<canvas id="over" tabindex="0" role="application" aria-label="Arbeidsflaten. Velg verktøy med tallene 1 til 6. Mellomrom slipper, R spoler tilbake."></canvas>
+<section id="aapning" aria-labelledby="stornavn">
+  <h1 id="stornavn" class="ordmerke">Bære eller <span class="brist" data-t="briste">briste</span></h1>
+  <p id="oppfordring">Ta tak og dra.</p>
+  <div class="rad"><button id="begynn" class="hoved" type="button">Begynn</button><button id="tilbenk" class="lenke" type="button">Fri benk</button></div>
+</section>
+<div id="grensesnitt"></div>
+<noscript><p style="position:fixed;inset:auto 0 40% 0;text-align:center">Slå på JavaScript for å bruke appen.</p></noscript>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
