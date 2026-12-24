@@ -9,17 +9,23 @@ export function pickSize(f, { minTri = 240, maxTri = 800 } = {}) {
 }
 
 export function mesh(f, opts = {}) {
-  const h = opts.h || pickSize(f, opts), fine = opts.fine ?? .34, src = [];
+  const h = opts.h || pickSize(f, opts), fine = opts.fine ?? .34, src = [], hakk = [];
   // Runde kanter trenger ikke flere punkter enn trekantene kan bruke
   f = f.map(r => { const q = cleanRing(r, Math.min(h * .02, ringLength(r) * .0018)); return q.length > 2 ? q : r; });
   // Kilder til finere nett: innvendige hjørner og krappe kurver
   for (const r of f) {
-    const n = r.length, L = ringLength(r);
+    const n = r.length, L = ringLength(r), sving = [];
     for (let i = 0; i < n; i++) {
       const a = r[(i + n - 1) % n], b = r[i], c = r[(i + 1) % n], ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1], lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
       const turn = Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy); // negativ = innover i materialet
+      sving.push(turn);
       if (turn < -.35) src.push([b[0], b[1], h * Math.max(fine, Math.min(1, fine * 1.1 / Math.min(1.2, -turn)))]);
       else if (turn < -.02) { const R = Math.min(lu, lv) / -turn; const s = Math.max(h * fine, Math.min(h, R * .55)); if (s < h * .95) src.push([b[0], b[1], s]); }
+    }
+    // Hakk: innvendige hjørner, også når spissen er laget av flere små. Total sving og lengden av buen gir hvor skarp den er.
+    for (let i = 0; i < n; i++) if (sving[i] < -.12) {
+      let tot = sving[i], bue = 0, m = [i], j = i; while (m.length < n) { const a = r[j], b = r[j = (j + 1) % n], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (bue + d > h * .3 || sving[j] > -.02) break; bue += d; tot += sving[j]; m.push(j); }
+      if (tot > -.7) continue; tot = Math.min(3.1, -tot); const w = tot > 2.6 ? 1 : tot > 1.57 ? .8 + .2 * (tot - 1.57) / 1.03 : .8 * (tot - .7) / .87, rho = m.length > 1 ? bue / tot : 0; for (const q of m) hakk.push([r[q][0], r[q][1], w, rho]); i += m.length - 1;
     }
     if (L < h * 7) { const v = Math.max(h * .07, L / 18); for (const p of r) src.push([p[0], p[1], v]); }
   }
@@ -79,5 +85,5 @@ export function mesh(f, opts = {}) {
   for (let s = 0; s < nt; s++) if (comp[s] < 0) { let c = 0; const st = [s]; comp[s] = nc; while (st.length) { const t = st.pop(); c++; for (let k = 0; k < 3; k++) for (const u of adj.get(ek(tri[t * 3 + k], tri[t * 3 + (k + 1) % 3]))) if (comp[u] < 0) { comp[u] = nc; st.push(u); } } if (c > bestN) { bestN = c; best = nc; } nc++; }
   const map = new Int32Array(X.length).fill(-1), px = [], py = [], T = [];
   for (let t = 0; t < nt; t++) if (comp[t] === best) for (let k = 0; k < 3; k++) { const v = tri[t * 3 + k]; if (map[v] < 0) { map[v] = px.length; px.push(X[v]); py.push(Y[v]); } T.push(map[v]); }
-  return { x: Float64Array.from(px), y: Float64Array.from(py), tri: Int32Array.from(T), h };
+  return { x: Float64Array.from(px), y: Float64Array.from(py), tri: Int32Array.from(T), h, hakk };
 }

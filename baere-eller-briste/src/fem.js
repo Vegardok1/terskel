@@ -21,6 +21,10 @@ export class Fem {
     this.edgeW = new Float64Array(n); this.onEdge = new Uint8Array(n); for (let i = 0; i < ed.length; i += 3) { const [a, c, b] = [ed[i], ed[i + 1], ed[i + 2]], l = Math.hypot(this.x[a] - this.x[b], this.y[a] - this.y[b]); this.edgeW[a] += l / 6; this.edgeW[b] += l / 6; this.edgeW[c] += l * 2 / 3; this.onEdge[a] = this.onEdge[b] = this.onEdge[c] = 1; }
     this.edgeNodes = Int32Array.from([...Array(n).keys()].filter(i => this.onEdge[i]));
 
+    // Skarpe innvendige hjørner. Der er spenningen i teorien uendelig, så det som teller, er bruddseighet: K = k·σ i punktet.
+    // k = 1,06·√(trekantstørrelse) er kalibrert mot kantsprekk i strekk (test/fasit.mjs, innen ±10 %).
+    this.hakk = []; for (const [hx, hy, w, rho] of m.hakk || []) { let b = -1; for (let i = 0; i < n; i++) if ((this.x[i] - hx) ** 2 + (this.y[i] - hy) ** 2 < (this.h * .02) ** 2) { b = i; break; } if (b < 0) continue; let q = 0, c = 0; for (let e = 0; e < ne; e++) for (let k = 0; k < 3; k++) if (el[e * 6 + k] === b) { const [i, j, l] = [el[e * 6], el[e * 6 + 1], el[e * 6 + 2]]; q += Math.abs((this.x[j] - this.x[i]) * (this.y[l] - this.y[i]) - (this.x[l] - this.x[i]) * (this.y[j] - this.y[i])) / 2; c++; } if (c) this.hakk.push({ i: b, w, rho, k: 1.06 * w * Math.sqrt(Math.sqrt(q / c * 2.309)) }); }
+
     // Stivhet og masse
     const { x, y } = this, D0 = 1 / (1 - nu * nu), D1 = nu * D0, D2 = (1 - nu) / 2 * D0, first = new Int32Array(2 * n), nbp = new Int32Array(n).fill(n); for (let v = 0; v < n; v++) { nbp[v] = v; } for (let e = 0; e < ne; e++) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const a = el[e * 6 + i], b = el[e * 6 + j]; if (b < nbp[a]) nbp[a] = b; }
     for (let v = 0; v < n; v++) first[2 * v] = first[2 * v + 1] = 2 * nbp[v];
@@ -61,6 +65,24 @@ export class Fem {
     const u = out?.u || new Float32Array(2 * n), s = out?.s || new Float32Array(3 * n); for (let i = 0; i < n; i++) { u[2 * i] = f[2 * i] - ux + r * (y[i] - cy); u[2 * i + 1] = f[2 * i + 1] - uy - r * (x[i] - cx); }
     this.stress(f, s); return { u, s };
   }
+
+  // Knekking. Ett steg i potensmetoden: gitt spenningen s (Pa / E) og en utbøyning x, hvilken utbøyning x' gir trykket når
+  // endene a og b holdes på plass? Forholdet x'/x er lasten delt på knekklasten. innspent: a kan heller ikke rotere, og b er fri.
+  knekk(s, x, a, b, innspent) {
+    const { n, el, G, ne, f, m1 } = this; f.fill(0); const dN = this._dN || (this._dN = new Float64Array(12));
+    for (let e = 0; e < ne; e++) {
+      const o = e * 7, q = e * 6, w = G[o + 6] / 3;
+      for (let g = 0; g < 3; g++) { shape(dN, g === 1 ? 0 : .5, g === 2 ? 0 : .5, g === 0 ? 0 : .5, G[o], G[o + 1], G[o + 2], G[o + 3], G[o + 4], G[o + 5]); const v = el[q + 3 + g], xx = s[3 * v], yy = s[3 * v + 1], xy = s[3 * v + 2]; let ax = 0, ay = 0, bx = 0, by = 0; for (let i = 0; i < 6; i++) { const k = el[q + i], dx = dN[2 * i], dy = dN[2 * i + 1]; ax += dx * x[2 * k]; ay += dy * x[2 * k]; bx += dx * x[2 * k + 1]; by += dy * x[2 * k + 1]; } const hx = w * (xx * ax + xy * ay), hy = w * (xy * ax + yy * ay), jx = w * (xx * bx + xy * by), jy = w * (xy * bx + yy * by); for (let i = 0; i < 6; i++) { const k = el[q + i]; f[2 * k] -= dN[2 * i] * hx + dN[2 * i + 1] * hy; f[2 * k + 1] -= dN[2 * i] * jx + dN[2 * i + 1] * jy; } }
+    }
+    let Fx = 0, Fy = 0, M = 0; for (let i = 0; i < n; i++) { Fx += f[2 * i]; Fy += f[2 * i + 1]; M += (this.x[i] - a.x) * f[2 * i + 1] - (this.y[i] - a.y) * f[2 * i]; } const L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2, L = Math.sqrt(L2), nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L;
+    if (innspent) this.spread({ ...a, fx: -Fx, fy: -Fy, m: -M, inni: true }, f); else { const R = -M / L; this.spread({ ...b, fx: R * nx, fy: R * ny }, f); this.spread({ ...a, fx: -Fx - R * nx, fy: -Fy - R * ny }, f); }
+    solveInPlace(this.K, this.first, this.ptr, 2 * n, f);
+    // Legg formen tilbake så endene (eller den innspente enden) står stille
+    const ia = this._naermest(a), ib = this._naermest(b); let r; if (innspent) { let t = 0, c = 0; for (let i = 0; i < n; i++) { const d = (this.x[i] - a.x) ** 2 + (this.y[i] - a.y) ** 2; if (d < (a.w * 1.2) ** 2 + (this.h * .8) ** 2) { t += (this.x[i] - this.x[ia]) * (f[2 * i + 1] - f[2 * ia + 1]) - (this.y[i] - this.y[ia]) * (f[2 * i] - f[2 * ia]); c += (this.x[i] - this.x[ia]) ** 2 + (this.y[i] - this.y[ia]) ** 2; } } r = c ? t / c : 0; } else r = ((f[2 * ib] - f[2 * ia]) * nx + (f[2 * ib + 1] - f[2 * ia + 1]) * ny) / Math.hypot(this.x[ib] - this.x[ia], this.y[ib] - this.y[ia]);
+    const ux = f[2 * ia], uy = f[2 * ia + 1]; let xy = 0, xx = 0, yy = 0; for (let i = 0; i < n; i++) { const px = f[2 * i] - ux + r * (this.y[i] - this.y[ia]), py = f[2 * i + 1] - uy - r * (this.x[i] - this.x[ia]); xy += m1[i] * (px * x[2 * i] + py * x[2 * i + 1]); xx += m1[i] * (x[2 * i] ** 2 + x[2 * i + 1] ** 2); yy += m1[i] * (px * px + py * py); f[2 * i] = px; f[2 * i + 1] = py; }
+    const mu = xx > 0 ? xy / xx : 0; let maks = 0; for (let i = 0; i < n; i++) maks = Math.max(maks, Math.hypot(f[2 * i], f[2 * i + 1])); if (maks > 0) for (let i = 0; i < 2 * n; i++) x[i] = f[i] / maks; return { mu, lik: yy > 0 ? Math.abs(xy) / Math.sqrt(xx * yy) : 0, nx, ny, L };
+  }
+  _naermest(p) { let b = 0, bd = Infinity; for (let i = 0; i < this.n; i++) { const d = (this.x[i] - p.x) ** 2 + (this.y[i] - p.y) ** 2; if (d < bd) { bd = d; b = i; } } return b; }
 
   spread(l, f) {
     const { x, y } = this, w = Math.max(l.w || 0, this.h * .55); let sum = 0; const ids = l.inni ? null : this.edgeNodes, W = l.inni ? this.m1 : this.edgeW, m = ids ? ids.length : this.n; const pick = this._p || (this._p = []), pw = this._q || (this._q = []); pick.length = pw.length = 0;

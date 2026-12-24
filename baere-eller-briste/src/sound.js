@@ -13,7 +13,7 @@ class Benk {
   // Dempet svingning: starter i null, dør ut med tidskonstant tau
   tone(t0, f, tau, a, att = 0) {
     const { v, sr } = this, w = 2 * Math.PI * f / sr; if (w > 2.8) return; const r = Math.exp(-1 / (tau * sr)), c = 2 * r * Math.cos(w), r2 = r * r, o = Math.round(t0 * sr), n = Math.min(v.length - o, Math.ceil(tau * sr * 10)), g = att ? Math.exp(-1 / (att * sr)) : 0; let y1 = 0, y2 = -Math.sin(w) / r, e = 1;
-    for (let i = 0; i < n; i++) { const y = i ? c * y1 - r2 * y2 : 0; if (i) { y2 = y1; y1 = y; } else y2 = -Math.sin(w) / r; e *= g; v[o + i] += a * y * (1 - e); }
+    for (let i = 0; i < n; i++) { e *= g; v[o + i] += a * y1 * (1 - e); const y = c * y1 - r2 * y2; y2 = y1; y1 = y; }
   }
   toner(t0, f, tau, a, skjelv = .03) { f.forEach((x, i) => this.tone(t0, x * this.mellom(1 - skjelv, 1 + skjelv), tau[i], a[i])); }
   // Støy mellom to frekvenser, med samme styrke uansett hvor smalt båndet er
@@ -39,14 +39,14 @@ class Benk {
 // ---------- oppskriftene ----------
 const LAG = {
   brudd: {
-    plast(b) { b.sus(0, 1400, 10000, .0014, 1); b.sus(0, 700, 5200, .007, .4); b.toner(0, [640, 1510, 2540, 3900, 5700], [.034, .03, .022, .014, .009], [.42, .5, .4, .28, .16]); const t = b.mellom(.007, .016); b.sus(t, 2000, 9000, .0012, .5); b.toner(t, [980, 2300, 4400], [.016, .012, .008], [.2, .22, .15]); return b.ferdig(1.8); },
-    pla(b) { b.sus(0, 700, 5200, .002, 1); b.sus(0, 400, 2600, .009, .4); b.toner(0, [390, 870, 1490, 2350], [.026, .022, .015, .009], [.5, .5, .32, .18]); b.korn(5, .008, .06, 1.3, (t, s) => { b.sus(t, 900, 4800, .0016, .45 * s); b.tone(t, b.mellom(700, 1900), .007, .25 * s); }); return b.ferdig(1.8); },
-    glass(b) { b.sus(0, 3200, 17000, .0022, 1); b.sus(0, 5000, 16000, .016, .22); b.toner(0, [2180, 3520, 4790, 6700, 9150, 11900], [.05, .085, .07, .05, .035, .025], [.22, .4, .42, .36, .26, .16], .05); b.korn(4, .006, .05, 1, (t, s) => { b.sus(t, 4000, 16000, .0012, .5 * s); b.tone(t, b.mellom(3000, 8000), .03, .3 * s); }); return b.ferdig(1.5); },
-    is(b) { b.sus(0, 1500, 9000, .0022, 1); b.feie(0, 5200, 640, .011, .06, .6); b.feie(b.mellom(.018, .03), 3900, 760, .014, .045, .3); b.toner(0, [890, 1740, 2660, 4150], [.055, .05, .035, .02], [.3, .34, .24, .14]); b.korn(6, .01, .09, 1.4, (t, s) => b.sus(t, 1600, 7000, .002, .35 * s)); return b.ferdig(1.6); },
-    tre(b) { b.sus(0, 450, 3800, .0035, 1); b.sus(0, 250, 1500, .014, .4); b.toner(0, [205, 425, 790, 1310, 2070], [.05, .042, .028, .018, .011], [.45, .6, .5, .32, .18], .06); b.korn(12, .012, .24, 1.7, (t, s) => { const a = s * b.mellom(.12, .55); b.sus(t, 800, 4600, b.mellom(.0012, .004), a); b.tone(t, b.mellom(450, 1700), b.mellom(.006, .013), a * .8); }); return b.ferdig(1.8); },
-    stein(b) { b.sus(0, 180, 2200, .008, 1); b.toner(0, [128, 262, 470, 815, 1240], [.045, .036, .026, .016, .01], [.7, .75, .55, .32, .16], .06); b.sus(.004, 140, 900, .06, .42, .003); b.korn(12, .02, .28, 1.6, (t, s) => b.sus(t, 300, 2100, b.mellom(.002, .007), .3 * s * b.r())); return b.ferdig(1.7); },
-    metall(b) { b.sus(0, 700, 3600, .012, .35, .006); const t = .016; b.sus(t, 800, 8000, .0018, .8); const f = b.mellom(188, 205); [1, 2.76, 5.4, 8.93, 13.34, 18.6].forEach((k, i) => { const tau = [.24, .36, .3, .2, .13, .08][i], a = [.4, .62, .55, .36, .22, .12][i]; b.tone(t, f * k * b.mellom(.99, 1.01), tau, a); b.tone(t, f * k * b.mellom(1.003, 1.009), tau * .9, a * .45); }); b.toner(t, [860, 2230], [.12, .1], [.2, .2]); return b.ferdig(1.5); },
-    kjeks(b) { b.sus(0, 900, 7500, .0022, 1); b.tone(0, b.mellom(330, 420), .008, .45); b.korn(30, .002, .13, 1.25, (t, s) => { const lo = b.mellom(900, 2600); b.sus(t, lo, lo * 3, b.mellom(.0007, .0028), s * b.mellom(.2, .85)); if (b.r() < .4) b.tone(t, b.mellom(380, 950), .004, .3 * s); }); return b.ferdig(1.8); },
+    plast(b) { b.sus(0, 1400, 10000, .0018, 2.6); b.sus(0, 700, 5200, .007, .5); b.toner(0, [640, 1510, 2540, 3900, 5700], [.026, .024, .018, .012, .008], [.32, .4, .34, .24, .14]); const t = b.mellom(.007, .016); b.sus(t, 2000, 9000, .0014, 1); b.toner(t, [980, 2300, 4400], [.016, .012, .008], [.2, .22, .15]); return b.ferdig(1.8); },
+    pla(b) { b.sus(0, 700, 5200, .0024, 2.2); b.sus(0, 400, 2600, .009, .5); b.toner(0, [390, 870, 1490, 2350], [.022, .018, .013, .008], [.4, .42, .28, .16]); b.korn(5, .008, .06, 1.3, (t, s) => { b.sus(t, 900, 4800, .0016, .45 * s); b.tone(t, b.mellom(700, 1900), .007, .25 * s); }); return b.ferdig(1.8); },
+    glass(b) { b.sus(0, 2600, 17000, .0024, 2.4); b.sus(0, 5000, 16000, .014, .3); b.toner(0, [2180, 3520, 4790, 6700, 9150, 11900], [.035, .06, .052, .04, .03, .02], [.16, .3, .34, .3, .22, .14], .05); b.korn(4, .006, .05, 1, (t, s) => { b.sus(t, 4000, 16000, .0012, .5 * s); b.tone(t, b.mellom(3000, 8000), .03, .3 * s); }); return b.ferdig(1.5); },
+    is(b) { b.sus(0, 1500, 9000, .0022, 2.2); b.feie(0, 5200, 640, .011, .05, .5); b.feie(b.mellom(.018, .03), 3900, 760, .014, .045, .3); b.toner(0, [890, 1740, 2660, 4150], [.045, .042, .03, .018], [.24, .28, .2, .12]); b.korn(6, .01, .09, 1.4, (t, s) => b.sus(t, 1600, 7000, .002, .35 * s)); return b.ferdig(1.6); },
+    tre(b) { b.sus(0, 600, 5200, .003, 2.4); b.sus(0, 250, 1500, .014, .5); b.toner(0, [205, 425, 790, 1310, 2070], [.036, .032, .022, .015, .01], [.34, .46, .42, .28, .16], .06); b.korn(12, .012, .24, 1.7, (t, s) => { const a = s * b.mellom(.12, .55); b.sus(t, 800, 4600, b.mellom(.0012, .004), a); b.tone(t, b.mellom(450, 1700), b.mellom(.006, .013), a * .8); }); return b.ferdig(1.8); },
+    stein(b) { b.sus(0, 250, 3400, .005, 2); b.toner(0, [128, 262, 470, 815, 1240], [.036, .03, .022, .014, .009], [.55, .6, .46, .28, .14], .06); b.sus(.004, 140, 900, .06, .42, .003); b.korn(12, .02, .28, 1.6, (t, s) => b.sus(t, 300, 2100, b.mellom(.002, .007), .3 * s * b.r())); return b.ferdig(1.7); },
+    metall(b) { b.sus(0, 700, 3600, .004, .3, .002); const t = .004; b.sus(t, 800, 9000, .003, 2.4); const f = b.mellom(188, 205); [1, 2.76, 5.4, 8.93, 13.34, 18.6].forEach((k, i) => { const tau = [.15, .24, .21, .15, .1, .06][i], a = [.26, .62, .6, .42, .28, .15][i]; b.tone(t, f * k * b.mellom(.99, 1.01), tau, a); b.tone(t, f * k * b.mellom(1.003, 1.009), tau * .9, a * .45); }); b.toner(t, [860, 2230], [.08, .07], [.16, .16]); return b.ferdig(1.5); },
+    kjeks(b) { b.sus(0, 900, 7500, .0026, 2); b.tone(0, b.mellom(330, 420), .008, .6); b.korn(30, .002, .13, 1.25, (t, s) => { const lo = b.mellom(900, 2600); b.sus(t, lo, lo * 3, b.mellom(.0007, .0028), s * b.mellom(.2, .85)); if (b.r() < .4) b.tone(t, b.mellom(380, 950), .004, .3 * s); }); return b.ferdig(1.8); },
   },
   // Små biter som faller etterpå
   dryss: {
@@ -63,7 +63,7 @@ const LAG = {
     tre(b) { b.sus(0, 500, 3200, .0012, .45); b.toner(0, [255, 515, 930, 1480], [.034, .026, .015, .009], [.6, .7, .42, .2], .05); return b.ferdig(1); },
     stein(b) { b.sus(0, 250, 1800, .003, .7); b.toner(0, [172, 345, 640, 1060], [.02, .017, .011, .006], [.7, .65, .4, .2], .05); return b.ferdig(1.2); },
     metall(b) { b.sus(0, 1500, 7000, .0008, .35); const f = b.mellom(255, 280); [1, 2.76, 5.4, 8.93, 13.3].forEach((k, i) => b.tone(0, f * k * b.mellom(.99, 1.01), [.1, .17, .14, .09, .05][i], [.35, .6, .42, .22, .1][i])); return b.ferdig(1); },
-    kjeks(b) { b.sus(0, 700, 4200, .0016, .8); b.toner(0, [410, 880], [.007, .005], [.6, .35], .08); b.korn(3, .003, .02, 1, (t, s) => b.sus(t, 1500, 6000, .0009, .3 * s)); return b.ferdig(1); },
+    kjeks(b) { b.sus(0, 1300, 7000, .0018, 1); b.toner(0, [690, 1560], [.006, .004], [.4, .3], .08); b.korn(3, .003, .02, 1, (t, s) => b.sus(t, 1500, 6000, .0009, .3 * s)); return b.ferdig(1); },
   },
   // Lodd og andre tunge ting: dypt dunk som også høres på en liten høyttaler, med litt messing i toppen
   tung: { lodd(b) { b.feie(0, 150, 62, .022, .075, 1); b.feie(0, 330, 185, .012, .032, .5); b.sus(0, 120, 900, .009, .45); b.toner(0, [655, 1490, 2790], [.1, .07, .04], [.07, .06, .035]); return b.ferdig(1.6); } },
@@ -77,7 +77,7 @@ const LAG = {
     glass(b) { b.korn(3, .001, .09, 1, (t, s) => { b.tone(t, b.mellom(5200, 8800), .006, .6 * s); b.sus(t, 6000, 15000, .0006, .3 * s); }); return b.ferdig(0); },
     plast(b) { b.korn(9, .001, .16, .9, (t, s) => { b.tone(t, b.mellom(1700, 3400), .004, s * b.mellom(.3, 1)); b.sus(t, 2000, 8000, .0007, .4 * s); }); return b.ferdig(1); },
     pla(b) { b.korn(9, .001, .17, .9, (t, s) => { b.tone(t, b.mellom(800, 1900), .005, s * b.mellom(.3, 1)); b.sus(t, 900, 4500, .001, .4 * s); }); return b.ferdig(1); },
-    stein(b) { b.korn(15, .001, .22, .9, (t, s) => b.sus(t, 260, 1700, b.mellom(.002, .006), s * b.mellom(.2, 1))); return b.ferdig(1); },
+    stein(b) { b.korn(15, .001, .24, .9, (t, s) => { b.sus(t, 170, 850, b.mellom(.003, .008), s * b.mellom(.2, 1)); b.tone(t, b.mellom(180, 420), .009, .3 * s); }); return b.ferdig(1); },
     kjeks(b) { b.korn(7, .001, .12, .9, (t, s) => b.sus(t, 1500, 6500, b.mellom(.0007, .002), s * b.mellom(.3, 1))); return b.ferdig(1); },
   },
   klikk: {
@@ -86,8 +86,8 @@ const LAG = {
     tegn(b) { b.sus(0, 1300, 5200, .011, 1, .003); return b.ferdig(0); },
     angre(b) { b.toner(0, [880, 1850], [.014, .008], [.5, .22], 0); b.toner(.065, [590, 1240], [.02, .011], [.6, .24], 0); return b.ferdig(0); },
     feil(b) { for (const t of [0, .12]) { b.feie(t, 250, t ? 165 : 185, .012, .04, .9, .001); b.tone(t, t ? 335 : 375, .022, .3); b.sus(t, 300, 1500, .002, .2); } return b.ferdig(.8); },
-    klar(b) { [[0, 587.33], [.095, 880], [.19, 1174.66]].forEach(([t, f], i) => b.klang(t, f, .34 + .06 * i, [.7, .62, .75][i])); return b.ferdig(0); },
-    stjerne(b) { b.klang(0, 1174.66, .3, 1); return b.ferdig(0); },
+    klar(b) { [[0, 587.33], [.095, 880], [.19, 1174.66]].forEach(([t, f], i) => b.klang(t, f, .2 + .05 * i, [.7, .62, .75][i])); return b.ferdig(0); },
+    stjerne(b) { b.klang(0, 1174.66, .2, 1); return b.ferdig(0); },
   },
 };
 // En liten messingskål som får et lett slag
@@ -96,14 +96,14 @@ const LENGDE = { brudd: 1.1, dryss: .9, stot: .7, tung: .8, kropp: .4, knirk: .9
 
 // Hvor sterkt hver lyd spilles, stilt så materialene høres omtrent like sterke ut
 const STYRKE = {
-  brudd: { plast: .95, pla: .95, glass: .8, is: .85, tre: .95, stein: 1, metall: .8, kjeks: .8 }, dryss: { glass: .34, is: .3, stein: .42, kjeks: .28 }, stot: { plast: .6, pla: .62, glass: .42, is: .55, tre: .65, stein: .7, metall: .42, kjeks: .5 },
-  knirk: { plast: .16, pla: .16, glass: .035, is: .17, tre: .3, stein: .22, metall: .26, kjeks: .16 }, klikk: { sett: .3, kutt: .24, tegn: .07, angre: .22, feil: .34, klar: .26, stjerne: .24 },
+  brudd: { plast: .95, pla: .95, glass: .8, is: .85, tre: .95, stein: 1, metall: .66, kjeks: .85 }, dryss: { glass: .34, is: .3, stein: .42, kjeks: .28 }, stot: { plast: .6, pla: .62, glass: .42, is: .55, tre: .65, stein: .7, metall: .42, kjeks: .5 },
+  knirk: { plast: .16, pla: .16, glass: .035, is: .11, tre: .24, stein: .22, metall: .17, kjeks: .18 }, klikk: { sett: .3, kutt: .24, tegn: .07, angre: .22, feil: .34, klar: .17, stjerne: .16 },
 };
-const KROPP = { plast: .5, pla: .5, glass: .28, is: .5, tre: .65, stein: 1, metall: .9, kjeks: .16 };
+const KROPP = { plast: .5, pla: .5, glass: .28, is: .5, tre: .65, stein: 1, metall: .5, kjeks: .16 };
 
 // ---------- avspilling ----------
 export class Lyd {
-  constructor(ctx = null, { tilfeldig = Math.random } = {}) { Object.assign(this, { ctx, r: tilfeldig, stemmer: [], feil: null, antallFeil: 0, _paa: true, _volum: .8, _lager: new Map(), _sist: {}, _eier: !ctx, _b: 0, _fersk: 0, _treg: 0, _stum: 0 }); }
+  constructor(ctx = null, { tilfeldig = Math.random } = {}) { Object.assign(this, { ctx, r: tilfeldig, stemmer: [], feil: null, antallFeil: 0, _paa: true, _volum: .8, _lager: new Map(), _sist: {}, _kn: {}, _eier: !ctx, _b: 0, _fersk: 0, _treg: 0, _stum: 0 }); }
   _trygt(f) { try { return f(); } catch (e) { this.feil = e; this.antallFeil++; return undefined; } }
 
   // Kalles ved første trykk. Nettlesere slipper ikke lyd løs før det, og iPhone først når fingeren løftes, så vi prøver igjen til det går.
@@ -114,14 +114,15 @@ export class Lyd {
         const vekk = () => this._vekk(); for (const h of ['pointerup', 'touchend', 'click', 'keydown']) globalThis.addEventListener?.(h, vekk, { passive: true, capture: true });
         globalThis.document?.addEventListener('visibilitychange', () => this._trygt(() => { if (document.hidden) this.ctx.suspend()?.catch?.(() => {}); else this._vekk(); }));
       }
-      if (!this.inn) this._koble(); this._vekk();
+      if (!this.inn) this._koble(); if (this._paa) this._vekk(); else if (this._eier) this.ctx.suspend()?.catch?.(() => {});
     });
   }
   _vekk() { this._trygt(() => { if (this._eier && this._paa && this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed' && !globalThis.document?.hidden) this.ctx.resume()?.catch?.(() => {}); }); }
+  _klar() { return this.inn && this._paa && (!this._eier || this.ctx.state === 'running'); } // en lydmotor som sover, ville samlet opp alt og spilt det på én gang
   _koble() {
     const c = this.ctx, g = v => { const n = c.createGain(); n.gain.value = v; return n; }, komp = c.createDynamicsCompressor(), tak = c.createWaveShaper(), foer = g(.5), rom = c.createConvolver(), vaat = g(.16);
     const inn = g(1), tort = g(1); this.master = g(0);
-    komp.threshold.value = -16; komp.knee.value = 10; komp.ratio.value = 4; komp.attack.value = .003; komp.release.value = .16;
+    komp.threshold.value = -10; komp.knee.value = 8; komp.ratio.value = 4; komp.attack.value = .003; komp.release.value = .16;
     // Taket: rett linje opp til 0,6, så mykt mot 0,95. Ingenting slipper over.
     const k = new Float32Array(4097); for (let i = 0; i < k.length; i++) { const x = (i - 2048) / 1024, a = Math.abs(x); k[i] = Math.sign(x) * (a <= .6 ? a : .6 + .35 * Math.tanh((a - .6) / .35)); } tak.curve = k;
     // Et lite rom med harde vegger, så lyden ikke står i et vakuum
@@ -147,10 +148,10 @@ export class Lyd {
     for (let i = S.length - 1; i >= 0; i--) if (S[i].slutt <= naa) S.splice(i, 1);
     if (S.length >= MAKS) { // fullt: den svakeste må vike, eller så dropper vi den nye
       let m = 0, best = Infinity; S.forEach((s, i) => { const v = s.niva * klem((s.slutt - naa) / s.lengde, .05, 1); if (v < best) { best = v; m = i; } }); if (best > niva) return;
-      const [s] = S.splice(m, 1); s.g.gain.cancelScheduledValues(naa); s.g.gain.setTargetAtTime(0, naa, .004); s.src.stop(naa + .03);
+      const [s] = S.splice(m, 1); s.g.gain.setTargetAtTime(0, naa, .004); s.src.stop(naa + .03);
     }
     const nr = Math.floor(this.r() * (ANTALL[slag] || 1)), buf = this._lyd(slag, navn, nr); if (!buf) return;
-    rate = klem(tall(rate, 1), .4, 2.5); const t = naa + klem(tall(om, 0), 0, 1), src = c.createBufferSource(), g = c.createGain(); src.buffer = buf; src.playbackRate.value = rate; g.gain.setValueAtTime(klem(niva, 0, 1.2), t);
+    rate = klem(tall(rate, 1), .4, 2.5); const t = naa + klem(tall(om, 0), 0, 1), src = c.createBufferSource(), g = c.createGain(); src.buffer = buf; src.playbackRate.value = rate; g.gain.value = klem(niva, 0, 1.2);
     let ut = src; if (lys < 16000) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .5; f.frequency.value = klem(lys, 200, c.sampleRate * .45); ut.connect(f); ut = f; }
     ut.connect(g); ut = g; if (c.createStereoPanner && pan) { const p = c.createStereoPanner(); p.pan.value = klem(tall(pan, 0), -1, 1); ut.connect(p); ut = p; } ut.connect(tort ? this.tort : this.inn);
     const l = buf.duration / rate, s = { src, g, niva, lengde: l, slutt: t + l + .01 }; S.push(s); src.start(t); src.onended = () => { const i = S.indexOf(s); if (i >= 0) S.splice(i, 1); try { ut.disconnect(); } catch { /* alt borte */ } };
@@ -161,21 +162,25 @@ export class Lyd {
   // Hendelsene fra w.drain(): brudd, stot og knirk
   hendelse(h, w) {
     this._trygt(() => {
-      if (!this.inn || !this._paa || !h) return; const naa = this.ctx.currentTime, bredde = tall(w?.bredde, 1.2), ref = tall(w?.handkraft, 1800) || 1800, pan = klem(tall(h.x, 0) / bredde * 1.1, -.6, .6);
+      if (!this._klar() || !h) return; const naa = this.ctx.currentTime, bredde = tall(w?.bredde, 1.2), ref = tall(w?.handkraft, 1800) || 1800, pan = klem(tall(h.x, 0) / bredde * 1.1, -.6, .6);
       if (h.type === 'brudd') {
         if (this._rad?.t !== naa) this._rad = { t: naa, n: this._rad && naa - this._rad.t < .05 ? this._rad.n * .7 : 0 }; const nr = Math.floor(this._rad.n++); if (nr > 7) return; // mange brudd på én gang: de første bærer lyden
-        const f = klangfarge(h.mat), m = tall(Math.sqrt(h.del?.areal), 0) || lengde(h.sti) * .5 || bredde * .12, stor = klem(m / (bredde * .13), .3, 1), kraft = klem(.8 + .1 * Math.log10(tall(h.kraft, ref) / ref), .45, 1), niva = kraft * (.45 + .55 * stor) * (nr ? .75 : 1), rate = klem(Math.pow(.16 / m, .3), .62, 1.55), om = nr ? this.r() * .03 * Math.min(nr, 4) : 0;
+        const f = klangfarge(h.mat), m = tall(Math.sqrt(h.del?.areal), 0) || lengde(h.sti) * .5 || bredde * .12, stor = klem(m / (bredde * .13), .1, 1);
+        // Lasten kan ha hoppet av akkurat idet det ryker, så vi regner også med hva bruddflaten holdt: spenning · lengde · tykkelse
+        const holdt = .3 * Math.abs(tall(h.grunn?.sigma, 0)) * lengde(h.sti) * tall(h.del?.t, .01), F = Math.max(tall(h.kraft, 0), holdt), kraft = klem(.8 + .1 * Math.log10((F || ref) / ref), .45, 1), niva = kraft * (.2 + .8 * stor) * (nr ? .75 : 1), rate = klem(Math.pow(.16 / m, .3), .62, 1.55), om = nr ? this.r() * .03 * Math.min(nr, 4) : 0;
         this._spill('brudd', f, { niva: niva * STYRKE.brudd[f] * this._skjelv(.1), rate: rate * this._skjelv(.07), pan, om, lys: 4500 + 19000 * niva * niva });
         if (nr < 3) this._spill('kropp', 'alle', { niva: niva * KROPP[f] * stor, rate: klem(rate, .7, 1.3) * this._skjelv(.08), pan: pan * .5, om });
         if (LAG.dryss[f] && nr < 4) for (let i = 0, n = 1 + ((h.biter?.length || 0) > 2 && nr < 2); i < n; i++) this._spill('dryss', f, { niva: STYRKE.dryss[f] * niva * this._skjelv(.25) * (i ? .7 : 1), rate: klem(rate, .8, 1.3) * this._skjelv(.16), pan: pan + (this.r() - .5) * .5, om: om + .012 + this.r() * .05 + i * .16 });
         this._stum = naa + .35; this._streng(0);
       } else if (h.type === 'stot') {
-        const F = tall(h.F, 0) / ref, niva = klem(.6 + .16 * Math.log10(Math.max(F, 1e-9)), 0, 1); if (niva < .05) return;
+        const F = tall(h.F, 0) / ref, niva = klem(.58 + .19 * Math.log10(Math.max(F, 1e-9)), 0, 1); if (niva < .05) return;
         const f = klangfarge(h.mat, 'lodd'), tung = tall(h.tung, f === 'lodd' ? 1e9 : 0) / (ref / 9.81 / 4), dunk = f === 'lodd' || tung > .12;
         if (dunk && this._ny('dunk', .07, niva)) this._spill('tung', 'lodd', { niva: .85 * niva * (f === 'lodd' ? 1 : klem(.55 + .25 * Math.log10(tung), .3, 1)), rate: klem(1.12 - .14 * Math.log10(Math.max(tung, .1)), .75, 1.3) * this._skjelv(.05), pan: pan * .6, lys: 500 + 9000 * niva * niva });
         if (f !== 'lodd' && this._ny('stot' + f, .05, niva)) this._spill('stot', f, { niva: STYRKE.stot[f] * niva * this._skjelv(.15), rate: klem(1.3 - .35 * niva, .8, 1.3) * this._skjelv(.1), pan, om: this.r() * .006, lys: 1500 + 17000 * niva });
       } else if (h.type === 'knirk') {
-        const f = klangfarge(h.mat), k = klem((tall(h.bruk, .9) - .75) / .25, .1, 1); if (this._ny('knirk' + f, .22)) this._spill('knirk', f, { niva: STYRKE.knirk[f] * (.4 + .6 * k) * this._skjelv(.2), rate: (.92 + .16 * k) * this._skjelv(.08), pan });
+        const f = klangfarge(h.mat), b = tall(h.bruk, .9), k = klem((b - .75) / .25, .1, 1), s = this._kn[f] || (this._kn[f] = { t: -9, b: 0, n: 0 });
+        if (naa - s.t > 2.5 || b > s.b + .02) { s.n = 0; s.b = b; } if (!this._ny('knirk' + f, .22 + .22 * Math.min(s.n, 8))) return; s.t = naa; s.n++; // står noe og knirker lenge uten å bli verre, gir vi oss etter hvert
+        this._spill('knirk', f, { niva: STYRKE.knirk[f] * (.4 + .6 * k) * Math.max(.25, Math.pow(.84, s.n - 1)) * this._skjelv(.2), rate: (.92 + .16 * k) * this._skjelv(.08), pan });
       }
     });
   }
@@ -193,8 +198,8 @@ export class Lyd {
   // Lyden er tydeligst når lasten endrer seg og trekker seg tilbake når alt står i ro. Slutter kallene (pause, annen fane), toner den ut selv.
   bilde(w, dt) {
     this._trygt(() => {
-      if (!this.inn || !this._paa) return; this._varm(w); const naa = this.ctx.currentTime, gikk = naa - (this._bildeT ?? -1); if (gikk < .024 && naa >= (this._bildeT ?? 0)) return; this._bildeT = naa;
-      let b = 0; for (const t of w?.ting || []) if (t.bruk > b) b = t.bruk; b = klem(tall(b, 0), 0, 1); const d = klem(gikk, 0, .1), foer = this._b; this._b += (b - this._b) * (1 - Math.exp(-d / .09));
+      if (!this._klar()) return; this._varm(w); const naa = this.ctx.currentTime, gikk = naa - (this._bildeT ?? -1); if (gikk < .024 && naa >= (this._bildeT ?? 0)) return; this._bildeT = naa;
+      let b = 0; for (const t of w?.ting || []) if (t?.bruk > b) b = t.bruk; b = klem(tall(b, 0), 0, 1); const d = klem(gikk, 0, .1), foer = this._b; this._b += (b - this._b) * (1 - Math.exp(-d / .09));
       const endring = Math.abs(this._b - foer); this._fersk = klem(this._fersk * Math.exp(-d / 2.2) + endring * 7, 0, 1); this._treg = klem(this._treg * Math.exp(-d / 14) + endring * 9, 0, 1); b = this._b;
       const vaken = Math.max(.12 + .38 * this._treg + .5 * this._fersk, .8 * trapp(b, .8, .97)); this._streng(naa < this._stum ? 0 : trapp(b, .025, .16) * (.35 + .65 * b) * vaken, b);
     });
@@ -204,19 +209,19 @@ export class Lyd {
     this._trygt(() => {
       const c = this.ctx, naa = c?.currentTime; let s = this.streng; if (!c || (!s && !(niva > .002))) return;
       if (!s) {
-        s = this.streng = { ut: c.createGain(), lp: c.createBiquadFilter(), o: [], sist: naa }; s.ut.gain.setValueAtTime(0, naa); s.lp.type = 'lowpass'; s.lp.Q.value = .4; s.lp.frequency.value = 900; s.lp.connect(s.ut); s.ut.connect(this.inn);
+        s = this.streng = { ut: c.createGain(), lp: c.createBiquadFilter(), o: [], sist: naa }; s.ut.gain.value = 0; s.lp.type = 'lowpass'; s.lp.Q.value = .4; s.lp.frequency.value = 900; s.lp.connect(s.ut); s.ut.connect(this.inn);
         const boelge = this._boelge || (this._boelge = c.createPeriodicWave(new Float32Array(6), new Float32Array([0, 1, .42, .2, .07, .04]))); for (let i = 0; i < 4; i++) { const o = c.createOscillator(), g = c.createGain(); o.setPeriodicWave(boelge); g.gain.value = 0; o.frequency.value = this._tone(i, b); o.connect(g); g.connect(s.lp); o.start(naa); s.o.push({ o, g }); }
       }
       if (niva > .002) s.sist = naa; else if (naa - s.sist > 1.2) { for (const { o } of s.o) o.stop(naa + .02); this.streng = null; return; }
       const styrke = [.5, .42, .5 * trapp(b, .1, .5), .42 * trapp(b, .4, .85)]; s.o.forEach(({ o, g }, i) => { o.frequency.setTargetAtTime(this._tone(i, b), naa, .05); g.gain.setTargetAtTime(styrke[i], naa, .08); }); s.lp.frequency.setTargetAtTime(500 + 2300 * b * b, naa, .08);
-      s.ut.gain.cancelScheduledValues(naa); s.ut.gain.setTargetAtTime(klem(niva, 0, 1) * .11, naa, niva > .002 ? .09 : .035); s.ut.gain.setTargetAtTime(0, naa + .3, .12);
+      s.ut.gain.cancelScheduledValues(naa + 1e-4); s.ut.gain.setTargetAtTime(klem(niva, 0, 1) * .046, naa, niva > .002 ? .09 : .035); s.ut.gain.setTargetAtTime(0, naa + .3, .12);
     });
   }
   _tone(i, b) { const f = 146.83 * Math.pow(2, 1.25 * b), skjev = b * b * b; return f * [1, 1.0024 + .006 * skjev, 1.5 * (1 + .009 * skjev), 2 * (1 - .007 * skjev)][i]; }
 
   // Regner ut én lyd per bilde for materialene som er i bruk, så det første bruddet ikke hakker
   _varm(w) {
-    const nokkel = [...new Set((w?.ting || []).map(t => t.mat && t.type === 'del' ? klangfarge(t.mat) : ''))].sort().join(); if (nokkel !== this._varmt) { this._varmt = nokkel; this._ko = []; for (const f of nokkel.split(',')) if (f) for (const s of ['brudd', 'stot', 'knirk', 'dryss']) if (LAG[s][f]) for (let i = 0; i < ANTALL[s]; i++) this._ko.push([s, f, i]); this._ko.push(['kropp', 'alle', 0], ['tung', 'lodd', 0]); }
+    const nokkel = [...new Set((w?.ting || []).map(t => t?.mat && t.type === 'del' ? klangfarge(t.mat) : ''))].sort().join(); if (nokkel !== this._varmt) { this._varmt = nokkel; this._ko = []; for (const f of nokkel.split(',')) if (f) for (const s of ['brudd', 'stot', 'knirk', 'dryss']) if (LAG[s][f]) for (let i = 0; i < ANTALL[s]; i++) this._ko.push([s, f, i]); this._ko.push(['kropp', 'alle', 0], ['tung', 'lodd', 0]); }
     while (this._ko?.length) { const [s, f, i] = this._ko.shift(); if (!this._lager.has(`${s}:${f}:${i}`)) { this._lyd(s, f, i); break; } }
   }
 }
