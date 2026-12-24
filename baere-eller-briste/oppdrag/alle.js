@@ -40,19 +40,19 @@ const takSone = [-.17, .12, .17, .21];
 
 export const OPPDRAG = [
   // ==================== 1 ====================
-  { id: 'over-gapet', navn: 'Over gapet', kapittel: 'Første strek', tekst: 'Loddet faller når du slipper. Tegn noe det kan stå på.',
+  { id: 'over-gapet', navn: 'Over gapet', kapittel: 'Første strek', tekst: 'Når du slipper, senkes loddet. Tegn noe det kan stå på.',
     hint: ['Tegn en strek fra den ene kanten til den andre.', 'Den må ligge litt innpå kanten på begge sider.'],
     laer: 'En bjelke over et gap blir mest bøyd på midten, og det er undersiden som strekkes.',
-    scene: { bredde: .6, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.3, -.14, -.1, 0)), fast(boks(.1, -.14, .3, 0)), lodd(0, .03, 5, .028)], ledd: [] },
-    mat: ['akryl'], strek: .006, maksKg: null, verktoy: BYGG, sone: [-.25, 0, .25, .03], start: null, mal: [hold(3)], stjerner: [.024, .0158],
-    losning: { ting: [del(strek(.0055, [-.115, .02], [.115, .02]))], ledd: [] } },
+    scene: { bredde: .6, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.21, -.14, -.1, 0)), fast(boks(.1, -.14, .21, 0)), fast(boks(-.21, -.18, .21, -.14)), lodd(0, .03, 5, .028)], ledd: [] },
+    mat: ['akryl'], strek: .006, maksKg: null, verktoy: BYGG, sone: [-.18, 0, .18, .03], start: null, mal: [hold(3)], stjerner: [.022, .0145],
+    losning: { ting: [del(strek(.0048, [-.115, .02], [.115, .02]))], ledd: [] } },
 
   { id: 'fire-ganger', navn: 'Fire ganger så tungt', kapittel: 'Første strek', tekst: 'Samme gap, men loddet er fire ganger så tungt. Hvor mye mer må du egentlig tegne?',
     hint: ['Prøv streken fra i stad, bare dobbelt så høy.', 'Vil du ha tre stjerner? Hold høyden, og ta bort det som er svart.'],
     laer: 'Dobbelt så høy bjelke tåler fire ganger så mye, for styrken i bøying vokser med høyden ganger høyden.',
-    scene: { bredde: .6, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.3, -.14, -.1, 0)), fast(boks(.1, -.14, .3, 0)), lodd(0, .05, 20, .036)], ledd: [] },
-    mat: ['akryl'], strek: .006, maksKg: .08, verktoy: BYGG, sone: [-.25, 0, .25, .05], start: null, mal: [hold(3)], stjerner: [.053, .04],
-    losning: { ting: [del(samle(boks(-.115, 0, .115, .006), planke(.007, [-.108, .003], [-.022, .046]), planke(.007, [.108, .003], [.022, .046]), boks(-.036, .042, .036, .05)))], ledd: [] } },
+    scene: { bredde: .6, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.21, -.14, -.1, 0)), fast(boks(.1, -.14, .21, 0)), fast(boks(-.21, -.18, .21, -.14)), lodd(0, .05, 20, .036)], ledd: [] },
+    mat: ['akryl'], strek: .006, maksKg: .08, verktoy: BYGG, sone: [-.18, 0, .18, .05], start: null, mal: [hold(3)], stjerner: [.037, .0266],
+    losning: { ting: [del(mange([-.115, 0], [.115, 0], [.115, .004], [.036, .0125], [-.036, .0125], [-.115, .004]))], ledd: [] } },
 
   { id: 'svart', navn: 'Svart er dødvekt', kapittel: 'Første strek', tekst: 'Loddet veier fire tonn, som en elefant. Klossen tåler det lett, så skjær vekk minst halvparten av den.',
     hint: ['Slipp loddet og se. Der det er svart, gjør klossen ingen nytte.', 'Øverst til høyre og venstre er det helt stille. Midt på nederst dras det, så la det stå.', 'Kraften går rett fra loddet og ned til støttene. Et tak med en list under holder.'],
@@ -134,7 +134,7 @@ export const OPPDRAG = [
     mat: ['pla'], maksKg: .16, verktoy: [...BYGG, 'bolt'], sone: [-.15, -.12, .15, .22], start: { ting: [del(boks(-.012, .15, .012, .21))], ledd: [bolt(0, .195)] }, mal: [hold(4, 'kule')], stjerner: [.125, .1],
     losning: { ting: [del(krok(.024, .006))], ledd: [bolt(0, .195)] } },
 
-  { id: 'pepperkakehuset', navn: 'Pepperkakehuset', kapittel: 'Små og store ting', tekst: 'Veggene står løst, og melisposen på fire kilo skal stå på mønet. Tegn et tak av pepperkake.',
+  { id: 'pepperkakehuset', navn: 'Pepperkakehuset', fall: true, kapittel: 'Små og store ting', tekst: 'Veggene står løst, og melisposen på fire kilo skal stå på mønet. Tegn et tak av pepperkake.',
     hint: ['Et tak med bare to skråplater vil gli fra hverandre.', 'Bind sammen de to nederste hjørnene. Da får veggene bare tyngden rett ned.'],
     laer: 'To skråplater som lener seg mot hverandre, vil sprike, så noe nederst må holde dem sammen, enten huset er av tre eller pepperkake.',
     scene: { bredde: .5, g: 9.81, t: .02, mat: 'pepperkake', ting: [fast(boks(-.25, -.03, .25, 0)), vegg(-.12), vegg(.12), { ...lodd(0, .21, 4, .03), navn: 'Melisposen' }], ledd: [] },

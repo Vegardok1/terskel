@@ -46,7 +46,7 @@ export class Verktoy {
   }
   // En vannrett bjelke legger seg helt inntil det den skal hvile på
   hvil(a, b, h, p) {
-    if (p.alt || !this.app.magnet || Math.abs(a.y - b.y) > 1e-9) return 0; const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x); let best = 0, bd = 14 / this.k;
+    if (p.alt || !this.app.magnet || Math.abs(a.y - b.y) * this.k > 1.2) return 0; const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x); let best = 0, bd = 14 / this.k;
     for (const { ringer } of this.app.kanter()) for (const { q } of ringer) for (let i = 0; i < q.length; i++) { const c = q[i], d = q[(i + 1) % q.length]; if (Math.abs(c[1] - d[1]) > Math.abs(c[0] - d[0]) * 1e-3 || Math.min(c[0], d[0]) > x1 || Math.max(c[0], d[0]) < x0) continue; for (const s of [-1, 1]) if ((c[0] > d[0]) === (s < 0)) { const e = c[1] - (a.y + s * h / 2); if (Math.abs(e) < bd) { bd = Math.abs(e); best = e; } } }
     return best;
   }
@@ -64,7 +64,7 @@ export class Verktoy {
   ned(p) {
     const { app, v } = this; this.p = p; this.feil = null; this.svev = p.beroring ? null : p; this.bekreft = false;
     if (v === 'hand') return this._handNed(p); if (v === 'diagram') { app.settDiagram(p.x, p.y); return false; } if (v === 'foler') { this.a = p; app.foler = { x: p.x, y: p.y, beroring: p.beroring }; return true; }
-    if (v === 'visk') { app.S.husk(); this.n = 0; this.a = p; this.pts = [[p.x, p.y]]; this.ferdig = 0; this.sist = 0; return true; }
+    if (v === 'visk') { app.S.husk(); this.idFor = new Set(app.S.w.ting.map(t => t.id)); this.n = 0; this.a = p; this.pts = [[p.x, p.y]]; this.ferdig = 0; this.sist = 0; return true; }
     this.a = this.v === 'frihand' ? { x: p.x, y: p.y } : this.magnet(p); this.b = { ...this.a }; if (v === 'frihand') { this.pts = [[p.x, p.y]]; this.glatt = [p.x, p.y]; } this.snapp = this.a; return true;
   }
   flytt(p) {
@@ -83,7 +83,7 @@ export class Verktoy {
   opp(p) {
     const { app, v } = this; if (!this.a) return; this.p = p; if (v === 'hand') { this._handOpp(p); this._nullstill(); return; }
     if (v === 'foler') { const kort = Math.hypot(p.sx - this.a.sx, p.sy - this.a.sy) < 8; if (kort) app.settFoler(p.x, p.y); if (p.beroring && !kort) app.foler = null; if (kort) app.foler = null; this._nullstill(); return; }
-    if (v === 'visk') { this._sag(true); if (!this.n) { const x = this.pts.length < 3 && app.treffAlt(p); if (x) { app.S.fjern(x.ledd || x.ting); app.endret('kutt'); } else app.S.glem(); } else app.endret(); this._nullstill(); return; }
+    if (v === 'visk') { this._sag(true); if (!this.n) { const x = this.pts.length < 3 && app.treffAlt(p); if (x) { app.S.fjern(x.ledd || x.ting); app.endret('kutt'); } else app.S.glem(); } else { app.endret(); app.avkapp(this.idFor); } this._nullstill(); return; }
     const f = this.form(), a = this.a, b = this.b, dra = Math.hypot(b.x - a.x, b.y - a.y) * this.k; this._nullstill();
     if (TEGNER.has(v)) { if (f && f.areal > 0) app.byggFlate(f.flate()); return; }
     if (v === 'snitt') { if (dra > 5) app.kutt([G.beam([a.x, a.y], [b.x, b.y], this._tynn())]); return; }
@@ -101,7 +101,7 @@ export class Verktoy {
   // Formen slik den er akkurat nå: { areal, flate(), tekst }
   form() {
     const { v, a, b, br } = this; if (!a || !TEGNER.has(v)) return null;
-    if (v === 'strek') { const L = Math.hypot(b.x - a.x, b.y - a.y); if (L * this.k < 4) return null; const dy = this.hvil(a, b, br, this.p), p = [a.x, a.y + dy], q = [b.x, b.y + dy]; return { areal: L * br, p, q, dy, flate: () => G.beam(p, q, br), tekst: [lengde(L), grader(vannrett(Math.atan2(b.y - a.y, b.x - a.x)))] }; }
+    if (v === 'strek') { const L = Math.hypot(b.x - a.x, b.y - a.y); if (L * this.k < 4) return null; const dy = this.hvil(a, b, br, this.p), p = [a.x, a.y + dy], q = [b.x, (Math.abs(a.y - b.y) * this.k < 1.2 ? a.y : b.y) + dy]; return { areal: L * br, p, q, dy, flate: () => G.beam(p, q, br), tekst: [lengde(L), grader(vannrett(Math.atan2(b.y - a.y, b.x - a.x)))] }; }
     if (v === 'boks') { const B = Math.abs(b.x - a.x), H = Math.abs(b.y - a.y); if (Math.min(B, H) * this.k < 3) return null; return { areal: B * H, B, H, flate: () => G.rect((a.x + b.x) / 2, (a.y + b.y) / 2, B, H), tekst: [`${lengde(B)} × ${lengde(H)}`] }; }
     if (v === 'sirkel') { const r = b.r || 0; if (r * this.k < 3) return null; return { areal: Math.PI * r * r, r, flate: () => G.circle(a.x, a.y, r, Math.max(24, Math.min(64, Math.round(r * this.k * .5) + 20))), tekst: [`Ø ${lengde(2 * r)}`] }; }
     const P = this.pts; if (P.length < 2) return { areal: Math.PI * br * br / 4, flate: () => G.circle(P[0][0], P[0][1], br / 2, 28), tekst: [`Ø ${lengde(br)}`] }; let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);

@@ -69,6 +69,7 @@ export class Runde {
     // Lytt der bruddene skjer. Da spiller det ingen rolle hvem som tømmer w.drain(), eller når.
     const lytter = e => this._nyttBrudd(e); if (w._bruddlyttere) w._bruddlyttere = [lytter]; else { w._bruddlyttere = [lytter]; const brist = w.brist; w.brist = function (...a) { const e = brist.apply(this, a); if (e) for (const f of this._bruddlyttere) f(e); return e; }; }
     this.mal = o.mal.map(m => ({ m, ting: m.merke ? this._finn(m.merke) : [], ok: false, del: 0 }));
+    if (!o.fall) for (const q of this.mal) if (q.m.type === 'hold') for (const t of q.ting) if (t.type === 'lodd') t.mykt = true; // loddet settes rolig ned, så det er vekta som avgjør, ikke fallet
     for (const q of this.mal) { q.y0 = q.ting.map(t => t.y); q.x0 = q.ting[0]?.x ?? 0; q.best = 0; q.sist = 0; }
   }
   _finn(merke) {

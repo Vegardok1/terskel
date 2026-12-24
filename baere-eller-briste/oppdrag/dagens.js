@@ -40,7 +40,7 @@ const LAG = {
     const g = .17 + .07 * r(), H = .085 + .05 * r(), x0 = g * (.7 * r() - .35), sterk = m.ft / m.fc <= .31, b = .02, c = sterk ? .026 : .017, ut = .03, f = S(tak(g, H, x0, b, c, ut), B), kg = nett(Math.min(takLast(g, H, x0, b, c, m, B, t, BRUK.bru) / 9.81, masse(f, t, m) * 1200)), M = masse(f, t, m), rom = .5, s = v => +(v * B).toPrecision(5);
     return { navn: `Bru i ${nv}`, tekst: `Gapet er ${lengde(2 * g * B)}, og loddet veier ${vekt(kg)}${som(kg)}. Du har ${nv}, og ikke for mye av det.`,
       hint: ['Loddet står ikke midt på i dag, så brua trenger ikke være lik på begge sider.', 'Bruk høyden. To skråstag og et bånd under er lett og sterkt.'].slice(Math.abs(x0) < .03 ? 1 : 0), laer: sterk ? `${navn} tåler lite strekk, så det er båndet på undersiden som må være tykkest.` : 'Skråstagene trykkes og båndet under dras, og ingen av dem trenger å bøye seg.',
-      scene: scene(B, t, mat, [fast(S(boks(-rom, -.2, -g, 0), B)), fast(S(boks(g, -.2, rom, 0), B)), lodd(x0 * B, H * B, kg, B)]),
+      scene: scene(B, t, mat, [fast(S(boks(-rom, -.2, -g, 0), B)), fast(S(boks(g, -.2, rom, 0), B)), fast(S(boks(-rom, -.26, rom, -.2), B)), lodd(x0 * B, H * B, kg, B)]),
       mat: [mat], maksKg: rund(M * 2.6), verktoy: BYGG, sone: [s(-g - .12), 0, s(g + .12), s(H)], start: null, mal: [{ type: 'hold', merke: 'lodd', sek: 3 }], stjerner: [rund(M * 1.55), rund(M * 1.1)], losning: { ting: [del(f)], ledd: [] } };
   },
   kloss({ r, mat, m, B, t, nv }) {
