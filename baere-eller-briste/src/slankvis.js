@@ -18,7 +18,7 @@ export class Slanking {
   async start() { // gir null når det gikk, ellers en setning om hvorfor ikke
     const w = this.w = World.load(this.scene); w.uknuselig = true; w.budsjett = 1e9; w.forstorr = this.forstorr; for (let i = 0; i < 84; i++) { w.step(1 / 60); if (i % 5 === 4) { await pust(); if (this.av) return null; } } w.drain();
     const t = this.t = w.ting.find(t => t.id === this.id); if (!t) return 'Den falt ut av bildet. Gi den noe å stå på.'; const L = t.laster || [], F = L.reduce((s, l) => s + Math.hypot(l.fx, l.fy), 0) / 2;
-    if (L.length < 2 || F < 1.6 * t.kg * (w.g || 0) || !(F > 0)) return 'Den må bære noe først. Legg en last på den, så vet naturen hva den skal beholde.'; if (t.maks > .75) return 'Den er nesten brukt opp alt. Gjør den tykkere først, så er det noe å slanke.';
+    if (L.length < 2 || F < 1.6 * t.kg * (w.g || 0) || !(F > 0)) return 'Den må bære noe først. Legg en last på den, så vet naturen hva den skal beholde.'; if (t.maks > .75) return 'Den er allerede nær grensen. Gjør den kraftigere først, så er det noe å ta av.';
     this.laster = L.map(l => ({ ...l })); this.kg0 = this.kg = t.kg; this.p = gjorKlar(t.flate, this.laster, t, { grense: .5 }); this.verden = Object.create(w); this._vis(t.flate, 1); this._til('vokser');
     let ko = null, gaar = false; const neste = async () => { if (gaar) return; gaar = true; while (ko && !this.av) { const s = ko; ko = null; const f = omriss(s.felt, this.p, t.flate, w.tol); if (f) { try { this._vis(f, s.V); this.trinn.push({ f, kg: this.kg, bruk: this.vis.maks }); this.melding(this); } catch { /* et tynt mellomtrinn gjør ingenting */ } } if (s.ferdig) { this._prov(); break; } await new Promise(r => setTimeout(r, 45)); } gaar = false; };
     this.stopp = kjor(this.p, s => { this.siste = s; ko = s; neste(); }); return null;
@@ -34,11 +34,11 @@ export class Slanking {
 
   // Tegningen er én ting, virkeligheten en annen: prøv trinnene i verdenen, letteste først, til ett holder med god margin
   async _prov() {
-    this._til('prover'); const T = this.trinn; let i = T.length - 1; for (let n = 0; n < 14 && i > 0; n++) { if (this.av) return; if (await this._holder(T[i].f)) break; i = Math.max(0, i - (n < 5 ? 2 : n < 10 ? 4 : 8)); } if (this.av) return; const v = T[i]; if (!v) { this._til('ingen'); return; } if (i < T.length - 1 || Math.abs(v.kg - this.kg) > 1e-9) this._vis(v.f, 0); this.svar = v; this._til('ferdig');
+    this._til('prover'); const T = this.trinn; let i = T.length - 1; for (let n = 0; n < 14 && i > 0; n++) { if (this.av) return; const L = await this._holder(T[i].f); if (L) { T[i].L = L; break; } i = Math.max(0, i - (n < 5 ? 2 : n < 10 ? 4 : 8)); } if (this.av) return; const v = T[i]; if (!v) { this._til('ingen'); return; } if (v.L) this.laster = v.L; this._vis(v.f, 0); this.svar = v; this._til('ferdig');
   }
   async _holder(f) {
     let w; try { w = World.load(medForm(this.scene, this.id, f)); } catch { return false; } w.budsjett = 1e9; const n = w.ting.length, last = w.ting.filter(t => t.type === 'lodd' || t.type === 'kule' || t.type === 'kasse').map(t => [t, t.y]); let verst = 0;
-    for (let k = 0; k < 110; k++) { w.step(1 / 60); if (w.drain().some(h => h.type === 'brudd' || h.type === 'ut')) return false; if (k > 60) for (const t of w.ting) if (t.type === 'del') verst = Math.max(verst, t.maks, t.knekk || 0); if (k % 6 === 5) { await pust(); if (this.av) return false; } } return w.ting.length === n && verst < .72 && last.every(([t, y]) => Math.abs(t.y - y) < w.bredde * .06);
+    for (let k = 0; k < 110; k++) { w.step(1 / 60); if (w.drain().some(h => h.type === 'brudd' || h.type === 'ut')) return false; if (k > 60) for (const t of w.ting) if (t.type === 'del') verst = Math.max(verst, t.maks, t.knekk || 0); if (k % 6 === 5) { await pust(); if (this.av) return false; } } const t = w.ting.find(t => t.id === this.id), c = G.centroid(f); if (!(t && w.ting.length === n && verst < .72 && last.every(([t, y]) => Math.abs(t.y - y) < w.bredde * .06))) return false; return t.laster.map(l => ({ ...l, x: l.x + c[0], y: l.y + c[1] })); // de lastene den faktisk fikk
   }
   flateIVerden() { const f = this.svar.f, o = this.scene.ting.find(o => o.id === this.id); return G.transform(f, o.x, o.y, o.a || 0); } // der delen står i byggverket
 }

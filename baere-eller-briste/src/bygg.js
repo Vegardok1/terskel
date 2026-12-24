@@ -66,7 +66,7 @@ export class Bygg {
   flytt(ting, dx, dy, da = 0, p = [0, 0]) {
     const j = this.w.save(), ids = new Set([...ting].map(t => t.gruppe || t.id)), fl = (x, y) => { const q = rot(da, x - p[0], y - p[1]); return [p[0] + q[0] + dx, p[1] + q[1] + dy]; }, plass = new Map(j.ting.map(t => [t.id, t]));
     for (const o of j.ting) if (ids.has(o.id)) { [o.x, o.y] = fl(o.x, o.y); if (o.type === 'presse') o.retning = rot(da, ...o.retning); else if (o.type !== 'bil') o.a = (o.a || 0) + da; }
-    const inni = (id, x, y) => { const o = plass.get(id); if (!o?.flate) return !!o; const q = rot(-(o.a || 0), x - o.x, y - o.y); return G.inside(o.flate, ...q); };
+    const inni = (id, x, y) => { const o = plass.get(id); if (!o?.flate) return !!o; const q = rot(-(o.a || 0), x - o.x, y - o.y); return G.boltbar(o.flate, ...q, this.w.bredde * .045); };
     j.ledd = j.ledd.filter(l => {
       const A = ids.has(l.ai), Bb = ids.has(l.bi); if (!A && !Bb) return true;
       if (l.type === 'tau') { const e = (id, q) => { const o = plass.get(id); if (!o) return q; const r = rot(o.a || 0, ...q); return [o.x + r[0], o.y + r[1]]; }, a = e(l.ai, l.la), b = e(l.bi, l.lb); l.lengde = Math.hypot(a[0] - b[0], a[1] - b[1]); return l.lengde > 0; }
@@ -94,7 +94,7 @@ export class Bygg {
   _byttI(g, nye) {
     const b = this.bygg, i = b ? b.ting.findIndex(o => o.id === g.id && o.type === 'del') : -1; if (i < 0) return; const B = b.ting[i], c = nye.map(n => rot(-g.a, n.x - g.x, n.y - g.y));
     b.ting.splice(i, 1, ...nye.map((n, k) => { const p = rot(B.a || 0, ...c[k]); const { merke, ...r } = B; return { ...r, ...(n.merke && { merke: n.merke }), id: n.id, lokal: 1, flate: kopi(n.flate), x: B.x + p[0], y: B.y + p[1] }; })); for (const n of nye) this.opphav?.set(n.id, { id: n.id, x: 0, y: 0, a: 0 });
-    const hvem = l => nye.findIndex((n, k) => G.inside(n.flate, l[0] - c[k][0], l[1] - c[k][1]));
+    const hvem = l => nye.findIndex((n, k) => G.boltbar(n.flate, l[0] - c[k][0], l[1] - c[k][1], this.w.bredde * .045));
     b.ledd = b.ledd.filter(l => { for (const [s, lo] of [['ai', 'la'], ['bi', 'lb']]) if (l[s] === g.id) { const p = l.type === 'tau' ? l[lo] : rot(-(B.a || 0), l.x - B.x, l.y - B.y), k = hvem(p); if (k < 0) return false; l[s] = nye[k].id; if (l.type === 'tau') l[lo] = [p[0] - c[k][0], p[1] - c[k][1]]; } return true; });
   }
   _innLedd(l) {

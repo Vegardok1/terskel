@@ -50,7 +50,17 @@ w.drain() → hendelser siden sist
 **Bil:** tre ting med `type: 'kasse'` og `type: 'hjul'` (feltet `gruppe` er likt). **Presse:** én ting med `type: 'presse'` og `F` (newton nå), `maks`, `retning`, `bredde`.
 **Ledd** (`w.ledd`): `{ id, type, x, y, a: ting, b: ting|null, fx, fy }`, for tau også `p: [x, y], q: [x, y], F, lengde`.
 **Kontakter** (`w.kontakter`): `[{ x, y, fx, fy, a, b }]`, kraften på `b`.
-**Hendelser:** `{ type: 'brudd', x, y, mat, sti: [[x, y] …], del, biter, grunn: { slag: 'strekk'|'trykk'|'flyt'|'knekking', sigma, grense, x, y, N, V, M, knekk, hakk: bool }, kraft, smuler: [{x, y, r}], stier, stot? }`, `{ type: 'stot', x, y, F, mat }`, `{ type: 'knirk', x, y, bruk, mat }`, `{ type: 'ut', ting }`.
+**Hendelser:** `{ type: 'brudd', x, y, mat, sti: [[x, y] …], del, biter, grunn: { slag: 'strekk'|'trykk'|'flyt'|'knekking', sigma, grense, x, y, N, V, M, knekk, hakk: bool }, kraft, smuler: [{x, y, r}], stier, laster, stotte: punkter som hviler på noe som står fast, mot: [[ting, punkt] …], traff?, stot? }`, `{ type: 'stot', x, y, F, mat }`, `{ type: 'knirk', x, y, bruk, mat }`, `{ type: 'ut', ting }`.
+
+## Se igjen (`src/gjensyn.js`)
+```js
+const o = new Opptak();  o.ta(w)         // etter hvert w.step. Husker det siste halve sekundet, høyst 16 MB
+o.brudd(hendelse, w)                      // det første bruddet. o.klar sier om det er noe å vise
+const g = new Gjensyn(o, w, view, { ro }); while (g.lag());   // regner ut ett trinn av sprekken per kall
+g.gaa(dt); const { verden, V, spiss, maks, akt } = g.bilde(); // tegn verden med kameraet V. akt 0: før, 1: sprekken, 2: etter
+```
+Sprekken følger veien hendelsen har i `sti`. For hvert trinn skjæres en smal åpning, og styrkeregningen løses på nytt med `laster`. Sjekket mot håndbokformelen for trepunktsbøying i `test/gjensyn.mjs`.
+**Mens du skjærer:** har en del feltet `_ml` (lastene fra sist, i egne koordinater), regnes spenningen ut på nytt for den nye formen med en gang (`_forhand`).
 
 ## Materialer (`src/materials.js`)
 `MATERIALER[id] = { id, navn, E, nu, rho, ft, fc, fy?, mu, sprett, farge: '#rrggbb', klar: 0–1, orden, lyd, kilde }`. `ft` strekkfasthet, `fc` trykkfasthet (positivt tall), `fy` flytegrense for seige materialer. `Kc` bruddseighet (Pa·√m): skarpe innvendige hjørner og sprekker vurderes med ekte bruddmekanikk (K mot Kc, kalibrert innen ±12 %), der et hakk regnes som laget med 1 mm radius. `grunn.hakk` er sann når det var et hakk som avgjorde. `orden` = hvor mange fargerunder fra uten last til brudd. `klar` = hvor gjennomsiktig det ser ut.

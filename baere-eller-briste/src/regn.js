@@ -49,7 +49,7 @@ export const TYPER = [
       verden() { const w = verden(); w.add({ type: 'fast', flate: G.rect(0, -.03, .8, .06) }); del(w, G.rect(0, L / 2, h, L)); w.add({ type: 'presse', x: 0, y: L + .01, bredde: .06, rate: P / 5 }); return w; },
       maal: [[[.05, 0], [.05, L], -14, mm(L)]], merker: [],
       sporsmal: [{ tekst: 'Annet arealmoment I om den svake aksen', enhet: 'mm⁴', svar: I * 1e12, vis: v => `${n3(v)} mm⁴`, steg: ['I = b · h³ / 12, der h er den tynne siden.', `I = 10 · ${Math.round(h * 1e3)}³ / 12 = ${n3(I * 1e12)} mm⁴`] },
-        { tekst: 'Knekklasten', enhet: 'N', svar: P, vis: kraft, tol: .16, maaling: w => { const p = w.ting.find(t => t.type === 'presse'); return p?.brakk || (w._pk = Math.max(w._pk || 0, p?.F || 0)); }, steg: ['Eulers formel: P = π² · E · I / L²', `P = π² · 3100 · ${n3(I * 1e12)} / ${Math.round(L * 1e3)}²`, `P = ${N(P)}`] }] }; } },
+        { tekst: 'Knekklasten', enhet: 'N', svar: P, vis: kraft, tol: .16, maaling: w => { const p = w.ting.find(t => t.type === 'presse'); return p?.brakk || (w._pk = Math.max(w._pk || 0, p?.F || 0)); }, tekstOm: w => { const p = w.ting.find(t => t.type === 'presse'); return p?.brakk ? `${kraft(p.brakk)}, da knakk den. Endene er flate, så den tåler litt mer enn formelen.` : `${kraft(p?.F || 0)}, og trykket øker`; }, steg: ['Eulers formel: P = π² · E · I / L²', `P = π² · 3100 · ${n3(I * 1e12)} / ${Math.round(L * 1e3)}²`, `P = ${N(P)}`] }] }; } },
   { id: 'to-laster', navn: 'To laster på én bjelke', lag(R) {
     const L = R.velg([.6, .7, .8]), a = R.velg([.1, .15, .2]), b = R.velg([.4, .45, .5].filter(v => v < L - .08)), m1 = R.velg([10, 15, 20]), m2 = R.velg([10, 20, 25]), F1 = m1 * g, F2 = m2 * g, B = (F1 * a + F2 * b) / L, A = F1 + F2 - B, M1 = A * a, M2 = B * (L - b), M = Math.max(M1, M2), h = .05, y = .55, x0 = -L / 2;
     return { tekst: `Bjelken har ${mm(L)} mellom støttene. Loddet på ${m1} kg henger ${mm(a)} fra A, og loddet på ${m2} kg henger ${mm(b)} fra A.`, ramme: [-L / 2 - .1, .12, L / 2 + .1, .72],
@@ -64,3 +64,8 @@ export const oppgave = (type, fro) => { const t = TYPER.find(t => t.id === type)
 // «131», «131,2 N», «1,3e2» → tall
 export const lesSvar = s => { const m = String(s).replace(/\s/g, '').replace(',', '.').replace('−', '-').match(/^-?\d*\.?\d+(?:e-?\d+)?/i); return m ? Math.abs(parseFloat(m[0])) : null; };
 export const riktig = (q, v) => v !== null && Math.abs(v / q.svar - 1) <= .026;
+// Hva som sannsynligvis gikk galt, ut fra forholdet mellom svaret og fasiten
+export const tips = (q, v) => {
+  if (v === null || !(v > 0)) return 'Skriv et tall.'; const f = v / q.svar, naer = (a, t = .03) => Math.abs(f / a - 1) < t; for (let k = 1; k <= 6; k++) if (naer(10 ** k) || naer(10 ** -k)) return 'Rette sifre, men kommaet står feil. Sjekk enheten.';
+  if (naer(g) || naer(1 / g)) return 'Husk g = 9,81.'; if (naer(2) || naer(.5)) return 'Du er en faktor 2 unna.'; if (naer(4) || naer(.25)) return 'Du er en faktor 4 unna.'; if (naer(1, .08)) return 'Veldig nær. Er noe rundet av for tidlig?'; return f > 1 ? 'For mye.' : 'For lite.';
+};

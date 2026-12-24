@@ -11,7 +11,7 @@ export class HjelpFeil extends Error { constructor(m, kode = 'feil') { super(m);
 
 // ---------- tall og ord ----------
 const komma = v => String(v).replace('.', ','), rund = (v, n = 2) => +v.toPrecision(n), stor = s => s.charAt(0).toUpperCase() + s.slice(1);
-const tallpar = (a, b) => { const y = rund(b, 3); for (let n = y >= 100 && y % 10 ? 3 : 2; n < 6; n++) { const x = rund(a, n); if (n === 5 || (x !== y && x > y === a > b)) return [komma(x), komma(y)]; } }; // så mange siffer at forskjellen synes, og aldri feil vei
+const tallpar = (a, b) => { const y = rund(b, 3); for (let n = 3; n < 6; n++) { const x = rund(a, n); if (n === 5 || (x !== y && x > y === a > b)) return [komma(x), komma(y)]; } }; // så mange siffer at forskjellen synes, og aldri feil vei
 const ganger = v => komma(rund(v, 2)), prosent = v => Math.round(v * 100) + ' %';
 const lengde = m => (m < .1 ? komma(rund(m * 1000, 2)) + ' mm' : m < 1 ? komma(rund(m * 100, 2)) + ' cm' : komma(rund(m, 2)) + ' m'), kraft = N => (N < 1000 ? komma(rund(N, 2)) + ' N' : N < 1e6 ? komma(rund(N / 1000, 2)) + ' kN' : komma(rund(N / 1e6, 2)) + ' MN');
 const NAVN = { akryl: ['akryl', 'akrylen'], glass: ['glass', 'glasset'], pla: ['PLA-plast', 'plasten'], gran: ['gran', 'treet'], betong: ['betong', 'betongen'], staal: ['stål', 'stålet'], is: ['is', 'isen'], pepperkake: ['pepperkake', 'pepperkaka'] };

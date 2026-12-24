@@ -88,3 +88,5 @@ export function stroke(pts, w, tol) {
 }
 // Som stroke, men med rette ender og skarpe hjørner: til bjelker.
 export function beam(a, b, w) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]); return rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, l, w, t); }
+// Sitter en bolt i punktet fast i flaten? Ja, inni stoffet eller i et hull som ikke er større enn R
+export const boltbar = (f, x, y, R) => inside(f, x, y) || f.slice(1).some(h => inRing(h, x, y) && Math.sqrt(Math.abs(ringArea(h)) / Math.PI) <= R);

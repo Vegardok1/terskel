@@ -65,7 +65,7 @@ export function farge(N, filter, natrium = false, s2 = 1) {
 // Farge i sRGB (0–1) for en andel av bruddgrensen, slik fargestripa viser den. v går fra −1 til 1 i «strekk», ellers 0–1.
 export function skala(v, o = {}, orden = 6) {
   const f = o.filter ?? (o.tema === 'lys' ? 1 : 0), l = slipper(f), st = o.styrke ?? 1;
-  if (o.visning === 'strekk' || o.visning === 'bruk') { const u = Math.min(1, Math.abs(v)), m = Math.min(1, u / .04), q = o.visning === 'strekk' ? .5 + .5 * Math.sign(v) * u ** KURVE * m * m * (3 - 2 * m) : v, r = o.visning === 'strekk' ? 2 : 4, a = slaaOpp(r, q), b = slaaOpp(r + 1, q); return a.map((c, k) => c + (b[k] - c) * l); }
+  if (o.visning === 'strekk' || o.visning === 'bruk') { const u = Math.min(1, Math.abs(v)), m = Math.min(1, u / .04), q = o.visning === 'strekk' ? .5 + .5 * Math.sign(v) * u ** KURVE * m * m * (3 - 2 * m) : u ** KURVE, r = o.visning === 'strekk' ? 2 : 4, a = slaaOpp(r, q), b = slaaOpp(r + 1, q); return a.map((c, k) => c + (b[k] - c) * l); }
   return farge(v * orden * st, f, o.natrium).map(srgb);
 }
 

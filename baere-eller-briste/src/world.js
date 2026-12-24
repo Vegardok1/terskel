@@ -84,7 +84,7 @@ export class World {
       const A = o.A !== undefined ? o.A : this.pick(...o.a), B = o.B !== undefined ? o.B : this.pick(...o.b); if (A === B && (A || !A)) { if (!A || A === B) return null; } l = { id, type: 'tau', a: A, b: B, la: this._lok(A, o.a), lb: this._lok(B, o.b), lengde: o.lengde || Math.hypot(o.a[0] - o.b[0], o.a[1] - o.b[1]), F: 0 }; if (!(A?.dyn || B?.dyn)) return null;
       l.pj = this.pw.createJoint(new pl.RopeJoint({ maxLength: l.lengde * S, localAnchorA: V(l.la[0] * S, l.la[1] * S), localAnchorB: V(l.lb[0] * S, l.lb[1] * S), bodyA: A?.pb || this.vegg, bodyB: B?.pb || this.vegg, collideConnected: true }));
     } else {
-      const treff = o.ting || this.ting.filter(t => t.type !== 'kasse' && t.type !== 'hjul' && t.type !== 'presse' && this._i(t, o.x, o.y)).reverse(), dyn = treff.find(t => t.dyn); if (!dyn) return null; const annen = treff.find(t => t !== dyn) || null; // øverst mot det under, ellers mot veggen
+      const treff = o.ting || this.ting.filter(t => t.type !== 'kasse' && t.type !== 'hjul' && t.type !== 'presse' && this._b(t, o.x, o.y)).reverse(), dyn = treff.find(t => t.dyn); if (!dyn) return null; const annen = treff.find(t => t !== dyn) || null; // øverst mot det under, ellers mot veggen
       l = { id, type: o.type, x: o.x, y: o.y, a: dyn, b: annen, la: this._lok(dyn, [o.x, o.y]), fx: 0, fy: 0, m: 0 }; const p = V(o.x * S, o.y * S);
       l.pj = this.pw.createJoint(o.type === 'feste' ? new pl.WeldJoint({ collideConnected: false }, dyn.pb, annen?.pb || this.vegg, p) : new pl.RevoluteJoint({ collideConnected: false }, dyn.pb, annen?.pb || this.vegg, p));
     }
@@ -100,6 +100,7 @@ export class World {
   _lok(t, p) { if (!t) return [p[0], p[1]]; const c = Math.cos(-t.a), s = Math.sin(-t.a), x = p[0] - t.x, y = p[1] - t.y; return [c * x - s * y, s * x + c * y]; }
   _ver(t, p) { if (!t) return [p[0], p[1]]; const c = Math.cos(t.a), s = Math.sin(t.a); return [t.x + c * p[0] - s * p[1], t.y + s * p[0] + c * p[1]]; }
   _i(t, x, y) { const p = this._lok(t, [x, y]); return G.inside(t.flate, p[0], p[1]); }
+  _b(t, x, y) { const p = this._lok(t, [x, y]); return G.boltbar(t.flate, p[0], p[1], this.bredde * .045); } // kan en bolt i punktet holde tingen?
   pick(x, y, type) { for (let i = this.ting.length - 1; i >= 0; i--) { const t = this.ting[i]; if ((!type || t.type === type) && this._i(t, x, y)) return t; } return null; }
   verdensflate(t) { return G.transform(t.flate, t.x, t.y, t.a); }
 
@@ -108,11 +109,11 @@ export class World {
   _erstatt(d, lokale) {
     const S = this.S, i = this.ting.indexOf(d), v = d.pb.getLinearVelocity(), om = d.pb.getAngularVelocity(), ledd = this.ledd.filter(l => l.a === d || l.b === d), nye = []; if (i < 0) return nye;
     for (const f0 of lokale) {
-      const f = G.clean(f0, this.tol * .5); if (!f) continue; const c = G.centroid(f), n = { id: this._id++, type: 'del', t: d.t, a: d.a, mat: d.mat, flate: G.translate(f, -c[0], -c[1]), dyn: true, farge: d.farge, ...(d.merke && { merke: d.merke }), ...(d.laast && { laast: 1 }), ...(d.uknuselig && { uknuselig: 1 }) }; [n.x, n.y] = this._ver(d, c); n.areal = G.area(n.flate); if (n.areal < (this.bredde * .009) ** 2) { (d.smuler ||= []).push({ x: n.x, y: n.y, r: Math.sqrt(n.areal) / 2 }); continue; }
+      const f = G.clean(f0, this.tol * .5); if (!f) continue; const c = G.centroid(f), n = { id: this._id++, type: 'del', t: d.t, a: d.a, mat: d.mat, flate: G.translate(f, -c[0], -c[1]), dyn: true, farge: d.farge, ...(d.merke && { merke: d.merke }), ...(d.laast && { laast: 1 }), ...(d.uknuselig && { uknuselig: 1 }) }; n._p0 = c; [n.x, n.y] = this._ver(d, c); n.areal = G.area(n.flate); if (n.areal < (this.bredde * .009) ** 2) { (d.smuler ||= []).push({ x: n.x, y: n.y, r: Math.sqrt(n.areal) / 2 }); continue; }
       try { this._femPaa(n); } catch { continue; } n.kg = n.fem.area * n.t * n.mat.rho; this._kropp(n, 'dynamic', konveks(n.flate, Math.max(this.tol, Math.sqrt(n.areal) * .004)), { friction: d.mat.mu, restitution: d.mat.sprett }); n.pb.setMassData({ mass: n.kg, center: V(0, 0), I: n.fem.J * n.t * n.mat.rho * S * S });
       const rx = (n.x - d.x) * S, ry = (n.y - d.y) * S; n.pb.setLinearVelocity(V(v.x - om * ry, v.y + om * rx)); n.pb.setAngularVelocity(om); n.vis = { ...d.vis }; n.over = 0;
       const fe = n.fem, od = d.fem; for (let k = 0; k < fe.n; k++) { const e = od.find(fe.x[k] + c[0], fe.y[k] + c[1]); if (e < 0) continue; const { L1, L2, L3 } = od; for (let q = 0; q < 3; q++) { const val = L1 * d.s[3 * od.el[e * 6] + q] + L2 * d.s[3 * od.el[e * 6 + 1] + q] + L3 * d.s[3 * od.el[e * 6 + 2] + q], lav = L1 * d._s[3 * od.el[e * 6] + q] + L2 * d._s[3 * od.el[e * 6 + 1] + q] + L3 * d._s[3 * od.el[e * 6 + 2] + q]; n.s[3 * k + q] = val; n._s[3 * k + q] = lav * .5; } }
-      nye.push(n);
+      if (d._ml) this._forhand(n, d._ml.map(l => ({ ...l, x: l.x - c[0], y: l.y - c[1] }))); nye.push(n);
     }
     for (const l of ledd) { this.pw.destroyJoint(l.pj); this.ledd.splice(this.ledd.indexOf(l), 1); }
     if (this.grip?.t === d) this.release();
@@ -120,9 +121,16 @@ export class World {
     for (const l of ledd) {
       const er = t => (t === d ? null : t), p = l.type === 'tau' ? null : this._ver(d, l.a === d ? l.la : this._lok(d, [l.x, l.y]));
       if (l.type === 'tau') { // tauet følger biten festet sitter i. Er stoffet rundt festet borte, løsner det
-        const P = this._ver(l.a, l.la), Q = this._ver(l.b, l.lb), A = l.a === d ? nye.find(t => this._i(t, ...P)) : l.a, B = l.b === d ? nye.find(t => this._i(t, ...Q)) : l.b; if (A !== undefined && B !== undefined) this.join({ type: 'tau', a: P, b: Q, A, B, lengde: l.lengde }); } else { const n = nye.find(t => this._i(t, ...p)), o = er(l.a === d ? l.b : l.a); if (n) this.join({ type: l.type, x: p[0], y: p[1], ting: o ? [n, o] : [n] }); }
+        const P = this._ver(l.a, l.la), Q = this._ver(l.b, l.lb), A = l.a === d ? nye.find(t => this._i(t, ...P)) : l.a, B = l.b === d ? nye.find(t => this._i(t, ...Q)) : l.b; if (A !== undefined && B !== undefined) this.join({ type: 'tau', a: P, b: Q, A, B, lengde: l.lengde }); } else { const n = nye.find(t => this._b(t, ...p)), o = er(l.a === d ? l.b : l.a); if (n) this.join({ type: l.type, x: p[0], y: p[1], ting: o ? [n, o] : [n] }); }
     }
     for (const o of this.ting) if (o.dyn) o.pb.setAwake(true); return nye;
+  }
+
+  // Forhåndsvisning mens du bygger: samme laster som sist, ny form. Biten som ikke har noen laster på seg, bærer ingenting.
+  _forhand(n, L) {
+    const f = n.fem; L = L.filter(l => { if (G.inside(n.flate, l.x, l.y)) return true; const d = Math.hypot(f.x[f._naermest(l)] - l.x, f.y[f._naermest(l)] - l.y); return d < Math.max(l.w || 0, f.h) * 1.1; }); n._ml = L; const S = sum(L); if (L.length < 2 || !(S > 0)) { n.s.fill(0); n._s.fill(0); n.rev++; return true; }
+    const X = L.reduce((q, l) => q + l.fx, 0), Y = L.reduce((q, l) => q + l.fy, 0); if (Math.hypot(X, Y) > .25 * S + 1.2 * n.kg * (this.g || 0)) return false; // en støtte er skåret bort: da vet vi ikke hva som skjer før den slippes
+    const r = f.solve(L), it = 1 / n.t; for (let i = 0; i < n.s.length; i++) n.s[i] = n._s[i] = r.s[i] * it; n.rev++; return true;
   }
 
   // ---------- dra ----------
@@ -175,7 +183,7 @@ export class World {
       const ny = !c._i; c._i = true; let E = 0, J = 0, X = 0, Y = 0; const n = W.normal;
       for (let i = 0; i < m.pointCount; i++) { const q = m.points[i], x = W.points[i].x, y = W.points[i].y, o = { c, i, a, b, x, y, nx: n.x, ny: n.y, jn: q.normalImpulse, jt: -q.tangentImpulse }; alle.push(o); if (ny && o.jn > 0) { const v = fart(a, x, y, n, S) - fart(b, x, y, n, S); if (v > 0) { E += .5 * o.jn * v; J += o.jn; X += x * o.jn; Y += y * o.jn; } } }
       const pr = a.type === 'presse' ? a : b.type === 'presse' ? b : null; if (pr) { if (ny && pr._rørt !== true) { hopp.add(a); hopp.add(b); pr._rørt = true; } }
-      else if (J > 0 && 2 * E / J > this._minSlag) { hopp.add(a); hopp.add(b); const hit = { E: E / S / S, J: J / S, x: X / J / S, y: Y / J / S }; for (const t of [a, b]) { const g = truffet.get(t); g ? (g.E += hit.E, g.J += hit.J) : truffet.set(t, { t, ...hit }); } }
+      else if (J > 0 && 2 * E / J > this._minSlag) { hopp.add(a); hopp.add(b); const hit = { E: E / S / S, J: J / S, x: X / J / S, y: Y / J / S }; for (const t of [a, b]) { const g = truffet.get(t); if (g) { g.E += hit.E; g.J += hit.J; } else { const o = t === a ? b : a, p = o.pb.getPosition(); truffet.set(t, { t, ...hit, o, ox: p.x / S, oy: p.y / S, oa: o.pb.getAngle() }); } } }
     }
     for (const [t, g] of truffet) if (t.dyn && (!t._stot || t._stot.E < g.E)) { t._stot = g; if (t.fem) { t._stot.L = alle.filter(o => (o.a === t || o.b === t) && o.jn > 0).map(o => { const sg = o.b === t ? 1 : -1, l = this._lokNaa(t, o.x / S, o.y / S), fx = sg * (o.nx * o.jn - o.ny * o.jt) / S, fy = sg * (o.ny * o.jn + o.nx * o.jt) / S; return { x: l[0], y: l[1], fx: l[2] * fx - l[3] * fy, fy: l[3] * fx + l[2] * fy, w: this.lapp }; }); } }
     // Planck bytter av og til rekkefølgen på punktene, så de kjennes igjen på plasseringen
@@ -190,7 +198,7 @@ export class World {
         const f = t.fem, r = f.solve(g.L), iu = 1 / (t.t * t.mat.E), it = 1 / t.t; let W = 0; for (const l of g.L) { const u = f.sample(r.u, 2, l.x, l.y) || nodeU(f, r.u, l.x, l.y); W += (l.fx * u[0] + l.fy * u[1]) * iu; }
         const k = Math.min(Math.sqrt(.55 * 2 * g.E / Math.max(W, 1e-30)), Math.sqrt(t.mat.E / t.mat.rho) / (1.5 * t.bbox)); F = k * g.J; let m = 0, mi = 0; const s = r.s; t.laster_ = t.laster; t.laster = g.L; const nær = this._naer(t); t.laster = t.laster_; for (let i = 0; i < f.n; i++) { const a = s[3 * i] *= k * it, b = s[3 * i + 1] *= k * it, c = s[3 * i + 2] *= k * it; let v = utnyttelse(t.mat, a, b, c); if (nær && nær[i]) v *= .5; if (v > m) { m = v; mi = i; } } for (const h of f.hakk) { const v = principal(s[3 * h.i], s[3 * h.i + 1], s[3 * h.i + 2])[0] * h.k / hakkfast(t.mat, h.rho); if (v > m) { m = v; mi = h.i; t.hakket = v; } }
         const syn = Math.min(1, .9 / Math.max(m, 1e-9)); for (let i = 0; i < s.length; i++) t.s[i] += s[i] * syn; for (let i = 0; i < r.u.length; i++) t.u[i] += r.u[i] * k * iu * syn * .5; t.rev++;
-        if (m > 1 && t.alder > .08 && !t.uknuselig && !this.uknuselig && t.areal > (this.bredde * .02) ** 2) { t._s.set(s); t.maks = Math.min(m, 4); t.kraft = Math.max(t.kraft || 0, F); this.hendelser.push({ type: 'stot', x: g.x, y: g.y, F, mat: t.mat, tung: t.kg }); this.brist(t, mi).stot = true; continue; }
+        if (m > 1 && t.alder > .08 && !t.uknuselig && !this.uknuselig && t.areal > (this.bredde * .02) ** 2) { t._s.set(s); t.maks = Math.min(m, 4); t.kraft = Math.max(t.kraft || 0, F); this.hendelser.push({ type: 'stot', x: g.x, y: g.y, F, mat: t.mat, tung: t.kg }); const ev = this.brist(t, mi); ev.stot = true; if (g.o?.dyn) { ev.mot = [[g.o, this._lok(t, [g.x, g.y])]]; ev.traff = [g.o, g.ox, g.oy, g.oa]; } ev.laster = g.L.map(l => ({ ...l, fx: l.fx * k, fy: l.fy * k })); continue; }
       }
       if (!t._sist || this.tid - t._sist > .06) { t._sist = this.tid; if (!(t.gruppe && t.type === 'hjul')) this.hendelser.push({ type: 'stot', x: g.x, y: g.y, F, mat: t.mat, tung: t.kg }); } }
   }
@@ -235,13 +243,13 @@ export class World {
   // Knekking: slanke ting i trykk bøyer ut til siden. Nær knekklasten vokser utbøyningen som 1/(1 − last/knekklast),
   // og spenningen fra den legges til (Perry–Robertson). Over knekklasten gir den etter.
   _knekk(t, dt) {
-    t.knekk = 0; const f = t.fem, L = t.laster, m = t.mat; if (!L || L.length < 2 || t.bbox * t.bbox < 9 * t.areal) { t._kx = null; return; } let F = 0; for (const l of L) F = Math.max(F, Math.hypot(l.fx, l.fy)); if (!(F > 0)) return;
+    t.knekk = 0; t._kl = null; const f = t.fem, L = t.laster, m = t.mat; if (!L || L.length < 2 || t.bbox * t.bbox < 9 * t.areal) { t._kx = null; return; } let F = 0; for (const l of L) F = Math.max(F, Math.hypot(l.fx, l.fy)); if (!(F > 0)) return;
     let a = null, b = null, best = 0; const st = L.filter(l => Math.hypot(l.fx, l.fy) > .12 * F); for (const p of st) for (const q of st) { const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), tr = Math.min(p.fx * dx + p.fy * dy, -q.fx * dx - q.fy * dy); if (tr > .3 * d * Math.max(Math.hypot(p.fx, p.fy), Math.hypot(q.fx, q.fy)) && d > best) { best = d; a = p; b = q; } } // et par som virkelig trykker mot hverandre, ikke bare bøyer
     if (!a || best < t.bbox * .35) { t._kx = null; return; } const fe = st.find(l => l.m !== undefined && Math.abs(l.m) > 0), innspent = !!fe && st.every(l => l === fe || Math.hypot(l.x - fe.x, l.y - fe.y) > t.bbox * .2) && !st.some(l => l !== fe && l.inni); if (innspent) { b = a === fe ? b : a; a = fe; }
     if (!t._kx || t._kx.length !== 2 * f.n) { t._kx = new Float64Array(2 * f.n); const l = Math.hypot(b.x - a.x, b.y - a.y), nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l; for (let i = 0; i < f.n; i++) { const q = ((f.x[i] - a.x) * ny - (f.y[i] - a.y) * nx) / l, v = innspent ? q * q : Math.sin(Math.PI * q) + .1 * Math.sin(2 * Math.PI * q); t._kx[2 * i] = v * nx; t._kx[2 * i + 1] = v * ny; } t._kn = 0; }
     const sE = t._sE && t._sE.length === 3 * f.n ? t._sE : (t._sE = new Float32Array(3 * f.n)); for (let i = 0; i < sE.length; i++) sE[i] = t.raa.s[i] / m.E; let r; for (let k = t._kn++ < 1 ? 4 : 1; k > 0; k--) r = f.knekk(sE, t._kx, a, b, innspent); if (!(r.mu > .02) || r.lik < .85) return;
     const mu = r.mu, x = t._kx, u = t.raa.u; let p = 0, q = 0; for (let i = 0; i < f.n; i++) { p += f.m1[i] * (u[2 * i] * x[2 * i] + u[2 * i + 1] * x[2 * i + 1]); q += f.m1[i] * (x[2 * i] ** 2 + x[2 * i + 1] ** 2); } const pr = p / q; if (pr < -1e-4 * r.L) for (let i = 0; i < x.length; i++) x[i] = -x[i];
-    const A = Math.min(.1 * r.L, (.002 * r.L + Math.abs(pr)) * mu / Math.max(.02, 1 - mu)); t.knekk = mu; t._over = mu > 1.03 ? (t._over || 0) + dt : 0; const sm = t._sm && t._sm.length === 3 * f.n ? t._sm : (t._sm = new Float32Array(3 * f.n)); f.stress(x, sm); for (let i = 0; i < u.length; i++) u[i] += A * x[i]; for (let i = 0; i < sm.length; i++) t.raa.s[i] += A * m.E * sm[i];
+    const A = Math.min(.1 * r.L, (.002 * r.L + Math.abs(pr)) * mu / Math.max(.02, 1 - mu)); t.knekk = mu; t._kl = { a: { ...a }, b: { ...b }, A, innspent }; t._over = mu > 1.03 ? (t._over || 0) + dt : 0; const sm = t._sm && t._sm.length === 3 * f.n ? t._sm : (t._sm = new Float32Array(3 * f.n)); f.stress(x, sm); for (let i = 0; i < u.length; i++) u[i] += A * x[i]; for (let i = 0; i < sm.length; i++) t.raa.s[i] += A * m.E * sm[i];
   }
   _naer(t) { if (!t.laster?.length) return null; const f = t.fem, o = t._nm && t._nm.length === f.n ? t._nm : (t._nm = new Uint8Array(f.n)); o.fill(0); for (const l of t.laster) { const w = Math.max(l.w, f.h * .55) * (l.inni ? 1.1 : 2.2), w2 = w * w; for (let i = 0; i < f.n; i++) if ((f.x[i] - l.x) ** 2 + (f.y[i] - l.y) ** 2 < w2) o[i] |= l.inni ? 1 : 2; } return o; }
   // Ting som bøyer seg skal fortsatt se ut til å berøre hverandre: flytt hver ting bittelitt til kontaktpunktene møtes.
@@ -253,7 +261,7 @@ export class World {
     for (let it = 0; it < 6; it++) for (const [t, l] of B) {
       if (!l.length) { t.vis.x *= .8; t.vis.y *= .8; t.vis.a *= .8; continue; } let a00 = 1e-4, a01 = 0, a02 = 0, a11 = 1e-4, a12 = 0, a22 = 1e-3, b0 = 0, b1 = 0, b2 = 0, Fm = 0; for (const [r] of l) Fm = Math.max(Fm, r.F);
       for (const [r, sg] of l) { const { e } = r, o = sg > 0 ? e.a : e.b, vo = vi(o), rx = (e.x - t.x) / L, ry = (e.y - t.y) / L, ox = o?.dyn ? e.x - o.x : 0, oy = o?.dyn ? e.y - o.y : 0, gx = sg * r.dx - vo.x + vo.a * oy, gy = sg * r.dy - vo.y - vo.a * ox, w = Math.min(1, 4 * r.F / Fm); const rad = (nx, ny) => { const j2 = -ry * nx + rx * ny, g = -(gx * nx + gy * ny); a00 += w * nx * nx; a01 += w * nx * ny; a11 += w * ny * ny; a02 += w * nx * j2; a12 += w * ny * j2; a22 += w * j2 * j2; b0 += w * nx * g; b1 += w * ny * g; b2 += w * j2 * g; }; if (e.slag === 'k') rad(e.nx, e.ny); else { rad(1, 0); rad(0, 1); } }
-      const d = a00 * (a11 * a22 - a12 * a12) - a01 * (a01 * a22 - a12 * a02) + a02 * (a01 * a12 - a11 * a02); if (Math.abs(d) < 1e-14) continue; const x = (b0 * (a11 * a22 - a12 * a12) - a01 * (b1 * a22 - a12 * b2) + a02 * (b1 * a12 - a11 * b2)) / d, y = (a00 * (b1 * a22 - a12 * b2) - b0 * (a01 * a22 - a12 * a02) + a02 * (a01 * b2 - b1 * a02)) / d, q = (a00 * (a11 * b2 - b1 * a12) - a01 * (a01 * b2 - b1 * a02) + b0 * (a01 * a12 - a11 * a02)) / d; t.vis.x += (x - t.vis.x) * .7; t.vis.y += (y - t.vis.y) * .7; t.vis.a += (q / L - t.vis.a) * .7;
+      const d = a00 * (a11 * a22 - a12 * a12) - a01 * (a01 * a22 - a12 * a02) + a02 * (a01 * a12 - a11 * a02); if (Math.abs(d) < 1e-14) continue; const x = (b0 * (a11 * a22 - a12 * a12) - a01 * (b1 * a22 - a12 * b2) + a02 * (b1 * a12 - a11 * b2)) / d, y = (a00 * (b1 * a22 - a12 * b2) - b0 * (a01 * a22 - a12 * a02) + a02 * (a01 * b2 - b1 * a02)) / d, q = (a00 * (a11 * b2 - b1 * a12) - a01 * (a01 * b2 - b1 * a02) + b0 * (a01 * a12 - a11 * a02)) / d; t.vis.x += (x - t.vis.x) * .7; t.vis.y += (y - t.vis.y) * .7; t.vis.a += (q / L - t.vis.a) * .7; if (t.type === 'presse') { const d = t.retning, v = t.vis.x * d[0] + t.vis.y * d[1]; t.vis.x = d[0] * v; t.vis.y = d[1] * v; t.vis.a = 0; } // pressa går bare rett fram
     }
   }
 
@@ -261,15 +269,20 @@ export class World {
   _brudd() {
     if (this.uknuselig) return; for (const t of this.ting.filter(t => t.fem)) { if (!(t.alder > .1) || t.areal < (this.bredde * .02) ** 2 || t.uknuselig) continue; t.over = t.maks > 1 ? t.over + 1 : 0; if (t.over >= 3 || (t.over && t.maks > 1.7) || t._over > .12) this.brist(t); }
   }
+  // Hadde den røket av bøyningen alene? Da er det ikke knekkingen som er grunnen
+  _utenKnekk(t) { const f = t.fem, r = f.solve(t.laster || []), it = 1 / t.t, nær = this._naer(t); for (let i = 0; i < f.n; i++) if (!(nær && nær[i]) && utnyttelse(t.mat, r.s[3 * i] * it, r.s[3 * i + 1] * it, r.s[3 * i + 2] * it) > .95) return true; return false; }
   brist(t, punkt) {
-    const f = t.fem, m = t.mat, i = punkt ?? t.maksPunkt, p0 = [f.x[i], f.y[i]], s0 = [t._s[3 * i], t._s[3 * i + 1], t._s[3 * i + 2]], [s1, s2] = principal(...s0), over = t.maks, stier = [this._sprekk(t, p0)], ekstra = Math.min(5, Math.floor((over - 1) * 1.6 * m.sprutt)); for (let k = 0; k < ekstra; k++) stier.push(this._sprekk(t, p0, (k % 2 ? -1 : 1) * (.5 + .45 * (k >> 1) + Math.random() * .3)));
+    const f = t.fem, m = t.mat, i = punkt ?? t.maksPunkt, p0 = [f.x[i], f.y[i]], s0 = [t._s[3 * i], t._s[3 * i + 1], t._s[3 * i + 2]], [s1, s2] = principal(...s0), over = t.maks, kl = t.knekk > .8 && !this._utenKnekk(t) ? t._kl : null, vri0 = kl ? Math.atan2(kl.b.x - kl.a.x, kl.a.y - kl.b.y) - principal(...s0)[2] - Math.PI / 2 : 0 /* knekker den ut, ryker den tvers over */, stier = [this._sprekk(t, p0, vri0)], ekstra = kl ? 0 : Math.min(5, Math.floor((over - 1) * 1.6 * m.sprutt)); for (let k = 0; k < ekstra; k++) stier.push(this._sprekk(t, p0, (k % 2 ? -1 : 1) * (.5 + .45 * (k >> 1) + Math.random() * .3)));
     const b = this.bredde * .0011, snitt = st => { const l = [], r = []; for (let k = 0; k < st.length; k++) { const a = st[Math.max(0, k - 1)], c = st[Math.min(st.length - 1, k + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = -(c[1] - a[1]) / d * b / 2, ny = (c[0] - a[0]) / d * b / 2; l.push([st[k][0] + nx, st[k][1] + ny]); r.push([st[k][0] - nx, st[k][1] - ny]); } return [[...l, ...r.reverse()]]; };
     let biter = G.difference(t.flate, stier.map(snitt), this.tol * .4); if (biter.length < 2) { const th = principal(...s0)[2] + Math.PI / 2, L = t.bbox * 1.2, st = [[p0[0] - L * Math.cos(th), p0[1] - L * Math.sin(th)], p0, [p0[0] + L * Math.cos(th), p0[1] + L * Math.sin(th)]]; stier[0] = st.map(p => p); biter = G.difference(t.flate, [snitt(st)], this.tol * .4); }
-    const st = stier[0], sn = f.section(t._s, t.t, ...st[0], ...st[st.length - 1]), P = this._ver(t, p0), knekk = t.knekk || 0, slag = knekk > .8 ? 'knekking' : m.fy ? 'flyt' : s1 / m.ft > -s2 / m.fc ? 'strekk' : 'trykk', sigma = slag === 'flyt' ? vonMises(...s0) : slag === 'trykk' ? s2 : s1, grense = slag === 'flyt' ? m.fy : slag === 'trykk' ? -m.fc : m.ft;
+    const st = stier[0], sn = f.section(t._s, t.t, ...st[0], ...st[st.length - 1]), P = this._ver(t, p0), knekk = t.knekk || 0, slag = kl ? 'knekking' : m.fy ? 'flyt' : s1 / m.ft > -s2 / m.fc ? 'strekk' : 'trykk', sigma = slag === 'flyt' ? vonMises(...s0) : slag === 'trykk' ? s2 : s1, grense = slag === 'flyt' ? m.fy : slag === 'trykk' ? -m.fc : m.ft;
+    const stotte = [], mot = []; for (const e of this._last || []) for (const [a, b, x, y] of [[e.a, e.b, e.x, e.y], [e.b, e.a, e.x2 ?? e.x, e.y2 ?? e.y]]) if (a === t && (!b || b.type === 'fast') && (e.slag !== 'k' || e.fn > 0)) stotte.push(this._lok(t, [x, y])); else if (a === t && b?.dyn && e.slag !== 'tau') mot.push([b, this._lok(t, [x, y])]); // punktene som hviler på noe som står fast
     const kraft = Math.max(t.kraft || 0, sum(t.laster) / 2), verden = stier.map(q => q.map(p => this._ver(t, p))), nye = this._erstatt(t, biter); for (const p of this.ting) if (p.type === 'presse' && p.tilstand === 'last') { p.brakk = p.F; p.tilstand = 'ferdig'; }
     // Litt av den lagrede energien blir til fart: bitene hopper så vidt fra hverandre
     for (const n of nye) { const dx = n.x - P[0], dy = n.y - P[1], d = Math.hypot(dx, dy) || 1, v = .12 * this.S * this.bredde * Math.min(1, m.sprutt + .15) * Math.min(1.5, over); n.pb.applyLinearImpulse(V(dx / d * v * n.kg * .5, dy / d * v * n.kg * .5), n.pb.getWorldCenter(), true); n.pb.applyAngularImpulse((Math.random() - .5) * v * n.kg * .06 * n.bbox * this.S, true); }
-    const ev = { type: 'brudd', x: P[0], y: P[1], mat: m, sti: verden[0], stier: verden, del: t, biter: nye, smuler: t.smuler || [], kraft, grunn: { slag, sigma, grense, x: P[0], y: P[1], N: sn?.N ?? 0, V: sn?.V ?? 0, M: sn?.M ?? 0, knekk, hakk: !!t.hakket && t.hakket >= t.maks * .999 } }; this.hendelser.push(ev); this.siste = ev; return ev;
+    // Knekker den ut, svinger bitene videre ut til siden, som et ledd som gir etter
+    if (kl && t._kx) { const mid = f._naermest({ x: p0[0], y: p0[1] }), e = [t._kx[2 * mid], t._kx[2 * mid + 1]], c = Math.cos(t.a), q = Math.sin(t.a), ux = c * e[0] - q * e[1], uy = q * e[0] + c * e[1], v = .9 * Math.sqrt((this.g || 1) * t.bbox) * this.S; for (const n of nye) { const rx = P[0] - n.x, ry = P[1] - n.y, d2 = rx * rx + ry * ry || 1; n.pb.setLinearVelocity(V(ux * v / 2, uy * v / 2)); n.pb.setAngularVelocity((rx * uy - ry * ux) * v / 2 / d2 / this.S); } }
+    const ev = { type: 'brudd', x: P[0], y: P[1], mat: m, sti: verden[0], stier: verden, del: t, biter: nye, smuler: t.smuler || [], kraft, laster: (t.laster || []).map(l => ({ ...l })), stotte, mot, grunn: { slag, sigma, grense, x: P[0], y: P[1], N: sn?.N ?? 0, V: sn?.V ?? 0, M: sn?.M ?? 0, knekk, hakk: !!t.hakket && t.hakket >= t.maks * .999 } }; this.hendelser.push(ev); this.siste = ev; return ev;
   }
   // Følg veien på tvers av det største strekket, begge veier fra der det starter, til den når ut av formen.
   _sprekk(t, p0, vri = 0) {

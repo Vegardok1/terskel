@@ -96,7 +96,7 @@ void main() {
     float r = .5 * d, a = clamp((m + r) * uGrense.w * styrke, 0., 1.), b = clamp((r - m) * uGrense.w * styrke, 0., 1.), w = smoothstep(-.14, .14, (a - b) / (a + b + 1e-5)), qa = .5 + .5 * pow(a, ${KURVE}) * smoothstep(0., .04, a), qb = .5 - .5 * pow(b, ${KURVE}) * smoothstep(0., .04, b);
     c = mix(mix(tabell(2., qb), tabell(2., qa), w), mix(tabell(3., qb), tabell(3., qa), w), lysf); c = tilLin(c);
   } else {
-    float r = .5 * d, a = m + r, b = m - r, u = uGrense.z > 0. ? sqrt(max(0., a * a - a * b + b * b)) * uGrense.z : b >= 0. ? a * uGrense.x : a <= 0. ? -b * uGrense.y : a * uGrense.x - b * uGrense.y; u *= styrke;
+    float r = .5 * d, a = m + r, b = m - r, u = uGrense.z > 0. ? sqrt(max(0., a * a - a * b + b * b)) * uGrense.z : b >= 0. ? a * uGrense.x : a <= 0. ? -b * uGrense.y : a * uGrense.x - b * uGrense.y; u = pow(clamp(u * styrke, 0., 1.), ${KURVE});
     c = tilLin(mix(tabell(4., u), tabell(5., u), lysf));
   }
   if (lite) { ut = vec4(sqrt(clamp(c, 0., 1.)), 1.); return; }

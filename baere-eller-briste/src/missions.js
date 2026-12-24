@@ -118,7 +118,7 @@ export class Runde {
   }
   _hel() {
     const lov = this.o.mal.filter(m => m.type === 'brudd'), e = this.brudd.find(e => !e.laastDel && !lov.some(m => Math.hypot(e.x - m.x, e.y - m.y) <= m.r));
-    return { tekst: 'Ingenting ryker', ok: !e, verdi: e ? 'røk' : '', feil: e ? `${e.mat.navn} ble ${RYKER[e.grunn.slag]}.` : null };
+    return { tekst: e ? 'Noe røk' : 'Ingenting ryker', ok: !e, verdi: '', feil: e ? `${e.mat.navn} ble ${RYKER[e.grunn.slag]}.` : null };
   }
   _under({ m }) { return { tekst: `Under ${kgTekst(m.kg)}`, ok: this.kg <= m.kg * 1.0005, verdi: kgTekst(this.kg) }; }
 }

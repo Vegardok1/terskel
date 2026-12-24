@@ -44,14 +44,14 @@ export const OPPDRAG = [
     hint: ['Tegn en strek fra den ene kanten til den andre.', 'Den må ligge litt innpå kanten på begge sider.'],
     laer: 'En bjelke over et gap blir mest bøyd på midten, og det er undersiden som strekkes.',
     scene: { bredde: .6, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.3, -.14, -.1, 0)), fast(boks(.1, -.14, .3, 0)), lodd(0, .03, 5, .028)], ledd: [] },
-    mat: ['akryl'], maksKg: null, verktoy: BYGG, sone: [-.25, 0, .25, .03], start: null, mal: [hold(3)], stjerner: [.05, .032],
-    losning: { ting: [del(strek(.01, [-.115, .025], [.115, .025]))], ledd: [] } },
+    mat: ['akryl'], strek: .006, maksKg: null, verktoy: BYGG, sone: [-.25, 0, .25, .03], start: null, mal: [hold(3)], stjerner: [.024, .0158],
+    losning: { ting: [del(strek(.0055, [-.115, .02], [.115, .02]))], ledd: [] } },
 
   { id: 'fire-ganger', navn: 'Fire ganger så tungt', kapittel: 'Første strek', tekst: 'Samme gap, men loddet er fire ganger så tungt. Hvor mye mer må du egentlig tegne?',
     hint: ['Prøv streken fra i stad, bare dobbelt så høy.', 'Vil du ha tre stjerner? Hold høyden, og ta bort det som er svart.'],
     laer: 'Dobbelt så høy bjelke tåler fire ganger så mye, for styrken i bøying vokser med høyden ganger høyden.',
     scene: { bredde: .6, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.3, -.14, -.1, 0)), fast(boks(.1, -.14, .3, 0)), lodd(0, .05, 20, .036)], ledd: [] },
-    mat: ['akryl'], maksKg: .08, verktoy: BYGG, sone: [-.25, 0, .25, .05], start: null, mal: [hold(3)], stjerner: [.053, .04],
+    mat: ['akryl'], strek: .006, maksKg: .08, verktoy: BYGG, sone: [-.25, 0, .25, .05], start: null, mal: [hold(3)], stjerner: [.053, .04],
     losning: { ting: [del(samle(boks(-.115, 0, .115, .006), planke(.007, [-.108, .003], [-.022, .046]), planke(.007, [.108, .003], [.022, .046]), boks(-.036, .042, .036, .05)))], ledd: [] } },
 
   { id: 'svart', navn: 'Svart er dødvekt', kapittel: 'Første strek', tekst: 'Loddet veier fire tonn, som en elefant. Klossen tåler det lett, så skjær vekk minst halvparten av den.',
@@ -129,7 +129,7 @@ export const OPPDRAG = [
   // ==================== 4 ====================
   { id: 'kroken', navn: 'Kroken', kapittel: 'Små og store ting', tekst: 'Kula på 40 kilo skal henge fra bolten i taket, og røret er i veien på høyre side. Tegn en krok.',
     hint: ['Start på bolten, gå rundt på venstre side og under kula.', 'Den ryker på innsiden av ryggen. Gjør den tykk der, og tynn i spissen.'],
-    laer: 'Når lasten henger ved siden av stoffet, får krokens rygg både strekk og bøyning, og derfor er kranas krok tykkest der.',
+    laer: 'Når lasten henger ved siden av stoffet, får krokens rygg både strekk og bøyning, og derfor er kroken på en kran tykkest der.',
     scene: { bredde: .5, g: 9.81, t: .01, mat: 'pla', ting: [fast(boks(-.25, .22, .25, .26)), fast(boks(.045, .02, .1, .22)), { type: 'lodd', form: 'kule', x: 0, y: 0, kg: 40, str: .035, merke: 'kule' }], ledd: [] },
     mat: ['pla'], maksKg: .16, verktoy: [...BYGG, 'bolt'], sone: [-.15, -.12, .15, .22], start: { ting: [del(boks(-.012, .15, .012, .21))], ledd: [bolt(0, .195)] }, mal: [hold(4, 'kule')], stjerner: [.125, .1],
     losning: { ting: [del(krok(.024, .006))], ledd: [bolt(0, .195)] } },

@@ -12,3 +12,5 @@ export const grader = r => `${Math.round(r * 57.29578)}°`.replace('-', '−');
 export const med = (v, f) => { const t = f(v); return v > 0 && !/^0\D*$/.test(t) ? '+' + t : t; }; // fortegn alltid med
 // «1,5 t», «250 g», «12» → kilo
 export function lesKg(s) { const m = String(s).toLowerCase().replace(',', '.').replace('−', '-').match(/([\d.]+)\s*(t|kg|g)?/); if (!m) return null; const v = parseFloat(m[1]) * (m[2] === 't' ? 1e3 : m[2] === 'g' ? 1e-3 : 1); return v > 0 && v < 1e7 ? v : null; }
+// «6», «6 mm», «1,2 cm», «0,3 m» → meter. Uten enhet er det millimeter
+export function lesLengde(s) { const m = String(s).toLowerCase().replace(',', '.').match(/([\d.]+)\s*(mm|cm|m)?/); if (!m) return null; const v = parseFloat(m[1]) * { mm: 1e-3, cm: 1e-2, m: 1 }[m[2] || 'mm']; return v > 0 && v < 100 ? v : null; }

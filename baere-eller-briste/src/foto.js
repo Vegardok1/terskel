@@ -18,10 +18,15 @@ export function maske(graa, w, h, { terskel = 0, tykkere = 0, fyll = false, snu 
   return m;
 }
 
+// Streker som er ment å være rette, blir rette: lange biter som nesten er en rett linje, strammes opp
+function stram(r, slark = 1.4, minst = 26) {
+  const n = r.length, ut = []; let i = 0; while (i < n) { let j = i + 1, best = i; for (; j - i < n - 1 && j <= n; j++) { const a = r[i], b = r[j % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 2) continue; let d = 0; for (let k = i + 1; k < j; k++) { const p = r[k]; d = Math.max(d, Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l); if (d > slark) break; } if (d > slark) break; if (l >= minst) best = j; } ut.push(r[i]); i = best > i ? best : i + 1; }
+  return ut.length > 2 ? ut : r;
+}
 // Maske → flater i meter, midtstilt om (0, 0) med gitt bredde og høyde som høyst
 export function flater(m, w, h, maksB, maksH, maksAntall = 12) {
   const W = w + 4, H = h + 4, f = new Float32Array(W * H).fill(-1); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, q = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = x + a, Y = y + b, k = (2 - Math.abs(a)) * (2 - Math.abs(b)); q += k; if (X >= 0 && Y >= 0 && X < w && Y < h) s += k * m[X + Y * w]; } f[x + 2 + (h - 1 - y + 2) * W] = 2 * s / q - 1 || 1e-6; } // y snus, så opp er opp
-  const R = konturer(f, W, H, i => i, j => j).filter(r => r.length > 6).map(r => jevn(jevn(r))), ytre = R.filter(r => G.ringArea(r) > w * h * 4e-4).sort((a, b) => G.ringArea(b) - G.ringArea(a)).slice(0, maksAntall), hull = R.filter(r => G.ringArea(r) < -w * h * 1.2e-4); if (!ytre.length) return [];
+  const R = konturer(f, W, H, i => i, j => j).filter(r => r.length > 6).map(r => stram(jevn(jevn(r)))), ytre = R.filter(r => G.ringArea(r) > w * h * 4e-4).sort((a, b) => G.ringArea(b) - G.ringArea(a)).slice(0, maksAntall), hull = R.filter(r => G.ringArea(r) < -w * h * 1.2e-4); if (!ytre.length) return [];
   const F = ytre.map(y => [y, ...hull.filter(q => G.inRing(y, q[0][0], q[0][1]) && !ytre.some(z => z !== y && G.ringArea(z) < G.ringArea(y) && G.inRing(z, q[0][0], q[0][1])))]); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of F) { const b = G.bounds(q); x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); }
   const k = Math.min(maksB / (x1 - x0), maksH / (y1 - y0)), tol = .45 * k; return F.map(q => G.clean(q.map(r => r.map(p => [(p[0] - (x0 + x1) / 2) * k, (p[1] - y0) * k])), tol)).filter(Boolean); // bunnen på y = 0
 }
