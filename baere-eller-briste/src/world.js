@@ -35,7 +35,10 @@ export class World {
   constructor({ bredde = 1.2, g = 9.81, t = .01, mat = 'akryl', bunn = -1.5 } = {}) {
     Object.assign(this, { bredde, g, t, mat, bunn: bunn * bredde, S: 20 / bredde, tid: 0, ting: [], ledd: [], kontakter: [], hendelser: [], _id: 1, budsjett: 7, forstorr: 1, grip: null, uknuselig: false });
     this.tol = bredde * 4e-4; this.lapp = bredde * .008; this.boltR = bredde * .013; this.handkraft = .0022 * bredde * t * 70e6;
-    this.pw = new pl.World({ gravity: V(0, -g * this.S), allowSleep: true, continuousPhysics: false }); this.vegg = this.pw.createBody(); this.pw.on('begin-contact', c => { if (c.getFixtureA().t?.type === 'presse' || c.getFixtureB().t?.type === 'presse') c.setRestitution(0); }); this._minSlag = .07 * Math.sqrt(g * bredde) * this.S;
+    this.pw = new pl.World({ gravity: V(0, -g * this.S), allowSleep: true, continuousPhysics: false }); this.vegg = this.pw.createBody(); this.pw.on('begin-contact', c => { if (c.getFixtureA().t?.type === 'presse' || c.getFixtureB().t?.type === 'presse') c.setRestitution(0); });
+    // Ting som møtes i samme bolt, ligger utenpå hverandre og dytter ikke
+    this._ikke = new Set(); this.pw.on('pre-solve', c => { const a = c.getFixtureA().t?.id, b = c.getFixtureB().t?.id; if (this._ikke.size && this._ikke.has(a < b ? a * 1e6 + b : b * 1e6 + a)) c.setEnabled(false); });
+    this._minSlag = .07 * Math.sqrt(g * bredde) * this.S;
   }
 
   // ---------- bygge ----------
@@ -129,6 +132,7 @@ export class World {
 
   // ---------- tid ----------
   step(dt) {
+    if (this._knutet !== this.ledd.length + '|' + (this.ledd.at(-1)?.id || 0)) this._knuter();
     this._treghet();
     // Tungt på lett krever mange små steg før kreftene er i ro. Store hauger får færre, ellers blir det tregt.
     const nk = this.kontakter.length, [DELSTEG, vi, pi] = nk < 50 ? [16, 60, 20] : nk < 130 ? [12, 24, 8] : [8, 12, 5]; this._delsteg = DELSTEG; const h = dt / DELSTEG, S = this.S, sam = new Map(); for (const l of this.ledd) l._x = l._y = l._m = 0; if (this.grip) this.grip._x = this.grip._y = 0;
@@ -154,12 +158,16 @@ export class World {
     p.F = Math.min(p.maks, p.F + p.rate * h); p.pb.applyForceToCenter(V(d[0] * p.F * S, d[1] * p.F * S), true);
   }
   // Lette ting under veldig stor last får større treghet, men samme tyngde. I ro er kreftene de samme, og regningen blir stabil.
-  _treghet() { const mot = new Map(); for (const l of this.ledd) for (const [p, q] of [[l.a, l.b], [l.b, l.a]]) if (p?.fem && q?.dyn) mot.set(p, Math.max(mot.get(p) || 0, q.kg)); for (const t of this.ting) if (t.fem) { const v = t.pb.getLinearVelocity(), k = this.g && t.areal > (this.bredde * .02) ** 2 && Math.hypot(v.x, v.y) < 6 ? Math.max(sum(t.laster) / 2 / this.g, mot.get(t) || 0) / (t.kg * 60) : 0, q = k < 1.5 ? 1 : Math.min(1024, Math.max((t._tregt || 1) * 4, 2 * (mot.get(t) || 0) / (t.kg * 60)), 2 ** (Math.round(Math.log2(k) * 2) / 2)); if (q !== (t._tregt || 1)) { t._tregt = q; t.pb.setMassData({ mass: t.kg * q, center: V(0, 0), I: t.fem.J * t.t * t.mat.rho * this.S * this.S * q }); t.pb.setGravityScale(1 / q); } } }
+  _knuter() { // hvilke ting som deler knutepunkt
+    this._ikke.clear(); const B = this.ledd.filter(l => l.type !== 'tau'), r = this.boltR * 1.6, P = B.map(l => this._ver(l.a, l.la)); for (let i = 0; i < B.length; i++) for (let j = i; j < B.length; j++) if (Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) < r) for (const a of [B[i].a, B[i].b]) for (const b of [B[j].a, B[j].b]) if (a && b && a !== b && a.type !== 'fast' && b.type !== 'fast') this._ikke.add(a.id < b.id ? a.id * 1e6 + b.id : b.id * 1e6 + a.id); this._knutet = this.ledd.length + '|' + (this.ledd.at(-1)?.id || 0);
+  }
+  _treghet() { const mot = new Map(); for (const l of this.ledd) for (const [p, q] of [[l.a, l.b], [l.b, l.a]]) if (p?.fem && q?.dyn) mot.set(p, Math.max(mot.get(p) || 0, q.kg)); let tak = this.grip ? this.grip.F / (this.g || 1) : 0; for (const t of this.ting) if (t.dyn) tak += t.kg + (t.F || 0) / (this.g || 1); // ingenting bærer mer enn alt som finnes
+    for (const t of this.ting) if (t.fem) { const v = t.pb.getLinearVelocity(), k = this.g && t.areal > (this.bredde * .02) ** 2 && Math.hypot(v.x, v.y) < 6 ? Math.max(Math.min(tak, sum(t.laster) / 2 / this.g), mot.get(t) || 0) / (t.kg * 60) : 0, q = k < 1.5 ? 1 : Math.min(1024, Math.max((t._tregt || 1) * 4, 2 * (mot.get(t) || 0) / (t.kg * 60)), 2 ** (Math.round(Math.log2(k) * 2) / 2)); if (q !== (t._tregt || 1)) { t._tregt = q; t.pb.setMassData({ mass: t.kg * q, center: V(0, 0), I: t.fem.J * t.t * t.mat.rho * this.S * this.S * q }); t.pb.setGravityScale(1 / q); } } }
   _samle(sam, h) {
     const S = this.S; for (const t of this.ting) if (t.type === 'presse') t._kon = false;
     const alle = [], truffet = new Map(), hopp = new Set(); // hopp: støtet regnes for seg i _slag, og skal ikke telle som jevn last
     for (let c = this.pw.getContactList(); c; c = c.getNext()) {
-      if (!c.isTouching()) { c._i = false; continue; } const m = c.getManifold(), a = c.getFixtureA().t, b = c.getFixtureB().t, W = c.getWorldManifold(null); if (!W || !a || !b) continue; if (a.type === 'presse') a._kon = true; if (b.type === 'presse') b._kon = true;
+      if (!c.isTouching() || !c.isEnabled()) { c._i = false; continue; } const m = c.getManifold(), a = c.getFixtureA().t, b = c.getFixtureB().t, W = c.getWorldManifold(null); if (!W || !a || !b) continue; if (a.type === 'presse') a._kon = true; if (b.type === 'presse') b._kon = true;
       const ny = !c._i; c._i = true; let E = 0, J = 0, X = 0, Y = 0; const n = W.normal;
       for (let i = 0; i < m.pointCount; i++) { const q = m.points[i], x = W.points[i].x, y = W.points[i].y, o = { c, i, a, b, x, y, nx: n.x, ny: n.y, jn: q.normalImpulse, jt: -q.tangentImpulse }; alle.push(o); if (ny && o.jn > 0) { const v = fart(a, x, y, n, S) - fart(b, x, y, n, S); if (v > 0) { E += .5 * o.jn * v; J += o.jn; X += x * o.jn; Y += y * o.jn; } } }
       const pr = a.type === 'presse' ? a : b.type === 'presse' ? b : null; if (pr) { if (ny && pr._rørt !== true) { hopp.add(a); hopp.add(b); pr._rørt = true; } }

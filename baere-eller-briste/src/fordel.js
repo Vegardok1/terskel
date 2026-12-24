@@ -16,13 +16,13 @@ export function fordel(kon, w) {
   const par = new Map(), finn = t => { let r = t; while (par.get(r) !== r) r = par.get(r); while (par.get(t) !== r) { const n = par.get(t); par.set(t, r); t = n; } return r; }, dyn = t => t && t.dyn;
   for (const k of kon) { for (const t of [k.a, k.b]) if (dyn(t) && !par.has(t)) par.set(t, t); if (dyn(k.a) && dyn(k.b)) par.set(finn(k.a), finn(k.b)); }
   const oy = new Map(); for (const k of kon) { const t = dyn(k.a) ? k.a : dyn(k.b) ? k.b : null; if (!t) continue; const r = finn(t); (oy.get(r) || oy.set(r, []).get(r)).push(k); }
-  let n = 0; for (const [r, ks] of oy) { const ting = [...par.keys()].filter(t => finn(t) === r); if (ks.length <= 26 && ting.length <= 9 && ting.some(t => t.fem) && en(ks, ting, w)) n++; } return n;
+  let n = 0; for (const [r, ks] of oy) { const ting = [...par.keys()].filter(t => finn(t) === r); if (ks.length <= 44 && ting.length <= 16 && ting.some(t => t.fem) && en(ks, ting, w)) n++; } return n;
 }
 
 function en(ks, ting, w) {
   const nr = new Map(ting.map((t, i) => [t, i])), raw = []; // rå ukjente: {k, dx, dy, m}
   ks.forEach(k => { k._r = raw.length; if (k.slag === 'tau') raw.push({ k, dx: k.nx, dy: k.ny, v: k.fn }); else if (k.slag === 'k') raw.push({ k, dx: k.nx, dy: k.ny, v: k.fn }, { k, dx: -k.ny, dy: k.nx, v: k.ft }); else { raw.push({ k, dx: 1, dy: 0, v: k.fx }, { k, dx: 0, dy: 1, v: k.fy }); if (k.slag === 'feste') raw.push({ k, dx: 0, dy: 0, m: 1, v: k.m }); } });
-  const m = raw.length, nb = ting.length, L = w.bredde; if (m > 56) return false;
+  const m = raw.length, nb = ting.length, L = w.bredde; if (m > 96) return false;
   // Likevekt: A·λ skal være det samme som fysikkmotoren fant (da beholdes akselerasjonene)
   const A = new Float64Array(3 * nb * m), side = (t, s, j, r) => { if (!dyn_(t)) return; const o = 3 * nr.get(t), lx = r.k.x - t.x, ly = r.k.y - t.y; A[o * m + j] += s * r.dx; A[(o + 1) * m + j] += s * r.dy; A[(o + 2) * m + j] += s * ((lx * r.dy - ly * r.dx) + (r.m || 0)) / L; };
   raw.forEach((r, j) => { side(r.k.a, -1, j, r); if (r.k.slag === 'tau') { const o = r.k; side({ ...proxy(r.k.b) }, 0, j, r); if (dyn_(o.b)) { const q = 3 * nr.get(o.b), lx = o.x2 - o.b.x, ly = o.y2 - o.b.y; A[q * m + j] += r.dx; A[(q + 1) * m + j] += r.dy; A[(q + 2) * m + j] += (lx * r.dy - ly * r.dx) / L; } } else side(r.k.b, 1, j, r); });

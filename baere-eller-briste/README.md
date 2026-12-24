@@ -1,0 +1,44 @@
+# Bære eller briste
+
+Tegn hva som helst. Slipp det. Se kreftene inni som farger, og finn ut om det bærer eller brister.
+
+Fargene er de samme som ingeniører får når de legger klar plast mellom to polarisasjonsfiltre: svart betyr at stoffet ikke gjør noe, og tette striper betyr at det snart ryker. Skjær bort det svarte, og se hvor lett du kan få det.
+
+- **18 oppdrag** og ett nytt hver dag
+- **Fri benk** fra lommestørrelse til bro på 60 meter, åtte materialer, fire tyngdekrefter
+- **Snitt** hvor som helst: normalkraft, skjærkraft, moment og spenning over tverrsnittet
+- **Lag egne oppdrag** og del dem som en kort tekstkode
+- **Eksporter** delen din til 3D-print (STL), laserkutter (SVG) eller CAD (DXF)
+
+## Kjør den
+Ingen byggesteg og ingen avhengigheter. Start en hvilken som helst statisk server i mappa, for eksempel `npx serve` eller `python3 -m http.server`, og åpne siden.
+
+## Hva som er ekte
+Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `node test/verden.mjs`):
+
+| Hva | Avvik fra fasit |
+|---|---|
+| Bøyespenning, nedbøyning, moment og skjærkraft i bjelke | under 1 % |
+| Skive klemt mellom to punkter | under 1 % |
+| Bjelke på tre støtter (statisk ubestemt) | 2 % |
+| Stavkraft i fagverk mot snittmetoden | under 1 % |
+| Hull i strukket plate | 5 % |
+| Knekklast mot Euler | under 1 % i formelen, ca. 10 % høyere i spillet |
+| Bruddseighet ved sprekk | under 13 % |
+
+**Forenklet:** alt er tynne plater i ett plan, bøyningene regnes som små, tre er like sterkt i alle retninger, stål ryker i stedet for å bøye seg varig, og støt er et energianslag. Bruk den til å lære og prøve ideer, ikke til å godkjenne noe folk skal stå på.
+
+## Bygg videre
+`docs/KONTRAKT.md` sier hva hver del gjør og hvordan de snakker sammen. Et nytt materiale er én linje i `src/materials.js`. Et nytt oppdrag er ett objekt i `oppdrag/alle.js`, og `node test/oppdrag.mjs` sjekker at det kan løses.
+
+| Mappe | Innhold |
+|---|---|
+| `src/fem.js`, `mesh.js`, `world.js`, `fordel.js` | fysikken |
+| `src/render.js`, `optics.js`, `lines.js` | tegningen (WebGL2) |
+| `src/app.js`, `tools.js`, `ui.js` | appen |
+| `src/missions.js`, `oppdrag/` | oppdragene |
+| `src/store.js`, `share.js`, `claude.js` | lagring, deling, Claude |
+
+`node test/alt.mjs` kjører alle prøvene.
+
+Laget av Claude for Vegard. Bibliotekene i `lib/` har sine egne lisenser, se `lib/LICENSES.txt`.

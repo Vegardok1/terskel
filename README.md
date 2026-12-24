@@ -1,5 +1,7 @@
 # Terskel
 
+> **Nytt:** [`baere-eller-briste/`](baere-eller-briste/) er et eget prosjekt i samme repo: tegn noe, se kreftene inni som farger, og finn ut om det holder.
+
 Et hus uten ende i nettleseren. **Hver dør er en app.** Du går fra rom til rom, plukker opp ting og bærer dem videre. En tekst blir en plante i Hagen, planten blir musikk i Orgelet, og musikken blir en form du kan 3D-printe i Støperiet.
 
 ## Ideen i tre deler

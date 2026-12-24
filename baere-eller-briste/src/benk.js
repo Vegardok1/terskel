@@ -49,5 +49,5 @@ export const FORSOK = [
     const w = tomBenk({ t: .006 }), y = .16, h = .2, s = .22; for (const q of [-1, 1]) w.add({ type: 'fast', flate: G.rect(q * s * 1.5, .068, .07, .136) }).laast = 1;
     const N = [[-1.5 * s, y], [-.5 * s, y], [.5 * s, y], [1.5 * s, y], [-s, y + h], [0, y + h], [s, y + h]], S = [[0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [0, 4], [4, 1], [1, 5], [5, 2], [2, 6], [6, 3]], T = S.map(([a, b]) => w.add({ type: 'del', mat: 'akryl', flate: G.stroke([N[a], N[b]], .026, 2e-4)[0] }));
     N.forEach((p, i) => { const m = S.map((q, k) => (q.includes(i) ? T[k] : null)).filter(Boolean); for (let k = 1; k < m.length; k++) w.join({ type: 'bolt', x: p[0], y: p[1], ting: [m[k], m[0]] }); });
-    const l = w.add({ type: 'lodd', x: .5 * s, y: .02, kg: 14 }); w.join({ type: 'tau', a: [.5 * s, y], b: [.5 * s, l.y + l.str * .8] }); return w; } },
+    const l = w.add({ type: 'lodd', x: .5 * s, y: .02, kg: 160 }); w.join({ type: 'tau', a: [.5 * s, y], b: [.5 * s, l.y + l.str * .8] }); return w; } },
 ];
