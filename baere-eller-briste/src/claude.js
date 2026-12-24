@@ -129,7 +129,7 @@ Enheter: meter, kilo, newton, sekunder. x går mot høyre, y peker opp, og bakke
 
 Felter:
 - navn (høyst 30 tegn), tekst (én–to korte setninger om hva spilleren skal), hint (to korte hint som ikke røper løsningen), laer (én setning om ideen bak). Alt på norsk bokmål, vanlige ord.
-- scene: { bredde, g: 9.81, t, mat, ting, ledd }. Alt her er låst. Gi «merke» til det målene peker på.
+- scene: { bredde, g: 9.81, t, mat, ting, ledd }. Alt her er låst. Gi «merke» til det målene peker på. Valgfritt jordskjelv: skjelv: { a: styrke i g (0.1–0.8), f: svingninger per sekund (0.5–2.5), sek: varighet (3–7), om: ventetid (1) }; la «hold» vare lenger enn om + sek.
 - mat: materialer spilleren kan bruke. maksKg: største vekt spilleren kan bruke, eller null. sone: [x0, y0, x1, y1] der spilleren kan tegne. start: null, eller { ting, ledd } som spilleren får utdelt og kan skjære i.
 - verktoy: noen av strek, frihand, boks, sirkel, kutt, bolt, feste, tau.
 - mal: ett eller flere av { type: 'hold', merke, sek } (tingen skal ikke falle, sek er høyst 30), { type: 'fram', merke, x } (bilen skal forbi x), { type: 'last', merke, N } (pressa skal nå N newton), { type: 'brudd', x, y, r } (noe skal ryke bare inni sirkelen), { type: 'hel' } (ingenting av spillerens skal ryke), { type: 'under', kg }.
