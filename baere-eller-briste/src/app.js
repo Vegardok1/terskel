@@ -105,6 +105,9 @@ class App {
     const S = this.slanking; if (!S) return; this.slanking = null; this.ui.visSlank(null); if (bruk && S.svar) { const t = this.S.w.ting.find(t => t.id === S.id); if (t) { this.S.husk(); this.S._bytt(t, [S.flateIVerden()]); this.endret('sett'); this.slipp(); } } S.avbryt(); this.rordBilde(400);
   }
   naturensSvar(o) { let w; try { w = this.M.bygg(o, o.start); } catch { return; } const t = w.ting.filter(t => t.type === 'del' && !t.laast).sort((a, b) => b.areal - a.areal)[0]; if (t) this.slank({ scene: w.save(), id: t.id, din: this.framgang[o.id]?.kg, bare: true, tilbake: true }); }
+  // Hvor mange dager på rad du har klart dagens (i dag teller når den er klart)
+  dagerPaaRad() { let n = 0; const d = new Date(); for (let i = 0; i < 400; i++) { const k = 'dagens-' + `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (this.framgang[k]) n++; else if (i) break; d.setDate(d.getDate() - 1); } return n; }
+  resultattekst(o, kg, st) { return `Bære eller briste, ${new Date().toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' })}\n${o.navn}: ${vekt(kg)} ${'★'.repeat(st)}${'☆'.repeat(3 - st)}${this.dagerPaaRad() > 1 ? `\n${this.dagerPaaRad()} dager på rad` : ''}`; }
   // ---------- jordskjelv ----------
   skjelv(a) {
     if (this.slanking) return; const vent = this.modus !== 'gar'; if (vent) this.slipp(); const w = this.S.w; this.lyd.klikk('kutt'); w.skjelv = { a, f: 2.3 * (1.2 / w.bredde) ** .25, sek: 5.5, t: vent ? -.9 : 0 }; this.rordBilde();
@@ -140,6 +143,7 @@ class App {
     if (this.modus === 'bygger') this._sprekker(x, T); if (o.kraftlinjer) try { this.linjer?.kraftlinjer(x, w, Vo, o); } catch { this.o.kraftlinjer = false; } if (this.krefter && this.modus !== 'bygger') try { this.linjer?.piler(x, w, Vo, o); } catch { this.krefter = false; }
     const m = this._mest; if (m && m.bruk > .03 && m.bruk <= .86) { const [u, q] = this._synlig(m.t, ...m.lok, V); x.lineWidth = 3.5; x.strokeStyle = T.bak; x.beginPath(); x.arc(u, q, 5.5, 0, 7); x.stroke(); x.lineWidth = 1.5; x.strokeStyle = T.na; x.stroke(); }
     if (this.smuler.length) this._smulegang(x, T, dt, V); if (this.snitt) this._tegnSnitt(x, T, V); else this.ui.visSnitt(null); for (const f of this.folere) this._tegnFoler(x, T, f, V, true); const s = this.v.svev, hold = this.foler || (this.verktoy === 'foler' && s ? { x: s.x, y: s.y } : null); if (hold) this._tegnFoler(x, T, hold, V);
+    if (w.skjelv?.ax !== undefined && this.modus === 'gar') { const S = this.seis ||= []; S.push(w.skjelv.ax / (w.g || 9.81)); if (S.length > 150) S.shift(); const L = Math.min(300, B * .5), X0 = (B - L) / 2, Y0 = H - (this.smal ? 214 : 112); x.strokeStyle = T.na; x.lineWidth = 1.5; x.beginPath(); S.forEach((a, i) => { const X = X0 + L * i / 150, Y = Y0 - klem(a, -1, 1) * 26; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.stroke(); } else if (this.seis?.length) this.seis = [];
     this._vink(x, T, naa); if (this.side !== 'aapning') this.v.tegn(x, T); this._lapper(x, T);
   }
   _tegnSlank(x, T, V) { // omrisset av det du begynte med
@@ -292,7 +296,7 @@ class App {
   async _klart(s) {
     const O = this.oppdrag, o = O.o, kg = s.kg ?? this.S.w.masse(), st = s.stjerner || this.M.stjerner(o, kg), f = this.framgang[o.id], rekord = !!f && kg < f.kg * .9995, egne = this.egneTing(); if (O.fra !== 'utkast') { this.framgang = { ...this.framgang, [o.id]: { stjerner: Math.max(st, f?.stjerner || 0), kg: Math.min(kg, f?.kg ?? Infinity), tid: Date.now() } }; this.trygt(() => this.L.sett('framgang', this.framgang)); }
     this.lyd.klikk('klar'); for (let i = 0; i < st; i++) setTimeout(() => this.lyd.klikk('stjerne'), 350 + i * 330); if (!this.ro) this._feire(); const i = this.oppdragene.indexOf(o), neste = i >= 0 ? this.oppdragene.slice(i + 1).find(q => !this.framgang[q.id]) || this.oppdragene[i + 1] || this.nesteOppdrag() : this.nesteOppdrag();
-    this.ui.visKort(null); this.ui.visSlutt({ navn: o.navn, stjerner: st, kg, grenser: o.stjerner, maks: o.maksKg, laer: o.laer, rekord, neste: O.fra === 'utkast' ? null : neste, natur: st >= 1 && o.start?.ting?.length && o.mal.some(m => m.type === 'hold' || m.type === 'last') ? () => this.naturensSvar(o) : null, del: O.fra === 'utkast' ? () => this.delUtkast(o, egne) : null }); if (!this._flyttet) this.tilpass(); if (O.fra === 'utkast') return;
+    this.ui.visKort(null); this.ui.visSlutt({ navn: o.navn, stjerner: st, kg, grenser: o.stjerner, maks: o.maksKg, laer: o.laer, rekord, neste: O.fra === 'utkast' ? null : neste, resultat: /^dagens-/.test(o.id) ? this.resultattekst(o, kg, st) : null, rad: /^dagens-/.test(o.id) ? this.dagerPaaRad() : 0, natur: st >= 1 && o.start?.ting?.length && o.mal.some(m => m.type === 'hold' || m.type === 'last') ? () => this.naturensSvar(o) : null, del: O.fra === 'utkast' ? () => this.delUtkast(o, egne) : null }); if (!this._flyttet) this.tilpass(); if (O.fra === 'utkast') return;
     await this.trygt(() => this.L.meldInn(o.id, kg, { ...this.S.bygg })); const T = await this.trygt(() => this.L.toppliste(o.id), []); if (this.oppdrag === O && T?.length > 1) this.ui.visToppliste(T);
   }
   // Filteret gjør en runde: mørkt felt, lyst felt og tilbake

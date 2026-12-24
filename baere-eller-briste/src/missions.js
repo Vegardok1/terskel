@@ -143,7 +143,7 @@ function _sjekk(o) {
   obj(o, 'Oppdraget'); if (JSON.stringify(o).length > TAK.tegn) nei('Oppdraget er for stort.');
   ord(o.id, 60, 'Navnet på oppdraget'); if (!/^[\w-]+$/.test(o.id)) nei('Id-en har tegn som ikke går.');
   ord(o.navn, 40, 'Navnet'); ord(o.kapittel ?? '', 40, 'Kapittelet', true); ord(o.tekst, 280, 'Teksten'); ord(o.laer ?? '', 280, 'Forklaringen', true); for (const h of liste(o.hint ?? [], 5, 'Hint')) ord(h, 220, 'Et hint');
-  const s = obj(o.scene, 'Scenen'), B = tall(s.bredde, .02, 200, 'Bredden'), L = B * 5, tell = { p: 0 }; tall(s.g, .1, 30, 'Tyngden'); tall(s.t, B * 1e-4, B, 'Tykkelsen'); if (s.mat !== undefined) stoff(s.mat);
+  const s = obj(o.scene, 'Scenen'), B = tall(s.bredde, .02, 200, 'Bredden'), L = B * 5, tell = { p: 0 }; tall(s.g, .1, 30, 'Tyngden'); tall(s.t, B * 1e-4, B, 'Tykkelsen'); if (s.mat !== undefined) stoff(s.mat); if (s.skjelv !== undefined) { const q = obj(s.skjelv, 'Skjelvet'); tall(q.a, .01, 3, 'Styrken på skjelvet'); tall(q.f, .2, 12, 'Farten på skjelvet'); tall(q.sek, .5, 30, 'Lengden på skjelvet'); tall(q.om ?? 0, 0, 10, 'Ventetida før skjelvet'); }
   const merker = new Map(); ting(s.ting, 'Scenen', merker); ledd(s.ledd ?? [], 'Scenen');
   if (!liste(o.mat, 8, 'Materialer').length) nei('Det må være minst ett materiale.'); o.mat.forEach(stoff);
   if (o.maksKg != null) tall(o.maksKg, 1e-6, 1e8, 'Vektgrensa');

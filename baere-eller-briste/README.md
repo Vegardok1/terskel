@@ -4,7 +4,7 @@ Tegn hva som helst. Slipp det. Se kreftene inni som farger, og finn ut om det b�
 
 Fargene er de samme som ingeniører får når de legger klar plast mellom to polarisasjonsfiltre: svart betyr at stoffet ikke gjør noe, og tette striper betyr at det snart ryker. Skjær bort det svarte, og se hvor lett du kan få det.
 
-- **18 oppdrag** og ett nytt hver dag
+- **21 oppdrag** og ett nytt hver dag
 - **Fri benk** fra lommestørrelse til bro på 60 meter, åtte materialer, fire tyngdekrefter
 - **Snitt** hvor som helst: normalkraft, skjærkraft, moment og spenning over tverrsnittet
 - **Lag egne oppdrag** og del dem som en kort tekstkode

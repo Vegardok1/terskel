@@ -1,4 +1,4 @@
-// De atten oppdragene. Hvert har én ny idé. Alt er i meter, kilo og newton, y peker opp.
+// Oppdragene. Hvert har én ny idé. Alt er i meter, kilo og newton, y peker opp.
 // losning er kjørt i test/oppdrag.mjs. Den erstatter start når det finnes en.
 import { boks, mange, skive, strek, planke, samle, uten, passe, hull } from './form.js';
 
@@ -31,6 +31,10 @@ const fagverk = (b, dybde, felt, dekke) => {
   const X = i => -8.7 + 17.4 * i / felt, s = []; for (let i = 0; i < felt; i++) s.push(planke(b, [X(i), -.4], [X(i + .5), -dybde]), planke(b, [X(i + 1), -.4], [X(i + .5), -dybde]));
   return samle(boks(-9.9, -.06 - dekke, 9.9, -.06), boks(-9.9, -.9, -8.6, -.06), boks(8.6, -.9, 9.9, -.06), ...s, planke(b, [X(.5) - .15, -dybde], [X(felt - .5) + .15, -dybde]));
 };
+// Når bakken rister: et stativ, ei bokhylle og et tårn
+const stativ = (b, x, topp = .02) => samle(planke(b, [-x, b * .4], [-.03, .29]), planke(b, [x, b * .4], [.03, .29]), boks(-.05, .3 - topp, .05, .3), boks(-x - .01, 0, x + .01, b));
+const bokhylle = samle(boks(-.14, 0, -.11, 1.9), boks(.11, 0, .14, 1.9), ...[0, .45, .9, 1.35, 1.87].map(y => boks(-.14, y, .14, y + .03)));
+const hoyt = (b, B, n, t = .7) => { const h = 7.8 / n, X = y => B + (t - B) * y / 7.8, L = []; for (let i = 0; i < n; i++) { const s = i % 2 ? -1 : 1, y0 = i * h + .05, y1 = (i + 1) * h; L.push(planke(b * .8, [-s * X(y0), y0], [s * X(y1), y1]), planke(b * .7, [-X(y1), y1], [X(y1), y1])); } return samle(planke(b, [-B, .05], [-t, 7.9]), planke(b, [B, .05], [t, 7.9]), boks(-B - .1, 0, B + .1, .18), boks(-t - .1, 7.75, t + .1, 8), ...L); };
 const vegg = x => del(boks(x - .009, 0, x + .009, .12), { mat: 'pepperkake', merke: 'vegg', navn: 'Veggen' });
 const takSone = [-.17, .12, .17, .21];
 
@@ -152,6 +156,28 @@ export const OPPDRAG = [
     losning: { ting: [del(uten(samle(boks(-1.7, 0, 1, .1), boks(-1.7, 0, -1.52, .6)), boks(.06, -.01, 1.01, .055), boks(-1.5, -.01, -.06, .055)))], ledd: [] } },
 
   // ==================== 5 ====================
+  { id: 'bordet-rister', navn: 'Bordet rister', kapittel: 'Når bakken rister', tekst: 'Loddet må stå tretti centimeter over bordet. Om ett sekund kommer skjelvet.',
+    hint: ['Det som står støtt i ro, kan velte når bakken flytter seg.', 'Bred nede, smal oppe.', 'To bein som skrever, og en list mellom dem nederst.'],
+    laer: 'Et skjelv dytter sidelengs med en brøkdel av tyngden, og den som er bred nok i foten, blir stående.',
+    scene: { bredde: 1, g: 9.81, t: .01, mat: 'gran', skjelv: { a: .4, f: 2.4, sek: 5.5, om: 1 }, ting: [fast(boks(-.5, -.06, .5, 0)), lodd(0, .3, 10, .04)], ledd: [] },
+    mat: ['gran'], maksKg: .3, verktoy: BYGG, sone: [-.3, 0, .3, .3], start: null, mal: [hold(7), { type: 'hel' }], stjerner: [.09, .06],
+    losning: { ting: [del(stativ(.009, .13))], ledd: [] } },
+
+  { id: 'bokhylla', navn: 'Bokhylla', kapittel: 'Når bakken rister', tekst: 'Hylla er høy og smal, og det står noe tungt på toppen. Sørg for at den ikke velter over noen.',
+    hint: ['Du kan gjøre den bred, men det blir tungt.', 'Veggen flytter seg sammen med gulvet. Den kan holde igjen.', 'Et tau fra toppen av hylla til veggen veier ingenting.'],
+    laer: 'Høye møbler velter lett i skjelv, og ett eneste feste øverst i veggen er nok til å hindre det.',
+    scene: { bredde: 3.2, g: 9.81, t: .3, mat: 'gran', skjelv: { a: .3, f: .7, sek: 6, om: 1 }, ting: [fast(boks(-1.6, -.15, 1.6, 0)), fast(boks(-1.6, 0, -.5, 2.3)), lodd(0, 1.9, 60, .11)], ledd: [] },
+    mat: ['gran'], maksKg: 26, verktoy: [...BYGG, 'bolt', 'tau'], sone: [-.9, 0, .6, 2.3], start: { ting: [del(bokhylle)], ledd: [] }, mal: [hold(7.5)], stjerner: [23.5, 20.4],
+    losning: { ting: [del(bokhylle)], ledd: [tau([-.56, 1.8], [-.125, 1.8])] } },
+
+  { id: 'hoyhuset', navn: 'Høyt og tungt', kapittel: 'Når bakken rister', tekst: 'Tolv tonn, åtte meter over bakken, og så kommer det store skjelvet. Hold det oppe.',
+    hint: ['Tyngden er lett å bære. Det er dyttet fra siden som velter tårnet.', 'Når tårnet dyttes mot høyre, vil venstre bein løfte seg. Hold det nede.', 'Skråstag i hver etasje, og bolter i bakken.'],
+    laer: 'Høye bygg i jordskjelvland er dimensjonert for kreftene sidelengs, og derfor ser du så ofte store kryss i fasaden.',
+    scene: { bredde: 14, g: 9.81, t: .12, mat: 'gran', skjelv: { a: .6, f: .5, sek: 7, om: 1 }, ting: [fast(boks(-7, -1, 7, 0)), { ...lodd(0, 8, 12000, .85) }], ledd: [] },
+    mat: ['gran', 'staal'], maksKg: 1200, verktoy: [...BYGG, 'bolt', 'feste'], sone: [-2.6, 0, 2.6, 8], start: null, mal: [hold(8.5), { type: 'hel' }], stjerner: [420, 310],
+    losning: { ting: [del(hoyt(.13, 1.7, 6))], ledd: [bolt(-1.7, .09), bolt(1.7, .09)] } },
+
+  // ==================== 6 ====================
   { id: 'taarnet', navn: 'Tårnet i vinden', kapittel: 'Mesterstykker', tekst: 'Vinden dytter med 200 kN mot toppen, åtte meter over bakken. Bygg et tårn som blir stående.',
     hint: ['Uten bolter i bakken blåser det rett over ende.', 'Momentet vokser hele veien ned. Hvor må tårnet være bredest?', 'To bein som skrever: det ene dras, det andre trykkes, og ingen av dem må bøyes.'],
     laer: 'Vindens moment er størst ved bakken, og derfor skrever Eiffeltårnet med beina.',

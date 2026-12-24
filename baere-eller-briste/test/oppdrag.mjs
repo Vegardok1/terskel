@@ -10,6 +10,9 @@ function spill(o, egne, sek = 120) { const w = bygg(o, egne); w.budsjett = 1e9; 
 // Løsninger som ikke skal holde. Navnet sier hva oppdraget påstår.
 const O = id => OPPDRAG.find(o => o.id === id), start = id => O(id).start.ting[0].flate, ledd = id => O(id).start.ledd;
 const NAIV = {
+  'bordet-rister': { 'smal søyle': [del(boks(-.03, 0, .03, .3))] },
+  'bokhylla': { 'bare la den stå': [start('bokhylla')].map(f => del(f)) },
+  'hoyhuset': { 'smalt tårn uten bolter': [del(boks(-.7, 0, .7, 8))] },
   'over-gapet': { 'altfor tynn strek': [del(strek(.004, [-.12, .028], [.12, .028]))], 'når ikke over': [del(boks(-.09, 0, .09, .03))] },
   'fire-ganger': { 'streken fra forrige oppdrag': [del(strek(.01, [-.115, .045], [.115, .045]))] },
   'svart': { 'bare et tynt bord': [del(uten(start('svart'), boks(-.7, -.01, .7, .42)))], 'for lite skåret': [del(uten(start('svart'), boks(-.2, .1, .2, .3)))] },
