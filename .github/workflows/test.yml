@@ -10,3 +10,17 @@ jobs:
       - run: node test/things.test.mjs
       - run: node test/room.mjs alle
       - run: node test/templates.mjs
+  briste:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node test/fasit.mjs
+        working-directory: baere-eller-briste
+      - run: node test/verden.mjs
+        working-directory: baere-eller-briste
+      - run: node test/eksport.mjs
+        working-directory: baere-eller-briste
+      - run: node test/oppdrag.mjs 10
+        working-directory: baere-eller-briste

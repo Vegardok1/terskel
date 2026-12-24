@@ -50,7 +50,7 @@ class App {
 
   // ---------- tema og innstillinger ----------
   tema(forst) { const t = document.documentElement.dataset.theme, lys = t ? /^(light|lys)$/.test(t) : matchMedia('(prefers-color-scheme: light)').matches, ny = lys ? 'lys' : 'mork'; if (!forst && ny === this.o.tema) return; this.o.tema = ny; if (forst) { this.vinkel = lys ? 90 : 0; this.o.filter = this.vinkel / 90; } else this.vriTil(lys ? 90 : 0); }
-  settInnst(n, lagre = true) { Object.assign(this.innst, n); const I = this.innst; if ('tema' in n) { const d = document.documentElement; if (I.tema === 'auto') { if (this._egettema) delete d.dataset.theme; } else { d.dataset.theme = I.tema === 'lys' ? 'light' : 'dark'; this._egettema = true; } this.tema(); } this.lyd.volum = I.volum; if (this.lyd.paa !== I.lyd) this.lyd.paa = I.lyd; if (lagre) { clearTimeout(this._it); this._it = setTimeout(() => this.trygt(() => this.L.sett('innst', I)), 400); } }
+  settInnst(n, lagre = true) { Object.assign(this.innst, n); const I = this.innst; if ('folsom' in n) this.folsom = n.folsom; if ('tema' in n) { const d = document.documentElement; if (I.tema === 'auto') { if (this._egettema) delete d.dataset.theme; } else { d.dataset.theme = I.tema === 'lys' ? 'light' : 'dark'; this._egettema = true; } this.tema(); } this.lyd.volum = I.volum; if (this.lyd.paa !== I.lyd) this.lyd.paa = I.lyd; if (lagre) { clearTimeout(this._it); this._it = setTimeout(() => this.trygt(() => this.L.sett('innst', I)), 400); } }
   settO(n) { Object.assign(this.o, n); this.rordBilde(); }
   settForstorr(v) { this.forstorr = v; this.S.w.forstorr = v; for (const t of this.S.w.ting) if (t.fem) t.ganger = t._g * v; if (this.modus === 'pause') this.S.w.refresh(); this.rordBilde(); if (this.ui.gangerUt) this.ui.gangerUt.textContent = this.ganger(); }
   ganger() { const t = this._mest?.t || this.S.w.ting.find(t => t.fem), g = t ? t.ganger : this.forstorr; return g < .05 ? 'av' : `×${g < 9.5 ? g.toFixed(1).replace('.', ',').replace(',0', '') : Math.round(g)}`; }
@@ -82,7 +82,7 @@ class App {
   // ---------- løkka ----------
   rordBilde(ms = 250) { this.rord = Math.max(this.rord, performance.now() + ms); }
   bilde(naa) {
-    requestAnimationFrame(t => this.bilde(t)); if (document.hidden) { this._sist = naa; return; } const raa = (naa - this._sist) / 1000, dt = klem(raa, 0, .1); this._sist = naa; const gar = this.modus === 'gar' && !this.stans && !this.film;
+    requestAnimationFrame(t => this.bilde(t)); if (document.hidden) { this._sist = naa; return; } const raa = (naa - this._sist) / 1000, dt = klem(raa, 0, .1); this._sist = naa; const gar = this.modus === 'gar' && !this.stans && !this.film && !this.slanking;
     this._filterGang(dt); if (this.maalv) { const m = this.maalv, v = this.view, f = 1 - Math.exp(-dt / .075); v.k *= (m.k / v.k) ** f; v.cx += (m.cx - v.cx) * f; v.cy += (m.cy - v.cy) * f; if (Math.abs(m.k / v.k - 1) < .001 && Math.hypot(m.cx - v.cx, m.cy - v.cy) * v.k < .3) this.maalv = null; this.rordBilde(); }
     if (gar) { this.akk += Math.abs(dt - STEG) < .004 ? STEG : dt; let n = 0; const f = naa < this.sakteTil ? .25 : this.sakte ? .25 : 1; while (this.akk >= STEG * .999 && n < 3) { this.steg(STEG * f); this.akk -= STEG; n++; if (this.modus !== 'gar') break; } if (n === 3) this.akk = Math.min(this.akk, STEG); this.o.tid += dt * f; if (n) this._husk(); this.rordBilde(60); this._takt(raa); }
     if (!gar && !this.film && naa > this.rord && !this.smuler.length) return; this.tegn(naa, dt);
@@ -95,12 +95,40 @@ class App {
   }
   _gyng(w) { const l = w.ting.find(t => t.merke === 'lodd'); if (!l || w.grip) return; const v = l.pb.getLinearVelocity().x, F = .035 * l.kg * w.g * w.S * Math.sign(v || 1); if (Math.abs(v) < .3 * w.S * .9) l.pb.applyForceToCenter({ x: F, y: 0 }, true); }
 
+  // ---------- slank den ----------
+  async slank(o = {}) { // o.scene og o.id når det gjelder noe annet enn byggverket ditt (naturens svar på et oppdrag)
+    if (this.slanking) return; const m = await hent('./slankvis.js'); if (!m) return; let id = o.id; if (!o.scene) { if (this.modus !== 'bygger') this.spol({ straks: true }); const v = this.valgteTing()[0]; id = (v?.type === 'del' ? v : this.S.w.ting.filter(t => t.type === 'del').sort((a, b) => b.areal - a.areal)[0])?.id; if (!id) { this.ui.si('Tegn noe først.'); return; } }
+    this.valgt = null; this.ui._valg(); this.ui.visKort(null); const S = this.slanking = new m.Slanking(o.scene || this.S.w.save(), id, { forstorr: this.forstorr, melding: () => { if (this.slanking !== S) return; this.ui.visSlank(S, o); this.rordBilde(400); if (S.fase === 'vokser' && S.trinn.length % 6 === 1) this.lyd.klikk('kutt'); if (S.fase === 'ferdig') this.lyd.klikk('klar'); } }); this.ui.visSlank(S, o); this.rordBilde(400);
+    const feil = await S.start(); if (feil && this.slanking === S) { this.slankSlutt(); this.ui.si(feil, 6000); }
+  }
+  slankSlutt(bruk) {
+    const S = this.slanking; if (!S) return; this.slanking = null; this.ui.visSlank(null); if (bruk && S.svar) { const t = this.S.w.ting.find(t => t.id === S.id); if (t) { this.S.husk(); this.S._bytt(t, [S.flateIVerden()]); this.endret('sett'); this.slipp(); } } S.avbryt(); this.rordBilde(400);
+  }
+  naturensSvar(o) { let w; try { w = this.M.bygg(o, o.start); } catch { return; } const t = w.ting.filter(t => t.type === 'del' && !t.laast).sort((a, b) => b.areal - a.areal)[0]; if (t) this.slank({ scene: w.save(), id: t.id, din: this.framgang[o.id]?.kg, bare: true, tilbake: true }); }
+  // ---------- jordskjelv ----------
+  skjelv(a) {
+    if (this.slanking) return; const vent = this.modus !== 'gar'; if (vent) this.slipp(); const w = this.S.w; this.lyd.klikk('kutt'); w.skjelv = { a, f: 2.3 * (1.2 / w.bredde) ** .25, sek: 5.5, t: vent ? -.9 : 0 }; this.rordBilde();
+  }
+  // ---------- fra bilde ----------
+  velgFoto() { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => { if (i.files?.[0]) this.foto(i.files[0]); }; i.click(); }
+  async foto(blob) {
+    const m = await hent('./foto.js'); if (!m || !/^image\//.test(blob?.type || '')) return; let b; try { b = await m.les(blob); } catch { this.ui.si('Bildet lar seg ikke lese. Prøv et vanlig foto (JPG eller PNG).', 5000); return; }
+    if (this.side !== 'benk') this.nyBenk(this.benk); this.ui.visFoto(b, m);
+  }
+  leggFoto(F, mat) {
+    if (this.modus !== 'bygger') this.spol({ straks: true }); const w = this.S.w, B = w.bredde; let y = 0; for (const f of F) { const b = G.bounds(f); for (const t of w.ting) if (t.flate && t.type !== 'presse') { const q = G.bounds(w.verdensflate(t)); if (q[0] < b[2] && q[2] > b[0]) y = Math.max(y, q[3]); } } if (y > B * .35) y = 0; this.S.husk(); this.mat = mat; let n = 0; for (const f of F) n += this.S.leggTil(G.translate(f, 0, y + B * .0006), { mat, egen: true }).length; this.endret('sett'); this.velgVerktoy('hand', true); this.tilpass(); this.ui.si(n ? 'Der står den. Legg på en last og slipp.' : 'Det ble ikke noe av den. Prøv tykkere strek.', 4500);
+  }
+  // Følsomme farger: er lasten lav, skrus fargene opp så mønsteret synes likevel. Stripa følger med, så tallene er like riktige.
+  _folsomhet(dt) {
+    if (this.o.visning !== 'lys' || this.folsom === false) { this.o.styrke = 1; return; } const m = this._mest; if (!m || !(m.t.maks > .004)) return;
+    const maal = klem(2.6 / (m.t.maks * m.t.mat.orden), 1, 14), s = this.o.styrke || 1, n = s * (maal / s) ** (1 - Math.exp(-dt / (maal < s ? .25 : .7))); if (Math.abs(n / s - 1) > 2e-4) { this.o.styrke = Math.abs(n / maal - 1) < .004 ? maal : n; this.rordBilde(80); }
+  }
   tegn(naa, dt) {
-    const w = this.film ? this._filmGang(naa) : this.S.w, v = this.view; let V = v; if (this.rist && !this.ro) { const u = (naa - this.rist.t) / 220; if (u >= 1) this.rist = null; else { const a = 3.2 * (1 - u) ** 2 * this.rist.s; V = { ...v, cx: v.cx + a * Math.sin(u * 31) / v.k, cy: v.cy + a * Math.cos(u * 27) / v.k }; } }
-    const o = this._o(); try { this.r?.draw(w, V, o); } catch (e) { if (!this._tf) { this._tf = true; console.warn('Tegning:', e); } } this._mest = this.film ? null : this._finnMest(w); this._over(V, w, naa, o, dt); const L = this.lysbord; if (L > .2 !== this._lb) { this._lb = L > .2; document.body.classList.toggle('lysbord', this._lb); } this.ui.visFilter(this.vinkel, L, this.o.natrium); this.ui.visStripe(this._mest); this.ui.vekten(); if (this.oppdrag?.svar && this.modus !== 'bygger') this.ui.visDelmal(this.oppdrag.svar.delmal); if (this.ui.gangerUt?.isConnected) { const g = this.ganger(); if (this.ui.gangerUt.textContent !== g) this.ui.gangerUt.textContent = g; }
+    const sl = this.slanking?.verden, w = sl || (this.film ? this._filmGang(naa) : this.S.w), v = this.view; let V = v; if (this.rist && !this.ro) { const u = (naa - this.rist.t) / 220; if (u >= 1) this.rist = null; else { const a = 3.2 * (1 - u) ** 2 * this.rist.s; V = { ...v, cx: v.cx + a * Math.sin(u * 31) / v.k, cy: v.cy + a * Math.cos(u * 27) / v.k }; } }
+    if (w.skjelv?.x && !this.ro) V = { ...V, cx: V.cx - w.skjelv.x }; const o = this._o(); try { this.r?.draw(w, V, o); } catch (e) { if (!this._tf) { this._tf = true; console.warn('Tegning:', e); } } this._mest = this.film ? null : this._finnMest(w, sl); this._folsomhet(dt); this._over(V, w, naa, o, dt); const L = this.lysbord; if (L > .2 !== this._lb) { this._lb = L > .2; document.body.classList.toggle('lysbord', this._lb); } this.ui.visFilter(this.vinkel, L, this.o.natrium); this.ui.visStripe(this._mest); this.ui.vekten(); if (this.oppdrag?.svar && this.modus !== 'bygger') this.ui.visDelmal(this.oppdrag.svar.delmal); if (this.ui.gangerUt?.isConnected) { const g = this.ganger(); if (this.ui.gangerUt.textContent !== g) this.ui.gangerUt.textContent = g; }
   }
   _o() { return { ...this.o, ro: this.ro, tid: performance.now() / 1000 }; }
-  _finnMest(w) { if (this.modus === 'bygger') return null; let b = null, m = 0; for (const t of w.ting) if (t.fem && t.maks > m) { m = t.maks; b = t; } if (!b || !(b.maksPunkt >= 0)) return null; const i = b.maksPunkt, s = [b._s[3 * i], b._s[3 * i + 1], b._s[3 * i + 2]], P = principal(...s), M = b.mat, st = P[0] / M.ft > -P[1] / M.fc; return { t: b, bruk: b.bruk > m ? b.bruk : m, sig: M.fy ? Math.sign(P[0] + P[1]) * Math.sqrt(P[0] ** 2 - P[0] * P[1] + P[1] ** 2) : st ? P[0] : P[1], lok: [b.fem.x[i], b.fem.y[i]], i }; }
+  _finnMest(w, sl) { if (this.modus === 'bygger' && !sl) return null; let b = null, m = 0; for (const t of w.ting) if (t.fem && t.maks > m) { m = t.maks; b = t; } if (!b || !(b.maksPunkt >= 0)) return null; const i = b.maksPunkt, s = [b._s[3 * i], b._s[3 * i + 1], b._s[3 * i + 2]], P = principal(...s), M = b.mat, st = P[0] / M.ft > -P[1] / M.fc; return { t: b, bruk: b.bruk > m ? b.bruk : m, sig: M.fy ? Math.sign(P[0] + P[1]) * Math.sqrt(P[0] ** 2 - P[0] * P[1] + P[1] ** 2) : st ? P[0] : P[1], lok: [b.fem.x[i], b.fem.y[i]], i }; }
   // Et punkt i tingens egne koordinater slik det ser ut på skjermen, med bøyningen
   _synlig(t, x, y, V = this.view) { let ux = 0, uy = 0; if (t.fem && t.u) { const u = t.fem.sample(t.u, 2, x, y); if (u) { ux = u[0] * t.ganger; uy = u[1] * t.ganger; } } const f = t.vis || { x: 0, y: 0, a: 0 }, a = t.a + f.a, c = Math.cos(a), s = Math.sin(a), X = x + ux, Y = y + uy, px = t.x + f.x + c * X - s * Y, py = t.y + f.y + s * X + c * Y; return [V.w / 2 + (px - V.cx) * V.k, V.h / 2 - (py - V.cy) * V.k]; }
 
@@ -108,11 +136,14 @@ class App {
   lapp(p, tekster, feil, fast) { this.lapper.push({ p, t: tekster, feil, fast }); }
   _over(V, w, naa, o, dt) {
     const x = this.x, T = PAA[this.lysbord > .2 ? 'lys' : 'mork'], { w: B, h: H } = this.view; x.setTransform(this.od, 0, 0, this.od, 0, 0); x.clearRect(0, 0, B, H); this.lapper = []; this.anslag = 0; const Vo = { ...V, dpr: this.od };
-    if (this.film) return; const sone = this.oppdrag?.o.sone; if (sone && this.modus === 'bygger') { const [a, b] = this.sk(sone[0], sone[3]), [c, d] = this.sk(sone[2], sone[1]); x.setLineDash([2, 5]); x.strokeStyle = T.dempet; x.lineWidth = 1; x.strokeRect(a, b, c - a, d - b); x.setLineDash([]); } this._maalmerker(x, T);
+    if (this.slanking) { this._tegnSlank(x, T, V); return; } if (this.film) return; const sone = this.oppdrag?.o.sone; if (sone && this.modus === 'bygger') { const [a, b] = this.sk(sone[0], sone[3]), [c, d] = this.sk(sone[2], sone[1]); x.setLineDash([2, 5]); x.strokeStyle = T.dempet; x.lineWidth = 1; x.strokeRect(a, b, c - a, d - b); x.setLineDash([]); } this._maalmerker(x, T);
     if (this.modus === 'bygger') this._sprekker(x, T); if (o.kraftlinjer) try { this.linjer?.kraftlinjer(x, w, Vo, o); } catch { this.o.kraftlinjer = false; } if (this.krefter && this.modus !== 'bygger') try { this.linjer?.piler(x, w, Vo, o); } catch { this.krefter = false; }
     const m = this._mest; if (m && m.bruk > .03 && m.bruk <= .86) { const [u, q] = this._synlig(m.t, ...m.lok, V); x.lineWidth = 3.5; x.strokeStyle = T.bak; x.beginPath(); x.arc(u, q, 5.5, 0, 7); x.stroke(); x.lineWidth = 1.5; x.strokeStyle = T.na; x.stroke(); }
     if (this.smuler.length) this._smulegang(x, T, dt, V); if (this.snitt) this._tegnSnitt(x, T, V); else this.ui.visSnitt(null); for (const f of this.folere) this._tegnFoler(x, T, f, V, true); const s = this.v.svev, hold = this.foler || (this.verktoy === 'foler' && s ? { x: s.x, y: s.y } : null); if (hold) this._tegnFoler(x, T, hold, V);
     this._vink(x, T, naa); if (this.side !== 'aapning') this.v.tegn(x, T); this._lapper(x, T);
+  }
+  _tegnSlank(x, T, V) { // omrisset av det du begynte med
+    const S = this.slanking, t = S.t; if (!t || !S.vis) return; const c = Math.cos(t.a), s = Math.sin(t.a); x.setLineDash([3, 5]); x.strokeStyle = T.dempet; x.lineWidth = 1; x.beginPath(); for (const r of t.flate) { r.forEach((p, i) => { const X = V.w / 2 + (t.x + c * p[0] - s * p[1] - V.cx) * V.k, Y = V.h / 2 - (t.y + s * p[0] + c * p[1] - V.cy) * V.k; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); } x.stroke(); x.setLineDash([]);
   }
   // Aller første oppdrag: en strek som tegner seg selv, til du gjør det samme
   _vink(x, T, naa) {
@@ -179,7 +210,7 @@ class App {
   _minnFargene() { for (const t of this.S.w.ting) { const m = t.fem && this.minne.get(t.id); if (m && m.n === t.fem.n) { t.s.set(m.s); t._s.set(m.s); t.rev++; } } }
 
   // ---------- slippe, pause, brudd ----------
-  slippEllerPause() { if (this.side === 'aapning') return; if (this.modus === 'gar') this.pause(); else this.slipp(); }
+  slippEllerPause() { if (this.side === 'aapning' || this.slanking) return; if (this.modus === 'gar') this.pause(); else this.slipp(); }
   slipp() {
     const { S } = this; if (this.film) this.film = null; if (this.modus === 'bygger') { this.v.avbryt(); S.slipp(); this.spor = []; this.minne.clear(); S.w.forstorr = this.forstorr; this._nyRunde(); this._lagreBygget(); if (!S.w.ting.some(t => t.dyn)) this.ui.si('Tegn noe først, så har tyngden noe å ta tak i.'); } this.modus = 'gar'; this.valgt = null; this.akk = STEG; this.lyd.start(); this.lyd.klikk('sett'); if (this.kortId !== 'hvorfor') this.ui.visKort(null); this.ui.oppdater(); this.rordBilde();
   }
@@ -238,13 +269,13 @@ class App {
   kgliste() { return storrelseFor(this.S.w.bredde).kg; }
 
   // ---------- scener ----------
-  _nyScene(w, { ramme = null, modus = 'bygger', side = 'benk' } = {}) { this.v.avbryt(); this.S = new Bygg(w); tauplass(w); w.forstorr = this.forstorr; Object.assign(this, { side, modus, ramme, valgt: null, folere: [], foler: null, snitt: null, spor: [], film: null, smuler: [], siste: null, sakteTil: 0, akk: 0, rist: null, pressekraft: 0 }); this.minne.clear(); this.utgave++; document.body.dataset.side = side; this.ui.visKort(null); this.ui.visSlutt(null); this.ui.visSnitt(null); const L = this.kgliste(); if (!L.includes(this.kg)) this.kg = L[3]; if (!this.lov(this.verktoy)) this.velgVerktoy(this.lov(this.sist.tegn) ? this.sist.tegn : 'hand', true); this.maal(); this.tilpass(true); this.ui.oppdater(); this.rordBilde(); }
+  _nyScene(w, { ramme = null, modus = 'bygger', side = 'benk' } = {}) { this.slankSlutt(); this.v.avbryt(); this.S = new Bygg(w); tauplass(w); w.forstorr = this.forstorr; Object.assign(this, { side, modus, ramme, valgt: null, folere: [], foler: null, snitt: null, spor: [], film: null, smuler: [], siste: null, sakteTil: 0, akk: 0, rist: null, pressekraft: 0 }); this.minne.clear(); this.utgave++; document.body.dataset.side = side; this.ui.visKort(null); this.ui.visSlutt(null); this.ui.visSnitt(null); const L = this.kgliste(); if (!L.includes(this.kg)) this.kg = L[3]; if (!this.lov(this.verktoy)) this.velgVerktoy(this.lov(this.sist.tegn) ? this.sist.tegn : 'hand', true); this.maal(); this.tilpass(true); this.ui.oppdater(); this.rordBilde(); }
   lukkAapning() { $('aapning').hidden = true; this.over.focus({ preventScroll: true }); }
   visAapning() { this.oppdrag = null; this.ui.lukk(); this._nyScene(aapning(), { ramme: AAPNINGSRAMME, side: 'aapning', modus: 'gar' }); $('aapning').hidden = false; $('oppfordring').textContent = 'Ta tak og dra.'; this.S.slipp(); this.velgVerktoy('hand', true); this._begynnTekst(); this.tilpass(true); }
   begynn() { this.lyd.start(); this.lukkAapning(); const o = this.nesteOppdrag() || this.oppdragene[0]; if (o) this.startOppdrag(o); else this.forsok(FORSOK.find(f => f.id === 'bjelke')); }
   nesteOppdrag() { return this.oppdragene.find(o => !this.framgang[o.id]) || null; }
   nyBenk(n) { this.oppdrag = null; this.lukkAapning(); const s = n?.st || STORRELSER[1]; this.benk = n || { st: s, t: s.t, ty: { id: 'jord', g: 9.81 } }; if (!MATERIALER[this.mat] || n) this.mat = s.mat; this._nyScene(tomBenk({ bredde: s.bredde, t: n?.t || s.t, g: n?.ty.g ?? 9.81, mat: s.mat })); this.velgVerktoy(this.sist.tegn, true); this.byggnavn = ''; if (!this._sett) { this._sett = true; this.ui.si('Tegn noe, og trykk Slipp.', 5000); } }
-  forsok(f) { this.oppdrag = null; this.lukkAapning(); const w = World.load(f.lag().save()); this._nyScene(w, { ramme: f.ramme }); if (f.visning) this.settO({ visning: f.visning }); this.velgVerktoy('hand', true); this.mat = w.mat; this.ui.oppdater(); this.ui.visKort({ slag: 'info', tittel: `${f.navn}.`, tekst: f.tekst, tid: 9000 }); }
+  forsok(f) { this.oppdrag = null; this.lukkAapning(); const w = World.load(f.lag().save()); this._nyScene(w, { ramme: f.ramme }); if (f.visning) this.settO({ visning: f.visning }); this.velgVerktoy('hand', true); this.mat = w.mat; this.ui.oppdater(); this.ui.visKort({ slag: 'info', tittel: `${f.navn}.`, tekst: f.tekst, tid: 9000 }); if (f.slank) setTimeout(() => { if (!this.oppdrag && this.S.w === w) this.slank(); }, 500); }
   aapneScene(sc, navn) { this.oppdrag = null; this.lukkAapning(); let w; try { w = World.load(sc); } catch { this.ui.si('Scenen lar seg ikke åpne.'); return; } this._nyScene(w); this.velgVerktoy('hand', true); if (MATERIALER[w.mat]) this.mat = w.mat; this.byggnavn = navn || ''; this.ui.oppdater(); }
 
   startOppdrag(o, x = {}) {
@@ -261,7 +292,7 @@ class App {
   async _klart(s) {
     const O = this.oppdrag, o = O.o, kg = s.kg ?? this.S.w.masse(), st = s.stjerner || this.M.stjerner(o, kg), f = this.framgang[o.id], rekord = !!f && kg < f.kg * .9995, egne = this.egneTing(); if (O.fra !== 'utkast') { this.framgang = { ...this.framgang, [o.id]: { stjerner: Math.max(st, f?.stjerner || 0), kg: Math.min(kg, f?.kg ?? Infinity), tid: Date.now() } }; this.trygt(() => this.L.sett('framgang', this.framgang)); }
     this.lyd.klikk('klar'); for (let i = 0; i < st; i++) setTimeout(() => this.lyd.klikk('stjerne'), 350 + i * 330); if (!this.ro) this._feire(); const i = this.oppdragene.indexOf(o), neste = i >= 0 ? this.oppdragene.slice(i + 1).find(q => !this.framgang[q.id]) || this.oppdragene[i + 1] || this.nesteOppdrag() : this.nesteOppdrag();
-    this.ui.visKort(null); this.ui.visSlutt({ navn: o.navn, stjerner: st, kg, grenser: o.stjerner, maks: o.maksKg, laer: o.laer, rekord, neste: O.fra === 'utkast' ? null : neste, del: O.fra === 'utkast' ? () => this.delUtkast(o, egne) : null }); if (!this._flyttet) this.tilpass(); if (O.fra === 'utkast') return;
+    this.ui.visKort(null); this.ui.visSlutt({ navn: o.navn, stjerner: st, kg, grenser: o.stjerner, maks: o.maksKg, laer: o.laer, rekord, neste: O.fra === 'utkast' ? null : neste, natur: st >= 1 && o.start?.ting?.length && o.mal.some(m => m.type === 'hold' || m.type === 'last') ? () => this.naturensSvar(o) : null, del: O.fra === 'utkast' ? () => this.delUtkast(o, egne) : null }); if (!this._flyttet) this.tilpass(); if (O.fra === 'utkast') return;
     await this.trygt(() => this.L.meldInn(o.id, kg, { ...this.S.bygg })); const T = await this.trygt(() => this.L.toppliste(o.id), []); if (this.oppdrag === O && T?.length > 1) this.ui.visToppliste(T);
   }
   // Filteret gjør en runde: mørkt felt, lyst felt og tilbake
@@ -323,7 +354,8 @@ class App {
 
   // ---------- tastaturet ----------
   _taster() {
-    const skriver = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox'; addEventListener('keydown', e => {
+    const skriver = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox'; addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(f => /^image\//.test(f.type)); if (f && !skriver(e)) { e.preventDefault(); this.foto(f); } }); addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); }); addEventListener('drop', e => { const f = [...(e.dataTransfer?.files || [])].find(f => /^image\//.test(f.type)); if (f) { e.preventDefault(); this.foto(f); } });
+    addEventListener('keydown', e => {
       if (skriver(e)) { if (e.key === 'Escape') { e.target.blur(); this.ui.lukk(); } return; } const k = e.key, ctrl = e.ctrlKey || e.metaKey, ui = this.ui; this.rordBilde(); if (k === 'Escape') { if (ui.lukk()) return; this.v.avbryt(); if (this.valgt) this.velg(null); else if (this.snitt) { this.snitt = null; } else ui.visKort(null); return; } if (ui.opptatt || this.side === 'aapning') return;
       if (ctrl) { const l = k.toLowerCase(); if (l === 'z') { e.shiftKey ? this.gjorom() : this.angre(); e.preventDefault(); } else if (l === 'y') { this.gjorom(); e.preventDefault(); } else if (l === 'd') { this.kopierValgt(); e.preventDefault(); } else if (l === 's') { ui.visByggverk(); e.preventDefault(); } return; }
       if (k === ' ') { if (e.target.tagName === 'BUTTON' && e.target.id !== 'slipp' && e.target.matches(':focus-visible')) return; e.preventDefault(); if (!e.repeat) { this._rom = true; this._romBrukt = false; } return; } if (e.repeat && !/^\[|\]|Arrow/.test(k)) return; const n = +k; if (n >= 1 && n <= 6) return this.velgGruppe(GRUPPER[n - 1].id); const v = this.verktoy, l = k.toLowerCase();
