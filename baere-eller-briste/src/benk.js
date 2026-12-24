@@ -6,7 +6,7 @@ export const STORRELSER = [
   { id: 'lomme', navn: 'Lommestørrelse', maal: '20 cm', bredde: .2, t: .004, mat: 'akryl', kg: [.5, 1, 2, 5, 10, 20] },
   { id: 'bord', navn: 'Bord', maal: '1,2 m', bredde: 1.2, t: .01, mat: 'akryl', kg: [1, 2, 5, 10, 20, 50] },
   { id: 'hus', navn: 'Hus', maal: '12 m', bredde: 12, t: .15, mat: 'gran', kg: [100, 200, 500, 1000, 2000, 5000] },
-  { id: 'bro', navn: 'Bro', maal: '60 m', bredde: 60, t: .6, mat: 'staal', kg: [1000, 5000, 10000, 20000, 40000, 100000] },
+  { id: 'bro', navn: 'Bru', maal: '60 m', bredde: 60, t: .6, mat: 'staal', kg: [1000, 5000, 10000, 20000, 40000, 100000] },
 ];
 export const TYNGDE = [{ id: 'jord', navn: 'Jorda', g: 9.81 }, { id: 'mars', navn: 'Mars', g: 3.71 }, { id: 'maane', navn: 'Månen', g: 1.62 }, { id: 'ingen', navn: 'Ingen', g: 0 }];
 export const storrelseFor = b => STORRELSER.reduce((a, s) => (Math.abs(Math.log(s.bredde / b)) < Math.abs(Math.log(a.bredde / b)) ? s : a));

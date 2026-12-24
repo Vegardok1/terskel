@@ -160,7 +160,7 @@ export const OPPDRAG = [
     hint: ['Det som står støtt i ro, kan velte når bakken flytter seg.', 'Bred nede, smal oppe.', 'To bein som skrever, og en list mellom dem nederst.'],
     laer: 'Et skjelv dytter sidelengs med en brøkdel av tyngden, og den som er bred nok i foten, blir stående.',
     scene: { bredde: 1, g: 9.81, t: .01, mat: 'gran', skjelv: { a: .4, f: 2.4, sek: 5.5, om: 1 }, ting: [fast(boks(-.5, -.06, .5, 0)), lodd(0, .3, 10, .04)], ledd: [] },
-    mat: ['gran'], maksKg: .3, verktoy: BYGG, sone: [-.3, 0, .3, .3], start: null, mal: [hold(7), { type: 'hel' }], stjerner: [.09, .06],
+    mat: ['gran'], maksKg: .3, verktoy: BYGG, sone: [-.3, 0, .3, .3], start: null, mal: [hold(7), { type: 'hel' }], stjerner: [.075, .052],
     losning: { ting: [del(stativ(.009, .13))], ledd: [] } },
 
   { id: 'bokhylla', navn: 'Bokhylla', kapittel: 'Når bakken rister', tekst: 'Hylla er høy og smal, og det står noe tungt på toppen. Sørg for at den ikke velter over noen.',
