@@ -3,7 +3,7 @@ import { World } from './world.js';
 import * as G from './geom.js';
 import { Heng } from './heng.js';
 import { skrift, monster } from './lag.js';
-import { strandbeist, pumpejekk, katapult } from './maskiner.js';
+import { strandbeist, pumpejekk, katapult, tacoma, virvelgata, vindtunnel } from './maskiner.js';
 
 export const STORRELSER = [
   { id: 'lomme', navn: 'Lommestørrelse', maal: '20 cm', bredde: .2, t: .004, mat: 'akryl', kg: [.5, 1, 2, 5, 10, 20] },
@@ -59,6 +59,9 @@ export const FORSOK = [
   { id: 'heng', heng: true, navn: 'Heng den, snu den', tekst: 'Heng en kjetting fra taket og se den i speilet. Der blir den en perfekt bue. Gaudí tegnet slik.', ramme: [-4.2, -.3, 4.2, 5.3], lag: () => { const h = new Heng(); h.heng(.5, 1000); return h.bygg(); } },
   { id: 'navn', navn: 'Navnet ditt som bru', tekst: 'Skriv et ord i feltet. Bokstavene blir til stoff, og loddet står midt oppå. Hvor mye tåler navnet ditt?', ramme: [-.46, -.02, .46, .6], ord: true, lag: F => ordbru('NAVN', F) },
   { id: 'beist', navn: 'Strandbeistet', tekst: 'Elleve lengder, funnet av Theo Jansen, og så går det av seg selv. Se beina lyse når de bærer. Pennen tegner skrittet.', ramme: [-.42, -.02, .62, .56], folg: 'kropp', lag: () => strandbeist() },
+  { id: 'tacoma', navn: 'Brua som danset', tekst: 'Et snitt av Tacoma Narrows-brua i 25 m/s. Vent et halvt minutt. Ingen har fortalt den at den skal vri seg, vinden gjør det alene.', ramme: [-17.5, 2, 17.5, 21.5], lag: () => tacoma() },
+  { id: 'virvel', navn: 'Virvelgata', tekst: 'Vannet slipper virvler over og under i tur og orden. Når takten passer til fjærene, begynner kula å hoppe.', ramme: [-.58, .02, .6, .82], lag: () => virvelgata() },
+  { id: 'vinge', navn: 'Vingen', tekst: 'Se strømmen følge oversiden. Bytt ut vingen med noe du tegner selv.', ramme: [-.58, .02, .6, .86], lag: () => vindtunnel() },
   { id: 'pumpe', navn: 'Pumpejekken', tekst: 'Et lite tannhjul driver et stort. Se kraften gå fra tann til tann, gjennom staget og ut i bjelken.', ramme: [-.42, -.02, .6, .56], lag: () => pumpejekk() },
   { id: 'katapult', navn: 'Katapulten', tekst: 'Ei strukket fjær og en arm. Flytt fjæra, bytt kula, og se hvor langt den går.', ramme: [-1.72, -.12, 1.7, 1.5], lag: () => katapult() },
   { id: 'bein', navn: 'Som et bein', tekst: 'Mønsteret inni er tettest der det trengs mest, slik det er i lårbeinet ditt. Slipp, og se hvilke vegger som jobber.', ramme: [-.5, -.02, .5, .46], lag: () => { const w = tomBenk({}), h = .13, y = .16 + h / 2 + 2e-4, f = G.rect(0, y, .82, h); for (const q of [-1, 1]) w.add({ type: 'fast', flate: G.rect(q * .36, .08, .07, .16) }).laast = 1; const H = monster(f, { type: 'bein', rute: .036, stoff: .32, tol: 3e-4, last: (x, z) => Math.min(1, .12 + 1.05 * Math.max(0, 1 - Math.abs(x) / .36) * Math.abs(z - y) / (h / 2) + .35 * Math.exp(-(((Math.abs(x) - .36) / .07) ** 2)) + .5 * Math.exp(-((x / .06) ** 2))) }); w.add({ type: 'del', flate: [f[0], ...H.map(q => [...q[0]].reverse())], mat: 'akryl' }); w.add({ type: 'lodd', x: 0, y: y + h / 2 + .001, kg: 60 }); return w; } },

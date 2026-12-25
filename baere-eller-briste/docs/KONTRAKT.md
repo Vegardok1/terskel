@@ -145,5 +145,9 @@ C.tips(oppdrag, w) → tekst
 ## `src/maskiner.js`
 `strandbeist({ par, gaar, kg })`, `pumpejekk()` og `katapult()` gir ferdige verdener. `jansen(v, side)` gir punktene i beinet til Theo Jansen for vinkelen v på veiva.
 
+## `src/vind.js`
+`w.vind = { stoff: 'luft' | 'vann', fart }` setter i gang strømmen. `Vind` er en gitter-Boltzmann-løser (D2Q9, to avspenningstider og Smagorinsky) på et rutenett rundt benken. `sett(ting)` legger inn delene med fart og dreining, `steg()` går ett steg, og `krefter(n)` gir kraften på hver del som trykk og drag punkt for punkt. `Blaas` knytter den til verden: kreftene går inn i bevegelsen og i spenningsregningen, i vann kommer oppdriften i tillegg, og `kilder` er røykstripene som tegnes. Kreftene følger ½ρv², uansett hvor grovt rutenettet er.
+Vinden går alltid 0,1 ruter per steg, så et bilde tar 2–7 steg. Går noe fortere enn rutenettet tåler, regnes resten av motstanden for seg.
+
 ## Oppdrag med maskiner
-Målene `{ type: 'loft', merke, y }` (noe skal over en strek) og `{ type: 'kurv', merke, x0, x1, y1 }` (noe skal bli liggende mellom to vegger). `poeng: 'energi'` gir stjerner etter hvor mange joule fjærene er spent med. I oppdragene låses fagverk, rund av og mønster opp når man har klart det samme for hånd (`LAAST` i `app.js`).
+Målene `{ type: 'loft', merke, y }` (noe skal over en strek) og `{ type: 'kurv', merke, x0, x1, y1 }` (noe skal bli liggende mellom to vegger). `{ type: 'rolig', merke, grader, sek }` krever at noe vrir seg mindre enn et visst antall grader i vinden, og `poeng: 'grader'` gir stjerner etter hvor rolig. `poeng: 'energi'` gir stjerner etter hvor mange joule fjærene er spent med. I oppdragene låses fagverk, rund av og mønster opp når man har klart det samme for hånd (`LAAST` i `app.js`).

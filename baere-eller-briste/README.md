@@ -4,9 +4,10 @@ Tegn hva som helst. Slipp det. Se kreftene inni som farger, og finn ut om det b�
 
 Fargene er de samme som ingeniører får når de legger klar plast mellom to polarisasjonsfiltre: svart betyr at stoffet ikke gjør noe, og tette striper betyr at det snart ryker. Skjær bort det svarte, og se hvor lett du kan få det.
 
-- **26 oppdrag** og ett nytt hver dag
+- **27 oppdrag** og ett nytt hver dag
 - **Verktøy som lager for deg:** tegn en skjev bue og få en perfekt, dra ut et helt fagverk, skriv et ord som blir til en bru, rund av skarpe hjørner, og fyll en del med bikube, svamp eller et mønster som er tettest der det trengs mest, som inni et bein
 - **Maskiner:** motorer, fjærer og tannhjul med ekte tannform, og en penn som tegner veien et punkt går. Et strandbeist på 40 deler går av seg selv, med spenningen i hvert ledd regnet ut mens det går
+- **Vind og vann:** luft eller vann strømmer rundt det du har bygd, med virvler du kan se, og dytter på det. En bru med feil kant begynner å danse, som Tacoma Narrows gjorde i 1940
 - **Fri benk** fra lommestørrelse til bru på 60 meter, åtte materialer, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
 - **Farger mens du skjærer:** formen regnes på nytt med lasten fra sist, så du ser med en gang hva som bærer nå
@@ -45,12 +46,14 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Fjær: svingetid, forlengelse og kraft | 0,2 % |
 | Motor: fart, og momentet i akselen | under 0,1 % |
 | Tannhjul: utveksling og moment (`node test/maskin.mjs`) | 0,1 % og under 5 % (friksjon) |
+| Vind: motstanden på en sylinder i åpen strøm (`node test/vind.mjs`) | 5 % (1,26 mot 1,2) |
+| Vind: takten virvlene slipper i (Strouhals tall) | 8 % (0,216 mot 0,2) |
 | Spenningen i et rundt hjørne mot Petersons kurve | 8 % |
 | Bruddseighet ved sprekk | under 13 % |
 | Energi ved spissen av en voksende sprekk (trepunktsbøying) | under 3 % |
 | Fargene mens du skjærer mot fargene når du slipper | 1–2 % |
 
-**Forenklet:** alt er tynne plater i ett plan, lasten på toppen av noe som står i trykk, regnes som holdt på plass sidelengs (appen sier fra når det betyr noe), bøyningene regnes som små, tre er like sterkt i alle retninger, stål ryker i stedet for å bøye seg varig, og støt er et energianslag, og en sprekk som løper, vises som om alt annet står stille. Bruk den til å lære og prøve ideer, ikke til å godkjenne noe folk skal stå på.
+**Forenklet:** alt er tynne plater i ett plan, vinden går også bare i planet og er seigere enn ekte luft, så kreftene er riktige i størrelse, men ikke på prosenten, lasten på toppen av noe som står i trykk, regnes som holdt på plass sidelengs (appen sier fra når det betyr noe), bøyningene regnes som små, tre er like sterkt i alle retninger, stål ryker i stedet for å bøye seg varig, og støt er et energianslag, og en sprekk som løper, vises som om alt annet står stille. Bruk den til å lære og prøve ideer, ikke til å godkjenne noe folk skal stå på.
 
 ## Bygg videre
 `docs/KONTRAKT.md` sier hva hver del gjør og hvordan de snakker sammen. Et nytt materiale er én linje i `src/materials.js`. Et nytt oppdrag er ett objekt i `oppdrag/alle.js`, og `node test/oppdrag.mjs` sjekker at det kan løses.
@@ -58,6 +61,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Mappe | Innhold |
 |---|---|
 | `src/fem.js`, `mesh.js`, `world.js`, `fordel.js` | fysikken |
+| `src/vind.js` | strømmen rundt tingene, og kreftene fra den |
 | `src/gjensyn.js` | bruddet i sakte film: opptak, sprekk og kamera |
 | `src/tone.js`, `heng.js`, `plakat.js` | toner, kjettingen i speilet, plakaten |
 | `src/lag.js`, `formverk.js`, `maskiner.js` | formene verktøyene lager, og maskinene |

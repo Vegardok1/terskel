@@ -45,7 +45,8 @@ Vegi: «Legge til noen flere ting for å lage ting i designdelen. Nytenkende tin
 1. **Verkstedet (2.1).** Bue, fri form, fagverk, skrift, rund av, mønster, speil, tastede mål. Navnet ditt som bru. *(gjort)*
 2. **Maskiner (2.2).** Motor, fjær, tannhjul, penn. Strandbeist, pumpejekk, katapult. Oppdragene «Katapulten» og «For svak motor». *(gjort)*
 3. **En dommer som aldri har sett den**, med særlig blikk på om de nye verktøyene er til å forstå uten forklaring, og på telefon.
-4. **Neste nye ideer**, valgt etter dommeren. Kandidater: finn formen selv (appen avler fram et bedre bein eller en bedre bru mens du ser på), vind mot tårn, en hammer som smir, et kappløp mellom to løsninger, lenke i stedet for kode når man deler.
+4. **Vind og vann (2.3).** *(gjort)* Så **skip**: skrog som flyter, krenger og kantrer.
+5. **Neste nye ideer**, valgt etter dommeren. Kandidater: finn formen selv (appen avler fram et bedre bein eller en bedre bru mens du ser på), vind mot tårn, en hammer som smir, et kappløp mellom to løsninger, lenke i stedet for kode når man deler.
 
 Tidligere plan (Heng den, plakat, Regn, svai, rekorder) er gjort i runde 9 og 10.
 
@@ -65,5 +66,6 @@ Tidligere plan (Heng den, plakat, Regn, svai, rekorder) er gjort i runde 9 og 10
 | 10 | 25.12 kl. 05–06 | Dommeren: «Til den ryker» ga 94 kg for et bord som i virkeligheten svaier over ende ved 13. Et verktøy man klikket på to ganger, byttet type i det stille. Frihånd stoppet et hår over gulvet | **Svai** regnet ut (2,4 % fra håndboka), vist som bevegelse og nevnt i «Til den ryker». Nytt oppdrag: «Bordet», der ingen holder lasten på plass. Frihånd går helt fram til gulv og lodd. Klikk bytter ikke verktøy. Tau like utenfor ruta flyttes inn. Plakatens utsnitt kan flyttes og zoomes. Forklaringen ligger ved siden av bruddet. Kjettingbuen sier fra når den sprekker og likevel står | Ikke dømt på nytt ennå |
 | 11 | 25.12 kl. 13:30–14:10 | Verktøyene til å lage ting var de samme fire som på julaften: strek, frihånd, boks og sirkel | **Verkstedet:** bue som retter seg selv (`lag.js`), fri form, fem slags fagverk, skrift som blir til stoff, runde hjørner (8 % fra Petersons kurve), mønster med fem slags hull der «Som bein» følger spenningen fra sist, speil, og mål du kan taste mens du drar. Verktøy som låses opp i oppdragene. «Navnet ditt som bru». Svaret avhenger ikke lenger av hvor rask maskinen er | Ikke dømt ennå |
 | 12 | 25.12 kl. 14:00–15 | Ingenting kunne gå av seg selv | **Maskiner:** fjær (et tau som også dytter, 0,2 % fra 2π√(m/k)), motor (en bolt som vrir), tannhjul med evolventtenner som smetter i inngrep, penn. Strandbeistet til Theo Jansen går på 40 deler. Pumpejekk og katapult. To oppdrag: «Katapulten» (stjerner i joule) og «For svak motor» | Ikke dømt ennå |
+| 13 | 25.12 kl. 15–16 | Alt sto i vakuum. Ingenting utenfra kunne ta tak i det du bygde, annet enn tyngden | **Vind og vann:** en strømningsløser (`src/vind.js`) som går begge veier, så virvlene dytter på delene og delene dytter på strømmen. Motstandstallet for en sylinder 1,26 mot 1,2, virveltakten 0,216 mot 0,2. Brua i Tacoma vrir seg 24 grader i 25 m/s, og ligger stille når man sager av kantene. Tre forsøk på prøvebenken og oppdraget «Stopp dansen» | Ikke dømt ennå |
 
 **Neste omstart:** 18:36, 23:44 og 04:52 (lagt inn som planlagte oppgaver).

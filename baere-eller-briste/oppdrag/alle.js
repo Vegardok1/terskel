@@ -2,6 +2,7 @@
 // losning er kjørt i test/oppdrag.mjs. Den erstatter start når det finnes en.
 import { tannhjul, inngrep } from '../src/lag.js';
 import { translate } from '../src/geom.js';
+import { dekke, dekkfjaerer } from '../src/maskiner.js';
 import { boks, mange, skive, strek, planke, samle, uten, passe, hull } from './form.js';
 
 const fast = flate => ({ type: 'fast', flate }), del = (flate, o) => ({ type: 'del', flate, ...o }), bolt = (x, y) => ({ type: 'bolt', x, y }), feste = (x, y) => ({ type: 'feste', x, y }), tau = (a, b) => ({ type: 'tau', a, b });
@@ -223,6 +224,13 @@ export const OPPDRAG = [
     scene: { bredde: 1.2, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.6, -.08, .6, 0)), del(hjul(LH), { merke: 'motor', navn: 'Motoren', tann: LH }), lodd(0, .002, 15, .045)], ledd: [{ type: 'bolt', x: LH.x, y: LH.y, fart: 2, maks: 3.4 }] },
     mat: ['akryl'], maksKg: null, verktoy: ['tannhjul', 'tau', 'kutt'], sone: [-.5, .1, .5, .85], start: null, mal: [{ type: 'loft', merke: 'lodd', y: .102 }, { type: 'hel' }], stjerner: [.55, .37],
     losning: { ting: [del(hjul(LS), { tann: LS })], ledd: [bolt(LS.x, LS.y), tau([LS.x, LS.y - .037], [0, .083])] } },
+
+  { id: 'dansen', navn: 'Stopp dansen', kapittel: 'Maskiner', seier: 'Den ligger i ro.', poeng: 'grader', tekst: 'Dette er et snitt av Tacoma Narrows-brua, og i sterk vind begynner den å danse. Gi dekket en form som ligger i ro.',
+    hint: ['Slipp den først og vent, så ser du hva vinden gjør bak de høye kantene.', 'Kantene lager virvlene. Sag dem av, både over og under.', 'En spiss nese foran deler vinden pent i to.'],
+    laer: 'Den nye brua fra 1950 fikk åpne fagverk der den gamle hadde tette plater, og siden har alle hengebruer vært innom en vindtunnel.',
+    scene: { bredde: 36, g: 9.81, t: 1, mat: 'gran', vist: .35, vind: { stoff: 'luft', fart: 25 }, ting: [], ledd: [] },
+    mat: ['gran'], maksKg: null, verktoy: ['kutt', 'strek', 'frihand', 'boks'], sone: [-9.5, 9, 9.5, 15], start: { ting: [del(dekke('H'), { merke: 'dekket', navn: 'Dekket' })], ledd: dekkfjaerer() }, mal: [{ type: 'rolig', merke: 'dekket', grader: 5, sek: 20 }], stjerner: [3, 1.2],
+    losning: { ting: [del(dekke('spiss'), { merke: 'dekket', navn: 'Dekket' })], ledd: dekkfjaerer() } },
 
   { id: 'stemden', navn: 'Stem den', kapittel: 'Klang', seier: 'Stemt.', tekst: 'Glasstaven klinger for høyt. Sag i den til den gir A4, tonen et orkester stemmer etter.',
     hint: ['Tonen følger med mens du sager. Prøv én strek på midten av undersiden, og se hvor nåla går.', 'Stoff på midten gjør den stiv. Tar du bort noe der, blir tonen dypere.', 'Ble den for dyp? Kapp litt av endene. Der er stoffet bare vekt, så uten det går tonen opp igjen.'],
