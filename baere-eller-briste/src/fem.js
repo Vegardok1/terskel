@@ -6,8 +6,12 @@ import { mesh } from './mesh.js';
 
 export class Fem {
   // flate: [ytterring, hull …] i meter. nu: Poissons tall. opts går videre til nettet.
-  constructor(flate, nu = .35, opts = {}) {
-    const m = opts.mesh || mesh(flate, opts), nv = m.x.length, tri = m.tri, ne = tri.length / 3; this.nu = nu; this.ne = ne; this.h = m.h;
+  constructor(flate, nu = .35, opts = {}) { this.nu = nu; if (opts.som) this._som(opts.som, opts.x, opts.y); else this._nett(flate, opts); this._bygg(); }
+  // Samme trekanter som før, men punktene har flyttet seg. Da har alt som hører til et punkt fortsatt samme nummer.
+  _som(f, x, y) { for (const k of ['ne', 'nv', 'n', 'h', 'el', 'edges', 'onEdge', 'edgeNodes', '_nbp']) this[k] = f[k]; this.x = x; this.y = y; this.hakk = []; this.A0 = f.A0 || Float64Array.from({ length: f.ne }, (_, k) => f.G[7 * k + 6]); this.edgeW = new Float64Array(this.n); this.omkrets = 0; this._kanter(); }
+  _kanter() { const E = this.edges; for (let i = 0; i < E.length; i += 3) { const l = Math.hypot(this.x[E[i]] - this.x[E[i + 2]], this.y[E[i]] - this.y[E[i + 2]]); this.edgeW[E[i]] += l / 6; this.edgeW[E[i + 2]] += l / 6; this.edgeW[E[i + 1]] += l * 2 / 3; this.omkrets += l; } }
+  _nett(flate, opts) {
+    const m = opts.mesh || mesh(flate, opts), nv = m.x.length, tri = m.tri, ne = tri.length / 3; this.ne = ne; this.h = m.h;
     // Midtpunkter på kantene → seks punkter per trekant
     const em = new Map(), el = new Int32Array(ne * 6), X = [...m.x], Y = [...m.y], N = 1 << 20, cnt = [];
     for (let e = 0; e < ne; e++) for (let k = 0; k < 3; k++) { const a = tri[e * 3 + k], b = tri[e * 3 + (k + 1) % 3]; el[e * 6 + k] = a; const key = a < b ? a * N + b : b * N + a; let id = em.get(key); if (id === undefined) { id = X.length; em.set(key, id); X.push((X[a] + X[b]) / 2); Y.push((Y[a] + Y[b]) / 2); cnt[id] = 0; } cnt[id]++; el[e * 6 + 3 + k] = id; }
@@ -18,16 +22,18 @@ export class Fem {
     this.x = new Float64Array(n); this.y = new Float64Array(n); for (let v = 0; v < n; v++) { this.x[pos[v]] = X[v]; this.y[pos[v]] = Y[v]; } for (let i = 0; i < el.length; i++) el[i] = pos[el[i]]; this.el = el;
     // Randen som kanter [hjørne, midt, hjørne], orientert med materialet til venstre
     const ed = []; for (let e = 0; e < ne; e++) for (let k = 0; k < 3; k++) { const a = tri[e * 3 + k], b = tri[e * 3 + (k + 1) % 3], id = em.get(a < b ? a * N + b : b * N + a); if (cnt[id] === 1) ed.push(pos[a], pos[id], pos[b]); } this.edges = Int32Array.from(ed);
-    this.edgeW = new Float64Array(n); this.onEdge = new Uint8Array(n); for (let i = 0; i < ed.length; i += 3) { const [a, c, b] = [ed[i], ed[i + 1], ed[i + 2]], l = Math.hypot(this.x[a] - this.x[b], this.y[a] - this.y[b]); this.edgeW[a] += l / 6; this.edgeW[b] += l / 6; this.edgeW[c] += l * 2 / 3; this.onEdge[a] = this.onEdge[b] = this.onEdge[c] = 1; }
-    this.omkrets = this.edgeW.reduce((p, v) => p + v, 0); // tykk (under): hvor tykt stoffet er i snitt. For en lang stav er det høyden
+    this.edgeW = new Float64Array(n); this.onEdge = new Uint8Array(n); this.omkrets = 0; this._kanter(); for (const i of ed) this.onEdge[i] = 1; // tykk (under): hvor tykt stoffet er i snitt. For en lang stav er det høyden
     this.edgeNodes = Int32Array.from([...Array(n).keys()].filter(i => this.onEdge[i]));
 
     // Skarpe innvendige hjørner. Der er spenningen i teorien uendelig, så det som teller, er bruddseighet: K = k·σ i punktet.
     // k = 1,06·√(trekantstørrelse) er kalibrert mot kantsprekk i strekk (test/fasit.mjs, innen ±10 %).
     this.hakk = []; for (const [hx, hy, w, rho] of m.hakk || []) { let b = -1; for (let i = 0; i < n; i++) if ((this.x[i] - hx) ** 2 + (this.y[i] - hy) ** 2 < (this.h * .02) ** 2) { b = i; break; } if (b < 0) continue; let q = 0, c = 0; for (let e = 0; e < ne; e++) for (let k = 0; k < 3; k++) if (el[e * 6 + k] === b) { const [i, j, l] = [el[e * 6], el[e * 6 + 1], el[e * 6 + 2]]; q += Math.abs((this.x[j] - this.x[i]) * (this.y[l] - this.y[i]) - (this.x[l] - this.x[i]) * (this.y[j] - this.y[i])) / 2; c++; } if (c) this.hakk.push({ i: b, w, rho, k: 1.06 * w * Math.sqrt(Math.sqrt(q / c * 2.309)) }); }
 
-    // Stivhet og masse
-    const { x, y } = this, D0 = 1 / (1 - nu * nu), D1 = nu * D0, D2 = (1 - nu) / 2 * D0, first = new Int32Array(2 * n), nbp = new Int32Array(n).fill(n); for (let v = 0; v < n; v++) { nbp[v] = v; } for (let e = 0; e < ne; e++) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const a = el[e * 6 + i], b = el[e * 6 + j]; if (b < nbp[a]) nbp[a] = b; }
+    const nbp = this._nbp = Int32Array.from({ length: n }, (_, v) => v); for (let e = 0; e < ne; e++) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const a = el[e * 6 + i], b = el[e * 6 + j]; if (b < nbp[a]) nbp[a] = b; }
+  }
+  // Stivhet og masse
+  _bygg() {
+    const { x, y, n, ne, el, nu, _nbp: nbp } = this, D0 = 1 / (1 - nu * nu), D1 = nu * D0, D2 = (1 - nu) / 2 * D0, first = new Int32Array(2 * n);
     for (let v = 0; v < n; v++) first[2 * v] = first[2 * v + 1] = 2 * nbp[v];
     const ptr = new Int32Array(2 * n + 1); for (let i = 0; i < 2 * n; i++) ptr[i + 1] = ptr[i] + i - first[i] + 1; const K = new Float64Array(ptr[2 * n]); this.first = first; this.ptr = ptr;
     const m1 = this.m1 = new Float64Array(n), mx = this.mx = new Float64Array(n), my = this.my = new Float64Array(n), G = this.G = new Float64Array(ne * 7); let A = 0, Sx = 0, Sy = 0, J = 0; const ke = new Float64Array(144), dN = new Float64Array(12);
@@ -54,9 +60,12 @@ export class Fem {
 
   // laster: [{x, y, fx, fy, w}] der w er halve bredden lasten fordeles over. inni: true fordeler over materialet rundt punktet (bolt).
   // Gir { u: [ux, uy …] for E·t = 1, s: [sxx, syy, sxy …] for t = 1 }. Del på E·t og t etterpå.
-  solve(laster, omega2rho = 0, out) {
+  // glidd: varig tøyning (exx, eyy, gxy) i NP punkter per trekant. Tøyningen er lineær inni en trekant, men det er ikke
+  // glidningen, og med mange punkter ser selv én trekant i høyden at bare ytterst har gitt etter.
+  // Et er E·t, for glidningen er i ekte mål mens resten er for E·t = 1.
+  solve(laster, omega2rho = 0, out, glidd = null, Et = 1) {
     const { n, x, y, f, cx, cy, area: A, J, m1, mx, my } = this; f.fill(0); let Fx = 0, Fy = 0, M = 0;
-    for (const l of laster) this.spread(l, f);
+    for (const l of laster) this.spread(l, f); if (glidd) this._glidd(glidd, Et, f);
     for (let i = 0; i < n; i++) { Fx += f[2 * i]; Fy += f[2 * i + 1]; M += (x[i] - cx) * f[2 * i + 1] - (y[i] - cy) * f[2 * i]; }
     const ax = Fx / A, ay = Fy / A, al = M / J; // akselerasjon per flatetetthet
     for (let i = 0; i < n; i++) { const rx = mx[i] - cx * m1[i], ry = my[i] - cy * m1[i]; f[2 * i] -= ax * m1[i] - al * ry - omega2rho * rx; f[2 * i + 1] -= ay * m1[i] + al * rx - omega2rho * ry; }
@@ -64,7 +73,20 @@ export class Fem {
     // Ta ut stiv bevegelse, så forskyvningen måles rundt tyngdepunktet
     let ux = 0, uy = 0, r = 0; for (let i = 0; i < n; i++) { ux += m1[i] * f[2 * i]; uy += m1[i] * f[2 * i + 1]; } ux /= A; uy /= A; for (let i = 0; i < n; i++) r += (mx[i] - cx * m1[i]) * f[2 * i + 1] - (my[i] - cy * m1[i]) * f[2 * i]; r /= J;
     const u = out?.u || new Float32Array(2 * n), s = out?.s || new Float32Array(3 * n); for (let i = 0; i < n; i++) { u[2 * i] = f[2 * i] - ux + r * (y[i] - cy); u[2 * i + 1] = f[2 * i + 1] - uy - r * (x[i] - cx); }
-    this.stress(f, s); return { u, s };
+    this.stress(f, s); if (glidd) this._trekk(glidd, Et, s); return { u, s };
+  }
+  // Kreftene som skal til for at formen skal ta igjen glidningen: ∫ Bᵀ·D·e
+  _glidd(e, Et, f) {
+    const { el, G, ne, nu } = this, D0 = Et / (1 - nu * nu), D1 = nu * D0, D2 = (1 - nu) / 2 * D0, dN = this._dN || (this._dN = new Float64Array(12));
+    for (let k = 0, m = 18; k < ne; k++, m += 18) { const o = k * 7, q = k * 6; for (let g = 6; g < NP; g++, m += 3) { const a = e[m], b = e[m + 1], c = e[m + 2]; if (!a && !b && !c) continue; const w = G[o + 6] * WP[g], L = LP[g]; shape(dN, L[0], L[1], L[2], G[o], G[o + 1], G[o + 2], G[o + 3], G[o + 4], G[o + 5]); const sx = w * (D0 * a + D1 * b), sy = w * (D1 * a + D0 * b), t = w * D2 * c; for (let i = 0; i < 6; i++) { const j = el[q + i], dx = dN[2 * i], dy = dN[2 * i + 1]; f[2 * j] += dx * sx + dy * t; f[2 * j + 1] += dy * sy + dx * t; } } }
+  }
+  // Spenningen er bare det som er igjen av tøyningen når glidningen er trukket fra
+  _trekk(e, Et, s) { const { el, G, ne, nu, wn } = this, D0 = Et / (1 - nu * nu), D1 = nu * D0, D2 = (1 - nu) / 2 * D0; for (let k = 0; k < ne; k++) for (let g = 0; g < 6; g++) { const m = 3 * NP * k + 3 * g, a = e[m], b = e[m + 1], c = e[m + 2]; if (!a && !b && !c) continue; const v = el[6 * k + g], w = G[7 * k + 6] / wn[v]; s[3 * v] -= w * (D0 * a + D1 * b); s[3 * v + 1] -= w * (D1 * a + D0 * b); s[3 * v + 2] -= w * D2 * c; } }
+  // Tøyningen i de NP punktene i hver trekant, når punktene har flyttet seg u. ekte: tåler at stoffet også har dreid seg (Green–Lagrange),
+  // så det ikke blir lengre av å svinge. vri får hvor mye hver trekant har dreid seg.
+  toyning(u, ut, ekte = false, vri = null) {
+    const { el, G, ne } = this, dN = this._dN || (this._dN = new Float64Array(12)); for (let k = 0, m = 0; k < ne; k++) { const o = 7 * k, q = 6 * k; for (let g = 0; g < NP; g++, m += 3) { const L = LP[g]; let a = 0, b = 0, c = 0, d = 0; shape(dN, L[0], L[1], L[2], G[o], G[o + 1], G[o + 2], G[o + 3], G[o + 4], G[o + 5]); for (let i = 0; i < 6; i++) { const j = 2 * el[q + i], dx = dN[2 * i], dy = dN[2 * i + 1]; a += dx * u[j]; b += dy * u[j + 1]; c += dy * u[j]; d += dx * u[j + 1]; }
+      ut[m] = a; ut[m + 1] = b; ut[m + 2] = c + d; if (ekte) { ut[m] += (a * a + d * d) / 2; ut[m + 1] += (b * b + c * c) / 2; ut[m + 2] += a * c + d * b; } if (vri) vri[k] = (g ? vri[k] : 0) + WP[g] * (d - c) / 2; } } return ut;
   }
 
   // Massematrisen ganger en bevegelse (tetthet 1 per flate), og stivheten baklengs. Brukes av tone.js
@@ -162,6 +184,10 @@ export class Fem {
 }
 
 function shape(o, L1, L2, L3, b1, b2, b3, c1, c2, c3) { const p = (4 * L1 - 1), q = (4 * L2 - 1), r = (4 * L3 - 1); o[0] = p * b1; o[1] = p * c1; o[2] = q * b2; o[3] = q * c2; o[4] = r * b3; o[5] = r * c3; o[6] = 4 * (L1 * b2 + L2 * b1); o[7] = 4 * (L1 * c2 + L2 * c1); o[8] = 4 * (L2 * b3 + L3 * b2); o[9] = 4 * (L2 * c3 + L3 * c2); o[10] = 4 * (L3 * b1 + L1 * b3); o[11] = 4 * (L3 * c1 + L1 * c3); }
+// Punktene i en trekant der vi holder styr på glidningen. De seks første er nettets egne og er bare til for å vise riktig spenning. De ni andre
+// deler trekanten i fire små, og da blir momentet nøyaktig både når alt fjærer og når hele tverrsnittet flyter (1,5 ganger mer for et rektangel).
+export const LP = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [.5, .5, 0], [0, .5, .5], [.5, 0, .5], [.75, .25, 0], [.25, .75, 0], [0, .75, .25], [0, .25, .75], [.25, 0, .75], [.75, 0, .25], [.5, .25, .25], [.25, .5, .25], [.25, .25, .5]];
+export const NP = LP.length, WP = LP.map((_, i) => (i < 6 ? 0 : i < 12 ? 1 / 12 : 1 / 6));
 // Massematrise for seks punkter, ganges med A/180
 const M6 = [6, -1, -1, 0, -4, 0, -1, 6, -1, 0, 0, -4, -1, -1, 6, -4, 0, 0, 0, 0, -4, 32, 16, 16, -4, 0, 0, 16, 32, 16, 0, -4, 0, 16, 16, 32];
 

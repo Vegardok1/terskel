@@ -183,6 +183,8 @@ export class Lyd {
         if (f !== 'lodd' && this._ny('stot' + f, .05, niva)) this._spill('stot', f, { niva: STYRKE.stot[f] * niva * this._skjelv(.15), rate: klem(1.3 - .35 * niva, .8, 1.3) * this._skjelv(.1), pan, om: this.r() * .006, lys: 1500 + 17000 * niva });
       } else if (h.type === 'plask') {
         const n = klem(tall(h.niva, .5), .08, 1); if (this._ny('plask', .08, n)) this._spill('plask', 'vann', { niva: .62 * n * this._skjelv(.12), rate: klem(1.5 - .75 * klem(tall(h.stor, .15) * 3, 0, 1), .7, 1.5) * this._skjelv(.08), pan, lys: 2500 + 16000 * n });
+      } else if (h.type === 'flyt') { // stål som gir etter, stønner
+        const f = klangfarge(h.mat); if (this._ny('flyt', .5)) for (let i = 0; i < 3; i++) this._spill('knirk', f, { niva: STYRKE.knirk[f] * (1.1 - .25 * i), rate: (.5 + .07 * i) * this._skjelv(.06), pan, om: i * (.13 + this.r() * .08) });
       } else if (h.type === 'knirk') {
         const f = klangfarge(h.mat), b = tall(h.bruk, .9), k = klem((b - .75) / .25, .1, 1), s = this._kn[f] || (this._kn[f] = { t: -9, b: 0, n: 0 });
         if (naa - s.t > 2.5 || b > s.b + .02) { s.n = 0; s.b = b; } if (!this._ny('knirk' + f, .22 + .22 * Math.min(s.n, 8))) return; s.t = naa; s.n++; // står noe og knirker lenge uten å bli verre, gir vi oss etter hvert

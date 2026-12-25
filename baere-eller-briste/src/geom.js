@@ -20,6 +20,7 @@ export function centroid(f) {
   return A ? [X / A, Y / A] : [f[0][0][0], f[0][0][1]];
 }
 
+export const rotate = (f, v, x = 0, y = 0) => { if (!v) return f; const c = Math.cos(v), s = Math.sin(v); return f.map(r => r.map(p => [x + c * (p[0] - x) - s * (p[1] - y), y + s * (p[0] - x) + c * (p[1] - y)])); };
 export const translate = (f, dx, dy) => f.map(r => r.map(p => [p[0] + dx, p[1] + dy]));
 export const transform = (f, x, y, a) => { const c = Math.cos(a), s = Math.sin(a); return f.map(r => r.map(p => [x + c * p[0] - s * p[1], y + s * p[0] + c * p[1]])); };
 export const scale = (f, k) => f.map(r => r.map(p => [p[0] * k, p[1] * k]));

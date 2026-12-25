@@ -1,6 +1,7 @@
 // Scenene appen selv har med: åpningsbildet, den tomme benken i fire størrelser, og prøvebenken med ferdige forsøk.
 import { World } from './world.js';
 import * as G from './geom.js';
+import { stabel } from './stable.js';
 import { Heng } from './heng.js';
 import { skrift, monster } from './lag.js';
 import { strandbeist, pumpejekk, katapult, tacoma, virvelgata, vindtunnel, isfjell, vasaskip, pepperskip, skottene, klumsete } from './maskiner.js';
@@ -55,9 +56,32 @@ export function ordbru(ord, FONT, kg = 20) {
 function ordbred(w, f, b, gap, kg) { const sx = (gap + .1) / (b[2] - b[0]), sy = Math.min(sx, .3 / (b[3] - b[1])); return ordlast(w, f.map(q => q.map(r => r.map(p => [(p[0] - (b[0] + b[2]) / 2) * sx, .1402 + (p[1] - b[1]) * sy]))), kg); }
 function ordlast(w, f, kg) { for (const q of f) { const t = w.add({ type: 'del', flate: q, mat: 'akryl' }); if (t) t.merke = 'ordet'; } const r = w.bredde * .05; let topp = .1402; for (let i = -8; i <= 8; i++) for (let y = .5; y > topp; y -= .001) if (w.pick(i / 8 * r, y, 'del')) { topp = y; break; } w.add({ type: 'lodd', x: 0, y: topp + .0015, kg, str: r }); return w; }
 
+// En kasse full av skiver, og en presse som klemmer. Slik så de først kraftkjedene, i gjennomsiktig plast og polarisert lys
+function kraftkjeder() {
+  const w = tomBenk({}), b = .31; for (const s of [-1, 1]) w.add({ type: 'fast', flate: G.rect(s * (b + .025), .25, .05, .5) }).laast = 1; for (const f of stabel('kuler', -b + .002, .002, b - .002, .43, .036)) w.add({ type: 'del', flate: f, mat: 'akryl' });
+  w.add({ type: 'presse', x: 0, y: .5, bredde: 2 * b - .008, rate: 3200, maks: 19000 }); return w;
+}
+// Hver brikke er en fjerdedel høyere enn den forrige. Den minste velter den største likevel
+function domino() {
+  const w = tomBenk({}); let h = .026, x = -.47; const D = []; while (x + h < .66) { D.push([x, h]); x += h * .62; h *= 1.2; } D.forEach(([x, h], i) => { const f = G.rect(x, h / 2 + 2e-4, h * .17, h); w.add({ type: 'del', flate: i ? f : G.rotate(f, -.3, x + h * .085, 2e-4), mat: 'gran' }); }); // den første står på hell
+  return w;
+}
+function rivekule() {
+  const w = tomBenk({}); for (const f of stabel('mur', .12, 0, .5, .46, .046)) w.add({ type: 'del', flate: f, mat: 'gran' }); const p = [-.06, .98], L = .72, v = -1.05; w.add({ type: 'fast', flate: [[[-.42, 1], [.0, 1], [.0, 1.03], [-.42, 1.03]]] }).laast = 1; w.add({ type: 'fast', flate: G.rect(p[0], .985, .05, .03) }).laast = 1;
+  const K = w.add({ type: 'kule', x: p[0] + L * Math.sin(v), y: p[1] - L * Math.cos(v), kg: 60, str: .055 }); w.join({ type: 'tau', a: [p[0], .985], b: [K.x, K.y], B: K, lengde: L }); return w;
+}
+// Tre stålstenger i en skrustikke, og en rund ambolt å bøye dem rundt
+function smie() {
+  const w = tomBenk({}); w.mat = 'staal'; w.vist = 1 / 18; /* ekte bøy, uten overdrivelse */ const kloss = [[-.44, .1], [-.26, .1], [-.26, .62], [-.44, .62]]; w.add({ type: 'fast', flate: [kloss] }).laast = 1; w.add({ type: 'fast', flate: G.circle(.02, .24, .06, 72) }).laast = 1; w.add({ type: 'fast', flate: G.union([[[-.05, 0], [.09, 0], [.055, .06], [.045, .2], [-.005, .2], [-.015, .06]]], [G.circle(.02, .24, .03, 40)], 1e-4)[0] }).laast = 1;
+  for (const [y, h] of [[.5445, .004], [.43, .007], [.306, .011]]) { w.add({ type: 'del', flate: G.rect(.01, y, .72, h), mat: 'staal' }); for (const x of [-.33, -.285]) w.join({ type: 'bolt', x, y }); } return w;
+}
 export const FORSOK = [
   { id: 'heng', heng: true, navn: 'Heng den, snu den', tekst: 'Heng en kjetting fra taket og se den i speilet. Der blir den en perfekt bue. Gaudí tegnet slik.', ramme: [-4.2, -.3, 4.2, 5.3], lag: () => { const h = new Heng(); h.heng(.5, 1000); return h.bygg(); } },
   { id: 'navn', navn: 'Navnet ditt som bru', tekst: 'Skriv et ord i feltet. Bokstavene blir til stoff, og loddet står midt oppå. Hvor mye tåler navnet ditt?', ramme: [-.46, -.02, .46, .6], ord: true, lag: F => ordbru('NAVN', F) },
+  { id: 'rive', navn: 'Rivningskula', tekst: 'Seksti kilo i et tau, og en mur som bare står der. Bygg en bedre mur med Stable.', ramme: [-.78, -.02, .82, 1.06], lag: () => rivekule() },
+  { id: 'smie', navn: 'Smia', tekst: 'Stål ryker ikke, det bøyer seg og blir sånn. Ta tak ytterst i en stang og dra den rundt ambolten.', ramme: [-.46, -.02, .52, .72], lag: () => smie() },
+  { id: 'kraftkjeder', navn: 'Kraftkjedene', tekst: 'Kraften går ikke jevnt nedover i en haug. Den tar noen få veier, som lyn, og skivene ved siden av merker nesten ingenting.', ramme: [-.42, -.02, .42, .72], lag: () => kraftkjeder() },
+  { id: 'domino', navn: 'Domino', tekst: 'Hver brikke er en femtedel høyere enn den før. Den minste veier noen gram, og velter den største likevel.', ramme: [-.66, -.02, .72, .42], lag: () => domino() },
   { id: 'beist', navn: 'Strandbeistet', tekst: 'Elleve lengder, funnet av Theo Jansen, og så går det av seg selv. Se beina lyse når de bærer. Pennen tegner skrittet.', ramme: [-.42, -.02, .62, .56], folg: 'kropp', lag: () => strandbeist() },
   { id: 'avl', navn: 'Den som lærte å gå', tekst: 'Ti litt forskjellige utgaver løper om kapp. Den beste får ti nye barn, og så om igjen.', ramme: [-.6, 0, .9, .7], avl: true, lag: () => klumsete() },
   { id: 'isfjell', navn: 'Isfjellet', tekst: 'Ni tideler ligger under vann. Slipp det, så ruller det rundt til det finner roen. Tegn gjerne ditt eget.', ramme: [-27, 3, 27, 46], lag: () => isfjell() },

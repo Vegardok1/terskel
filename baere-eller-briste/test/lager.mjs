@@ -104,7 +104,7 @@ async function koder() {
 
 // ---------- forklaringer ----------
 const stotter = (w, x = .3) => { fast(w, -x - .02, 0, -x + .02, .1); fast(w, x - .02, 0, x + .02, .1); }, presse = (w, x, y, rate) => w.add({ type: 'presse', x, y: y + .008 * w.bredde, bredde: .03, rate });
-const kjor = (w, s, hver) => { w.budsjett = 1e9; for (let i = 0; i < s * 60; i++) { hver?.(w.tid); w.step(1 / 60); const e = w.drain().find(h => h.type === 'brudd'); if (e) return e; } return null; };
+const kjor = (w, s, hver) => { w.budsjett = 1e9; for (let i = 0; i < s * 60; i++) { hver?.(w.tid); w.step(1 / 60); const e = w.drain().find(h => h.type === 'brudd' || h.type === 'flyt'); if (e) return e; } return null; };
 const stav = (f, w, X = [-.05, 0, .05], topp = .74) => { w.add({ type: 'del', flate: f, mat: 'gran' }); for (const x of X) w.join({ type: 'feste', x, y: topp }); const b = w.add({ type: 'del', flate: G.rect(0, .34, .7, .05), mat: 'staal', t: .05 }); b.uknuselig = 1; for (const x of X) w.join({ type: 'feste', x, y: .355 }); return tyngder(w, .34, [0]); }; // stag: øverst fast, nederst henger en stålbjelke med en tung kule
 const tyngder = (w, y, S = [-1, 1]) => { const K = S.map(s => { const k = w.add({ type: 'kule', x: s * .3, y: y - .18, kg: 6000 / S.length }); w.join({ type: 'tau', a: [s * .3, y], b: [s * .3, y - .18] }); return k; }); return t => K.forEach(k => { k.pb.setGravityScale(.02 + t * .1); k.pb.setAwake(true); }); }; // som blir tyngre og tyngre
 const BRUDD = { // navn: [bygg verdenen, sekunder, slag, kort skal si, lang skal si, og skal ikke si]

@@ -16,6 +16,9 @@ export class Bygg {
   slipp() { this.bygg = this.w.save(); this.opphav = new Map(); this.sprekker = []; }
   tilbake() { if (!this.bygg) return this.w; const P = this.w.penner; this.w = World.load(this.bygg); this.w.penner.forEach((p, i) => { if (P[i]?.sti.length > 1) p.gammel = P[i].sti; }); this.bygg = null; tauplass(this.w); return this.w; }
 
+  // Det som står der nå, blir det du bygger videre på. Angre gir deg det du hadde før du slapp.
+  frys() { if (!this.bygg) return false; const naa = this.w.save(); this.fortid.push({ w: kopi(this.bygg), bygg: null, sprekker: [] }); this.framtid = []; this.w = World.load(naa); this.bygg = null; this.sprekker = []; this.opphav = new Map(); tauplass(this.w); return true; }
+
   // ---------- angre ----------
   _naa(levende) { return levende && this.bygg ? { w: this.w.save(), bygg: kopi(this.bygg), sprekker: this.sprekker } : { w: this.bygg ? kopi(this.bygg) : this.w.save(), bygg: null, sprekker: this.sprekker }; }
   husk() { this.fortid.push(this._naa(true)); if (this.fortid.length > 80) this.fortid.shift(); this.framtid = []; }
@@ -42,6 +45,17 @@ export class Bygg {
       if (!nye.length) continue; for (const t of andre) { w.remove(t); this._ut(t.id); } for (const l of ledd) { const n = w.join(l); if (n) this._innLedd(n); } ut.push(...nye);
     }
     tauplass(w); return ut;
+  }
+  // Mange løse deler på én gang. De regnes bare mot det som sto der fra før, ikke mot hverandre
+  stable(F, o = {}) {
+    const { w } = this, tol = w.tol, min = (w.bredde * .0035) ** 2, ut = [], H = w.ting.filter(t => t.type !== 'presse' && t.flate).map(t => w.verdensflate(t)).map(f => [f, boks(f)]), fri = f => { const b = boks(f), h = H.filter(q => naer(b, q[1], -tol * 2)).map(q => q[0]); return h.length ? G.difference(f, h, tol) : [f]; };
+    for (const f of o.fast || []) { const d = { type: 'fast', flate: f }, t = w.add(d); if (t) { ut.push(t); this._inn(t, d); } } for (const f of F) for (const d of fri(f)) if (G.area(d) > min) { const t = w.add({ type: 'del', flate: d, mat: o.mat, ...(o.ru && { ru: 1 }) }); if (t) { ut.push(t); this._innDel(t); } } if (o.bolter && ut.length === F.length) { for (const b of o.bolter) { const l = w.join({ type: 'bolt', x: b.x, y: b.y, ting: b.j < 0 ? [ut[b.i], ...w.ting.filter(t => t.type === 'fast' && w._b(t, b.x, b.y)).slice(0, 1)] : [ut[b.i], ut[b.j]] }); if (l) this._innLedd(l); } tauplass(w); } return ut;
+  }
+  // Kopier av noe, hver med sin plass { dx, dy, da } rundt p. Det som havner oppå noe annet, blir ikke med
+  gjenta(ting, plasser, p, egen) {
+    const { w } = this, T = [...ting], en = T.length === 1 && T[0].type === 'del' && !T[0].tann && !T[0].ru && !w.ledd.some(l => l.a === T[0] || l.b === T[0]) ? T[0] : null, ut = [];
+    if (en) { const f = w.verdensflate(en), o = { mat: en.mat.id, t: en.t === w.t ? undefined : en.t, egen }; for (const q of plasser) ut.push(...this.leggTil(G.translate(G.rotate(f, q.da, p[0], p[1]), q.dx, q.dy), o)); return ut; }
+    const H = w.ting.filter(t => t.type !== 'presse' && t.flate).map(t => w.verdensflate(t)).map(f => [f, boks(f)]), F = T.map(t => w.verdensflate(t)); for (const q of plasser) { const nye = F.map(f => G.translate(G.rotate(f, q.da, p[0], p[1]), q.dx, q.dy)); if (nye.some(f => { const b = boks(f); return H.some(h => naer(b, h[1], -w.tol * 4) && G.intersection(f, [h[0]], w.tol).reduce((s, d) => s + G.area(d), 0) > (w.bredde * .006) ** 2); })) continue; ut.push(...this.kopier(T, q.dx, q.dy, q.da, p)); H.push(...nye.map(f => [f, boks(f)])); } return ut;
   }
   // En ting som ikke er en del: lodd, kule, bil, presse
   penn(x, y) { const p = this.w.penn(x, y); if (p && this.bygg?.ting.some(t => t.id === p.t.id)) (this.bygg.penner ||= []).push({ ti: p.t.id, l: [...p.l] }); return p; }
@@ -77,9 +91,9 @@ export class Bygg {
     });
     const b = this.bygg; this.w = World.load(j); this.bygg = b; tauplass(this.w); return [...ids].map(i => this.w.ting.find(t => t.id === i)).filter(Boolean);
   }
-  kopier(ting, dx, dy) {
-    const j = this.w.save(), ids = new Set([...ting].map(t => t.gruppe || t.id)), nye = new Map(), ut = []; for (const o of j.ting) if (ids.has(o.id)) { const { id, laast, merke, ...r } = o; const t = this.w.add({ ...r, x: o.x + dx, y: o.y + dy }); if (t) { nye.set(id, t); ut.push(t); this._innDel(t, { ...r, x: o.x + dx, y: o.y + dy }); } }
-    for (const l of j.ledd) if (l.type !== 'tau' && nye.has(l.ai) && (!l.bi || nye.has(l.bi))) { const n = this.w.join({ type: l.type, x: l.x + dx, y: l.y + dy, ting: [nye.get(l.ai), nye.get(l.bi)].filter(Boolean), fart: l.fart, maks: l.maks }); if (n) this._innLedd(n); } return ut;
+  kopier(ting, dx, dy, da = 0, p = [0, 0]) {
+    const fl = (x, y) => { const q = rot(da, x - p[0], y - p[1]); return [p[0] + q[0] + dx, p[1] + q[1] + dy]; }, j = this.w.save(), ids = new Set([...ting].map(t => t.gruppe || t.id)), nye = new Map(), ut = []; for (const o of j.ting) if (ids.has(o.id)) { const { id, laast, merke, ...r } = o; const [x, y] = fl(o.x, o.y), n = { ...r, x, y, ...(da && { a: (o.a || 0) + da }) }, t = this.w.add(n); if (t) { nye.set(id, t); ut.push(t); this._innDel(t, n); } }
+    for (const l of j.ledd) if (l.type !== 'tau' && nye.has(l.ai) && (!l.bi || nye.has(l.bi))) { const [x, y] = fl(l.x, l.y), n = this.w.join({ type: l.type, x, y, ting: [nye.get(l.ai), nye.get(l.bi)].filter(Boolean), fart: l.fart, maks: l.maks }); if (n) this._innLedd(n); } return ut;
   }
 
   // ---------- det som brister ----------
@@ -92,7 +106,7 @@ export class Bygg {
 
   // ---------- føre endringer inn i det lagrede byggverket ----------
   _inn(t, o) { if (this.bygg) this.bygg.ting.push({ ...kopi(o), id: t.id }); }
-  _innDel(t, o) { if (this.bygg) this.bygg.ting.push(o ? { ...kopi(o), id: t.id } : { id: t.id, type: 'del', lokal: 1, ...(t.tann && { tann: t.tann }), mat: t.mat.id, t: t.t, x: t.x, y: t.y, a: t.a, flate: kopi(t.flate) }); this.opphav?.set(t.id, { id: t.id, x: 0, y: 0, a: 0 }); }
+  _innDel(t, o) { if (this.bygg) this.bygg.ting.push(o ? { ...kopi(o), id: t.id } : { id: t.id, type: 'del', lokal: 1, ...(t.tann && { tann: t.tann }), ...(t.ru && { ru: 1 }), mat: t.mat.id, t: t.t, x: t.x, y: t.y, a: t.a, flate: kopi(t.flate) }); this.opphav?.set(t.id, { id: t.id, x: 0, y: 0, a: 0 }); }
   _ut(id) { const b = this.bygg; if (!b) return; if (b.penner) b.penner = b.penner.filter(p => p.ti !== id); b.ting = b.ting.filter(o => o.id !== id); b.ledd = b.ledd.filter(l => l.ai !== id && l.bi !== id); }
   _byttI(g, nye) {
     const b = this.bygg, i = b ? b.ting.findIndex(o => o.id === g.id && o.type === 'del') : -1; if (i < 0) return; const B = b.ting[i], c = nye.map(n => rot(-g.a, n.x - g.x, n.y - g.y));

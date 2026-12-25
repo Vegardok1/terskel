@@ -10,6 +10,10 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Vind og vann:** luft eller vann strømmer rundt det du har bygd, med virvler du kan se, og dytter på det. En bru med feil kant begynner å danse, som Tacoma Narrows gjorde i 1940
 - **Sjø:** fyll på vann og se det flyte, krenge, ta inn vann og synke, i blikkstille eller uvær. Et isfjell ruller rundt til det finner roen, og Vasa kantrer i det første vindkastet, som i 1628
 - **La den utvikle seg:** tegn noe med en motor, ei fjær eller et skrog. Ti litt forskjellige utgaver løper om kapp, den beste får nye barn, og etter noen kull går det som bare falt
+- **Stål som bøyer seg:** ta tak i ei stang og dra den rundt ambolten. Den flyter der det blir for mye, fjærer litt tilbake, og blir stående bøyd med spenning låst inne
+- **Stable og gjenta:** dra ut en mur, en steinbue, en dominorekke, en pyramide, en haug med skiver eller ei hengebru, eller ta tak i det du har tegnet og få det på rad eller i ring
+- **Bygg videre herfra:** har noe bøyd seg, falt eller ramlet sammen til noe fint, blir det slik det står, det du bygger videre på
+- **Kraftkjeder:** klem på en kasse med skiver og se kraften gå gjennom haugen som lyn, slik man først så det i gjennomsiktig plast og polarisert lys
 - **Fri benk** fra lommestørrelse til bru på 60 meter, åtte materialer, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
 - **Farger mens du skjærer:** formen regnes på nytt med lasten fra sist, så du ser med en gang hva som bærer nå
@@ -53,12 +57,14 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Sjø: hvor dypt noe flyter, og om oppdriften er lik tyngden (`node test/sjo.mjs`) | under 0,5 % |
 | Sjø: rulletida mot metasenterformelen | under 1 % |
 | Sjø: hvor fort vann renner inn gjennom et hull (Torricelli) | 17 % |
+| Stål: bøyen som blir igjen når en bjelke har vært over flytegrensen (`node test/plast.mjs`) | 2 % |
+| Stål: lengde og areal etter en kvart omdreining | under 0,5 % |
 | Spenningen i et rundt hjørne mot Petersons kurve | 8 % |
 | Bruddseighet ved sprekk | under 13 % |
 | Energi ved spissen av en voksende sprekk (trepunktsbøying) | under 3 % |
 | Fargene mens du skjærer mot fargene når du slipper | 1–2 % |
 
-**Forenklet:** alt er tynne plater i ett plan, vinden går også bare i planet og er seigere enn ekte luft, så kreftene er riktige i størrelse, men ikke på prosenten, sjøen trykker som stille vann også i bølger, og skipene drar ikke vann med seg når de ruller, lasten på toppen av noe som står i trykk, regnes som holdt på plass sidelengs (appen sier fra når det betyr noe), bøyningene regnes som små, tre er like sterkt i alle retninger, stål ryker i stedet for å bøye seg varig, og støt er et energianslag, og en sprekk som løper, vises som om alt annet står stille. Bruk den til å lære og prøve ideer, ikke til å godkjenne noe folk skal stå på.
+**Forenklet:** alt er tynne plater i ett plan, vinden går også bare i planet og er seigere enn ekte luft, så kreftene er riktige i størrelse, men ikke på prosenten, sjøen trykker som stille vann også i bølger, og skipene drar ikke vann med seg når de ruller, lasten på toppen av noe som står i trykk, regnes som holdt på plass sidelengs (appen sier fra når det betyr noe), bøyningene regnes som små, tre er like sterkt i alle retninger, stål som bøyer seg, siger like fort uansett last, og bulken etter et slag er omtrentlig, steinene i en steinbue har ru fuger, og støt er et energianslag, og en sprekk som løper, vises som om alt annet står stille. Bruk den til å lære og prøve ideer, ikke til å godkjenne noe folk skal stå på.
 
 ## Bygg videre
 `docs/KONTRAKT.md` sier hva hver del gjør og hvordan de snakker sammen. Et nytt materiale er én linje i `src/materials.js`. Et nytt oppdrag er ett objekt i `oppdrag/alle.js`, og `node test/oppdrag.mjs` sjekker at det kan løses.
@@ -67,6 +73,8 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 |---|---|
 | `src/fem.js`, `mesh.js`, `world.js`, `fordel.js` | fysikken |
 | `src/vind.js`, `sjo.js` | strømmen rundt tingene, og sjøen de flyter i |
+| `src/plast.js` | stål som flyter og blir stående bøyd |
+| `src/stable.js` | mur, steinbue, domino, pyramide, haug og hengebru |
 | `src/avl.js` | tegninger som utvikler seg |
 | `src/gjensyn.js` | bruddet i sakte film: opptak, sprekk og kamera |
 | `src/tone.js`, `heng.js`, `plakat.js` | toner, kjettingen i speilet, plakaten |

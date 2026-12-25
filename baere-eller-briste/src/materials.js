@@ -5,7 +5,7 @@ export const MATERIALER = {
   pla: { id: 'pla', navn: '3D-print (PLA)', E: 3.3e9, nu: .36, rho: 1240, ft: 45e6, fc: 70e6, Kc: 2.5e6, mu: .4, sprett: .2, farge: '#f2c9a0', klar: .8, orden: 6, sprutt: .2, ujevn: .1, lyd: 'plast', kilde: 'Typisk for tett print som ligger flatt' },
   gran: { id: 'gran', navn: 'Gran', E: 11e9, nu: .35, rho: 450, ft: 40e6, fc: 35e6, Kc: 5e6, mu: .5, sprett: .2, farge: '#e3b777', klar: .55, orden: 5, sprutt: .1, ujevn: .35, lyd: 'tre', kilde: 'Omtrent C24 uten kvist, regnet likt i alle retninger' },
   betong: { id: 'betong', navn: 'Betong', E: 30e9, nu: .2, rho: 2400, ft: 2.9e6, fc: 38e6, Kc: 1.1e6, mu: .6, sprett: .05, farge: '#b9b6ae', klar: .4, orden: 4, sprutt: .3, ujevn: .3, lyd: 'stein', kilde: 'C30/37 uten armering, NS-EN 1992' },
-  staal: { id: 'staal', navn: 'Stål', E: 210e9, nu: .3, rho: 7850, ft: 360e6, fc: 360e6, fy: 235e6, mu: .4, sprett: .2, farge: '#b8c4cf', klar: .5, orden: 5, sprutt: 0, ujevn: .05, lyd: 'metall', kilde: 'S235, flytegrense 235 MPa' },
+  staal: { id: 'staal', navn: 'Stål', E: 210e9, nu: .3, rho: 7850, ft: 360e6, fc: 360e6, fy: 235e6, duktil: .22, mu: .4, sprett: .2, farge: '#b8c4cf', klar: .5, orden: 5, sprutt: 0, ujevn: .05, lyd: 'metall', kilde: 'S235, flytegrense 235 MPa' },
   is: { id: 'is', navn: 'Is', E: 9e9, nu: .33, rho: 917, ft: 1.4e6, fc: 6e6, Kc: .12e6, mu: .06, sprett: .1, farge: '#bfe4f5', klar: .95, orden: 5, sprutt: 1.2, ujevn: .16, lyd: 'glass', kilde: 'Ferskvannsis ved −10 °C' },
   pepperkake: { id: 'pepperkake', navn: 'Pepperkake', E: .6e9, nu: .3, rho: 650, ft: .9e6, fc: 3e6, Kc: .08e6, mu: .7, sprett: .05, farge: '#b8713a', klar: .35, orden: 4, sprutt: .5, ujevn: .4, lyd: 'kjeks', kilde: 'Anslag fra målinger på tørr kjeks' },
 };

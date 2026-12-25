@@ -2,6 +2,7 @@
 // Hvert verktøy har ned, flytt, opp og tegn, og låner magneten og målene av Verktoy (v). Geometrien ligger i lag.js.
 import * as G from './geom.js';
 import * as L from './lag.js';
+import { stabel, vederlag, hengebru } from './stable.js';
 import { lengde, grader, vekt, prosent, tall, kraft } from './tall.js';
 export const stivhet = k => (k < 950 ? `${tall(k, 2)}\u00a0N/m` : k < 9.5e5 ? `${tall(k / 1e3, 2)}\u00a0N/mm` : `${tall(k / 1e6, 2)}\u00a0kN/mm`);
 
@@ -57,6 +58,33 @@ export const NYE = {
     F(v) { const { a, b, app } = v; return Math.min(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * v.k < 12 ? null : L.fagverk(a.x, a.y, b.x, b.y, v.br, app.fagtype, app.felt); },
     opp(v) { const F = this.F(v); if (!F && Math.hypot(v.b.x - v.a.x, v.b.y - v.a.y) * v.k > 40) v.app.ui.si('Dra på skrå, så får fagverket både lengde og høyde.', 3600); return F ? [L.fagverkflate(F, v.w.tol)] : null; },
     tegn(v, x, T) { const { a, b } = v, m = v.snapp || v.svev; if (!a) { if (m) pil({ app: v.app, k: v.k, br: 0 }, x, T, m, m.slag); return; } const F = this.F(v), [p, q] = [X(v, [a.x, a.y]), X(v, [b.x, b.y])]; x.setLineDash([2, 5]); x.strokeStyle = T.dempet; x.lineWidth = 1; x.strokeRect(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])); x.setLineDash([]); if (!F) return; const l = F.staver.reduce((s, [c, d]) => s + Math.hypot(c[0] - d[0], c[1] - d[1]), 0); visForm(v, x, T, F.staver.map(s => G.stroke(s, v.br, v.w.tol)[0]), l * v.br * .97, [`${lengde(Math.abs(b.x - a.x))} × ${lengde(Math.abs(b.y - a.y))}`, `${F.n} felt`], F.staver); },
+  },
+  // Dra ut en ramme, og den fylles med løse deler: mur, steinbue, domino, pyramide eller en haug med kuler
+  stable: {
+    ned(v, p) { v.a = v.magnet(p); v.b = { ...v.a }; return true; }, flytt(v, p) { v.b = v.magnet(p, v.a, 'boks'); },
+    // Det høyeste som bærer under [x0, x1], og som ikke er over y
+    bunn(v, x0, x1, y) { let b = null; for (const { ringer } of v.app.kanter()) for (const { q } of ringer) for (let i = 0; i < q.length; i++) { const c = q[i], d = q[(i + 1) % q.length]; if (c[0] <= d[0] || Math.abs(c[1] - d[1]) > Math.abs(c[0] - d[0]) * .02 || Math.min(c[0], d[0]) > x1 || Math.max(c[0], d[0]) < x0) continue; const h = Math.max(c[1], d[1]); if (h <= y + 9 / v.k && (b === null || h > b)) b = h; } return b; },
+    F(v, a = v.a, b = v.b) {
+      if (v.app.stabelslag === 'hengebru') { const B = v.w.bredde, l = Math.hypot(b.x - a.x, b.y - a.y) * v.k > 14; return hengebru(l ? [a.x, a.y] : [a.x - .3 * B, a.y], l ? [b.x, b.y] : [a.x + .3 * B, a.y], B * .03 * v.app.stabelstr); }
+      const { app } = v, B = v.w.bredde, slag = app.stabelslag, dra = Math.hypot(b.x - a.x, b.y - a.y) * v.k > 14, W = dra ? Math.abs(b.x - a.x) : B * { domino: .62, steinbue: .5, kuler: .3 }[slag] || B * .36; let x0 = dra ? Math.min(a.x, b.x) : a.x - W / 2, y0 = dra ? Math.min(a.y, b.y) : a.y, H = dra ? Math.abs(b.y - a.y) : B * ({ domino: .09, steinbue: .16, kuler: .22 }[slag] || .24); const g = this.bunn(v, x0, x0 + W, y0); if (g !== null && (!dra || Math.abs(g - y0) * v.k < 18)) y0 = g; if (slag === 'domino' && dra && H < B * .05) H = B * .09;
+      const s = B * .03 * app.stabelstr, r = [x0, y0, x0 + W, y0 + H, s]; return { F: stabel(slag, ...r), fast: slag === 'steinbue' ? vederlag(...r) : [], r };
+    },
+    opp(v) { const q = this.F(v); if (!q.F.length) { v.app.ui.si('Dra ut en større ramme, eller velg mindre deler.', 3600); return null; } v.app.byggStabel(q); return null; },
+    tegn(v, x, T) { const m = v.a || v.snapp || v.svev; if (!m || (!v.a && v.app.modus !== 'bygger')) return; const q = v.a ? this.F(v) : this.F(v, m, m); if (!q.F.length) return; x.save(); if (!v.a) x.globalAlpha = .5; if (q.fast?.length) { x.beginPath(); for (const f of q.fast) vei(v, x, f); x.fillStyle = T.dempet; x.fill(); } visForm(v, x, T, q.F, q.F.reduce((s, f) => s + G.area(f), 0), [q.F.length + (q.bolter ? ' planker' : ' deler')]); if (q.bolter) { x.fillStyle = T.na; for (const l of q.bolter) { const [u, w] = X(v, [l.x, l.y]); x.beginPath(); x.arc(u, w, 2.5, 0, 7); x.fill(); } } x.restore(); },
+  },
+  // Ta tak i noe og dra dit den neste skal stå, eller dit ringen skal ha midten
+  gjenta: {
+    ned(v, p) { const t = v.w.pick(p.x, p.y); if (!t || t.laast || t.type === 'fast' || t.type === 'presse' || t.type === 'kasse' || t.type === 'hjul') { v.app.lyd.klikk('feil'); v.app.ui.si('Ta tak i noe du har laget, og dra.', 3000); return false; } v.a = { x: p.x, y: p.y }; v.b = { ...v.a }; v.T = [...v.S.sammen(t)]; const B = v.T.map(t => G.bounds(v.w.verdensflate(t))); v.B = [Math.min(...B.map(b => b[0])), Math.min(...B.map(b => b[1])), Math.max(...B.map(b => b[2])), Math.max(...B.map(b => b[3]))]; return true; },
+    flytt(v, p) {
+      const { a, app } = v; let x = p.x, y = p.y; if (app.magnet && !p.alt) { if (app.gjentaRing) { const m = v.magnet(p); x = m.x; y = m.y; if (Math.abs(x - (v.B[0] + v.B[2]) / 2) * v.k < 9) x = (v.B[0] + v.B[2]) / 2; } else { const l = v.w.bredde * 2e-4, s = app.rute() / 2, naer = (d, w) => { const q = Math.sign(d) * (w + l); return Math.abs(d - q) * v.k < 8 ? q : Math.abs(d) * v.k < 7 ? 0 : Math.round(d / s) * s; }; x = a.x + naer(x - a.x, v.B[2] - v.B[0]); y = a.y + naer(y - a.y, v.B[3] - v.B[1]); } } v.b = { x, y };
+    },
+    plasser(v) { const { a, b, app } = v, n = app.gjentaN; if (Math.hypot(b.x - a.x, b.y - a.y) * v.k < 10) return []; return Array.from({ length: n - 1 }, (_, i) => (app.gjentaRing ? { dx: 0, dy: 0, da: 2 * Math.PI * (i + 1) / n } : { dx: (b.x - a.x) * (i + 1), dy: (b.y - a.y) * (i + 1), da: 0 })); },
+    opp(v) { const P = this.plasser(v); if (P.length) v.app.gjentaDette(v.T, P, [v.b.x, v.b.y]); return null; },
+    tegn(v, x, T) {
+      if (!v.a) { const s = v.svev, t = s && v.w.pick(s.x, s.y); if (t && !t.laast && t.type !== 'fast' && t.type !== 'presse') { x.beginPath(); vei(v, x, v.w.verdensflate(t)); x.strokeStyle = T.na; x.lineWidth = 2; x.stroke(); } return; }
+      const { app, a, b } = v, P = this.plasser(v), F = v.T.map(t => v.w.verdensflate(t)), C = app.matfarge(), S = [b.x, b.y]; x.beginPath(); for (const q of P) for (const f of F) vei(v, x, G.translate(G.rotate(f, q.da, S[0], S[1]), q.dx, q.dy)); x.fillStyle = C.fyll; x.fill(); x.strokeStyle = C.strek; x.lineWidth = 1.5; x.stroke(); const [u, w] = X(v, S), [p, q] = X(v, [a.x, a.y]); x.strokeStyle = T.na; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(p, q); x.lineTo(u, w); x.stroke(); x.setLineDash([]); ring(x, u, w, app.gjentaRing ? 6 : 4, T.na, 2);
+      if (P.length) app.lapp(v.p, [app.gjentaRing ? `${P.length + 1} i ring` : `${P.length + 1} på rad`, app.gjentaRing ? `R ${lengde(Math.hypot(b.x - a.x, b.y - a.y))}` : lengde(Math.hypot(b.x - a.x, b.y - a.y))]);
+    },
   },
   // Dra ut fra midten. Hjulet får tenner som passer til alle andre hjul, og smetter på plass når det kommer inntil et annet
   tannhjul: {
