@@ -4,6 +4,8 @@ import polygonClipping from '../lib/polygon-clipping.js';
 
 export const ringArea = r => { let a = 0; for (let i = 0, n = r.length, p = r[n - 1]; i < n; p = r[i++]) a += p[0] * r[i][1] - r[i][0] * p[1]; return a / 2; };
 export const area = f => f.reduce((s, r, i) => s + (i ? -1 : 1) * Math.abs(ringArea(r)), 0);
+// Annet arealmoment om nullpunktet, ∫(x² + y²) dA
+export const treghet = f => f.reduce((s, r, k) => { let J = 0, A = 0; for (let i = 0, n = r.length; i < n; i++) { const p = r[i], q = r[(i + 1) % n], c = p[0] * q[1] - q[0] * p[1]; A += c; J += c * (p[0] * p[0] + p[0] * q[0] + q[0] * q[0] + p[1] * p[1] + p[1] * q[1] + q[1] * q[1]); } return s + (k ? -1 : 1) * Math.abs(J) / 12; }, 0);
 export const perimeter = f => f.reduce((s, r) => s + ringLength(r), 0);
 export const ringLength = r => { let l = 0; for (let i = 0, n = r.length; i < n; i++) { const a = r[i], b = r[(i + 1) % n]; l += Math.hypot(b[0] - a[0], b[1] - a[1]); } return l; };
 export const bounds = f => { const b = [Infinity, Infinity, -Infinity, -Infinity]; for (const p of f[0]) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); } return b; };

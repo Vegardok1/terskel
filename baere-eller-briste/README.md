@@ -9,6 +9,7 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Maskiner:** motorer, fjærer og tannhjul med ekte tannform, og en penn som tegner veien et punkt går. Et strandbeist på 40 deler går av seg selv, med spenningen i hvert ledd regnet ut mens det går
 - **Vind og vann:** luft eller vann strømmer rundt det du har bygd, med virvler du kan se, og dytter på det. En bru med feil kant begynner å danse, som Tacoma Narrows gjorde i 1940
 - **Sjø:** fyll på vann og se det flyte, krenge, ta inn vann og synke, i blikkstille eller uvær. Et isfjell ruller rundt til det finner roen, og Vasa kantrer i det første vindkastet, som i 1628
+- **La den utvikle seg:** tegn noe med en motor, ei fjær eller et skrog. Ti litt forskjellige utgaver løper om kapp, den beste får nye barn, og etter noen kull går det som bare falt
 - **Fri benk** fra lommestørrelse til bru på 60 meter, åtte materialer, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
 - **Farger mens du skjærer:** formen regnes på nytt med lasten fra sist, så du ser med en gang hva som bærer nå
@@ -66,6 +67,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 |---|---|
 | `src/fem.js`, `mesh.js`, `world.js`, `fordel.js` | fysikken |
 | `src/vind.js`, `sjo.js` | strømmen rundt tingene, og sjøen de flyter i |
+| `src/avl.js` | tegninger som utvikler seg |
 | `src/gjensyn.js` | bruddet i sakte film: opptak, sprekk og kamera |
 | `src/tone.js`, `heng.js`, `plakat.js` | toner, kjettingen i speilet, plakaten |
 | `src/lag.js`, `formverk.js`, `maskiner.js` | formene verktøyene lager, og maskinene |

@@ -29,7 +29,7 @@ export const NYE = {
       const e = v.magnet(p); if (!p.alt && v.app.magnet && Math.abs(e.y - v.a.y) * v.k < 9) e.y = v.a.y; v.b = e; const fra = v.B?.v; v.B = L.finnBue(P, [v.a.x, v.a.y], [e.x, e.y]); if (v.B && fra !== v.B.v && [Math.PI, Math.PI / 2].includes(v.B.v)) v.app.lyd.klikk('tegn');
     },
     flate(v) { const B = v.B; if (!B) return null; let f = [0, 0]; if (!B.ring) { const s = B.side, t = a => [-s * -Math.sin(a), -s * Math.cos(a)], a1 = B.a0 + s * B.v, u = t(B.a0), w = t(a1), m = v.br * .9; f = [nedI(v, B.a, u[0], u[1], m), nedI(v, B.b, -w[0], -w[1], m)]; } return L.bueflate(B, v.br, Math.max(v.w.tol * .4, .15 / v.k), f); },
-    opp(v) { const f = this.flate(v); return f ? [f] : null; },
+    opp(v) { const f = this.flate(v); if (v.B && !v.B.ring && v.B.v < .06) v.app.ui.si('Den ble rett. Dra i en bue, så retter den seg etter hånda di.', 3600); return f ? [f] : null; },
     tegn(v, x, T) {
       const { B, a } = v, m = v.snapp || v.svev; if (!a) { if (m) pil(v, x, T, m, m.slag); return; } if (!B) return; const f = this.flate(v), A = B.R * B.v * v.br; if (!f) return; visForm(v, x, T, [f], A, B.ring ? [`Ø ${lengde(2 * B.R)}`] : [`R ${lengde(B.R)}`, grader(B.v)]);
       const [u, w] = X(v, [B.x, B.y]); x.strokeStyle = T.dempet; x.lineWidth = 1; x.beginPath(); x.moveTo(u - 5, w); x.lineTo(u + 5, w); x.moveTo(u, w - 5); x.lineTo(u, w + 5); if (!B.ring) { x.setLineDash([3, 4]); x.moveTo(...X(v, B.a)); x.lineTo(u, w); x.lineTo(...X(v, B.b)); } x.stroke(); x.setLineDash([]);
@@ -55,7 +55,7 @@ export const NYE = {
   fagverk: {
     ned(v, p) { v.a = v.magnet(p); v.b = { ...v.a }; return true; }, flytt(v, p) { v.b = v.magnet(p, v.a, 'boks'); },
     F(v) { const { a, b, app } = v; return Math.min(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * v.k < 12 ? null : L.fagverk(a.x, a.y, b.x, b.y, v.br, app.fagtype, app.felt); },
-    opp(v) { const F = this.F(v); return F ? [L.fagverkflate(F, v.w.tol)] : null; },
+    opp(v) { const F = this.F(v); if (!F && Math.hypot(v.b.x - v.a.x, v.b.y - v.a.y) * v.k > 40) v.app.ui.si('Dra på skrå, så får fagverket både lengde og høyde.', 3600); return F ? [L.fagverkflate(F, v.w.tol)] : null; },
     tegn(v, x, T) { const { a, b } = v, m = v.snapp || v.svev; if (!a) { if (m) pil({ app: v.app, k: v.k, br: 0 }, x, T, m, m.slag); return; } const F = this.F(v), [p, q] = [X(v, [a.x, a.y]), X(v, [b.x, b.y])]; x.setLineDash([2, 5]); x.strokeStyle = T.dempet; x.lineWidth = 1; x.strokeRect(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])); x.setLineDash([]); if (!F) return; const l = F.staver.reduce((s, [c, d]) => s + Math.hypot(c[0] - d[0], c[1] - d[1]), 0); visForm(v, x, T, F.staver.map(s => G.stroke(s, v.br, v.w.tol)[0]), l * v.br * .97, [`${lengde(Math.abs(b.x - a.x))} × ${lengde(Math.abs(b.y - a.y))}`, `${F.n} felt`], F.staver); },
   },
   // Dra ut fra midten. Hjulet får tenner som passer til alle andre hjul, og smetter på plass når det kommer inntil et annet

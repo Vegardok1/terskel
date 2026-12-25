@@ -37,7 +37,7 @@ export class Verktoy {
     const { k, w } = this, r = (p.beroring ? 13 : 8) / k; let x = p.x, y = p.y; if (p.alt || !this.app.magnet) return { x, y }; const akse = this.app.speiler && speiles(this.v) && Math.abs(x - this.app.speilX) < r ? this.app.speilX : null; if (akse !== null) { x = akse; p = { ...p, x }; }
     const e = this._ende(x, y, r * 1.25); if (e && !(fra && Math.hypot(e.x - fra.x, e.y - fra.y) * k < 6)) return { ...e, slag: 'hjorne', knute: true };
     let best = null, bd = r, kant = null, kd = Infinity;
-    for (const { b, ringer, t: ting } of this.app.kanter()) { if (ting?.tann) continue; /* tenner og hull i et tannhjul er ikke noe å sikte på */
+    for (const { b, ringer, t: ting } of this.app.kanter()) { if (ting?.tann || (ting?.type === 'kule' && harBredde(this.v)) || (ting?.type === 'lodd' && w.hav && harBredde(this.v))) continue; /* tenner og hull i et tannhjul er ikke noe å sikte på, og ei kule eller noe som skal om bord, skal ikke dra streken til seg */
       const re = ting?.type === 'del' ? r * .75 : r * 1.6; /* det som står fast, og loddet, drar litt hardere enn det du har tegnet selv */ if (x < b[0] - re || x > b[2] + re || y < b[1] - re || y > b[3] + re) continue;
       for (const { q, hjorner } of ringer) { for (const h of hjorner) { const d = Math.hypot(h[0] - x, h[1] - y); if (d < bd) { bd = d; best = h; } } if (!best) for (let i = 0; i < q.length; i++) { const a = q[i], c = q[(i + 1) % q.length], dx = c[0] - a[0], dy = c[1] - a[1], l = dx * dx + dy * dy; if (!l) continue; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l)), e = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(e[0] - x, e[1] - y); if (d < re && d < kd) { kd = d; kant = e; } } }
     }
@@ -115,7 +115,7 @@ export class Verktoy {
   }
   _radius(p) { let r = Math.hypot(p.x - this.a.x, p.y - this.a.y); const s = this.app.rute(); if (!p.alt && this.app.magnet) { const n = Math.round(2 * r / s) * s / 2; if (Math.abs(n - r) * this.k < 4) r = n; } return { x: this.a.x + r, y: this.a.y, r }; }
   avbryt() {
-    const { app } = this; if (this.v === 'hand' && this.drar) this._slippFlytt(true); if (this.v === 'visk' && this.a && !this.n) app.S.glem(); if (this.v === 'foler') app.foler = null; app.S.w.release(); this._nullstill(); }
+    const { app } = this; if (app.S.w.sjo) app.S.w.sjo.hand = null; if (this.drar?.slag === 'vann' || this.drar?.slag === 'bolge') this.drar = null; if (this.v === 'hand' && this.drar) this._slippFlytt(true); if (this.v === 'visk' && this.a && !this.n) app.S.glem(); if (this.v === 'foler') app.foler = null; app.S.w.release(); this._nullstill(); }
   _nullstill() { this.a = this.b = this.pts = this.B = this.H = this.M = null; this.drar = null; this.snapp = null; this.skrevet = ''; this._e = null; }
   // Med speilet på kommer alt på begge sider av midten
   _speilet(F) { const { app } = this; return app.speiler && speiles(this.v) ? [...F, ...F.map(f => speil(f, app.speilX))] : F; }
@@ -161,13 +161,14 @@ export class Verktoy {
   // ---------- hånda ----------
   _handNed(p) {
     const { app } = this; const gaar = app.modus === 'gar', nær = (p.beroring ? 18 : 7) / this.k;
-    if (gaar) { let t = null; for (const [dx, dy] of RUNDT) if ((t = app.S.w.grab(p.x + dx * nær, p.y + dy * nær))) break; if (!t) return false; app.S.w.pull(p.x, p.y); this.a = p; app.tok(t); return true; }
+    if (gaar) { let t = null; for (const [dx, dy] of RUNDT) if ((t = app.S.w.grab(p.x + dx * nær, p.y + dy * nær))) break; if (!t) { const s = app.S.w.sjo; if (s && p.y < s.hoydeVed(p.x) + 14 / this.k) { this.a = p; this.drar = { slag: 'bolge' }; s.hand = { x: p.x, y: s.hoydeVed(p.x) }; return true; } return false; } app.S.w.pull(p.x, p.y); this.a = p; app.tok(t); return true; }
     if (app.valgt && this._haandtak && Math.hypot(p.sx - this._haandtak[0], p.sy - this._haandtak[1]) < (p.beroring ? 24 : 14)) { const T = app.valgteTing(); this.a = p; this.drar = { slag: 'dreie', ting: [...T], med: [...app.S.sammen(T[0])], p: this._midt, v0: Math.atan2(p.y - this._midt[1], p.x - this._midt[0]), da: 0, dx: 0, dy: 0 }; this._husk(); return true; }
     const x = app.treffAlt(p); if (x?.ledd) { app.velg({ ledd: app.S.w.ledd.indexOf(x.ledd) }); return true; } if (!x?.ting) { app.velg(null); const h = app.S.w.hav; if (h && !app.oppdrag && Math.abs(p.y - h.y) * this.k < (p.beroring ? 22 : 11)) { app.S.husk(); this.a = p; this.drar = { slag: 'vann', y0: h.y, ting: [], med: [] }; return true; } return false; }
     app.velg({ ting: x.ting.gruppe || x.ting.id }); this.a = p; this.drar = { slag: 'flytt', ting: [x.ting], med: [...app.S.sammen(x.ting)], dx: 0, dy: 0, da: 0, p: [0, 0] }; this._husk(); return true;
   }
   _husk() { const d = this.drar; d.plass = d.med.map(t => [t, t.x, t.y, t.a]); d.ledd = this.w.ledd.map(l => [l, l.x, l.y]); d.bb = d.med.map(t => G.bounds(this.w.verdensflate(t))).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]); }
   _handFlytt(p) {
+    if (this.drar?.slag === 'bolge') { const s = this.app.S.w.sjo; if (s) s.hand = { x: p.x, y: p.y }; return; }
     if (this.drar?.slag === 'vann') { const { app } = this, B = app.S.w.bredde, y = +Math.max(.05 * B, Math.min(.9 * B, this.drar.y0 + p.y - this.a.y)).toPrecision(3); app.S.w.hav = { ...app.S.w.hav, y }; if (app.S.bygg) app.S.bygg.hav = { ...app.S.w.hav }; app.lapp({ sx: p.sx + 14, sy: p.sy - 14 }, [`vannet står ${lengde(y)} høyt`], false, true); app.rordBilde(); return; }
     const { app } = this; if (app.modus === 'gar') { app.S.w.pull(p.x, p.y); return; } const d = this.drar; if (!d) return; let dx = p.x - this.a.x, dy = p.y - this.a.y; if (!d.i && Math.hypot(p.sx - this.a.sx, p.sy - this.a.sy) < 5) return; d.i = true;
     if (d.slag === 'dreie') { let v = Math.atan2(p.y - d.p[1], p.x - d.p[0]) - d.v0; const n = Math.round(v / (Math.PI / 12)) * Math.PI / 12; if (!p.alt && Math.abs(n - v) < .07) v = n; d.da = v; d.dx = d.dy = 0; }
@@ -175,7 +176,7 @@ export class Verktoy {
     const c = Math.cos(d.da), s = Math.sin(d.da), fl = (x, y) => [d.p[0] + c * (x - d.p[0]) - s * (y - d.p[1]) + d.dx, d.p[1] + s * (x - d.p[0]) + c * (y - d.p[1]) + d.dy]; for (const [t, x, y, a] of d.plass) { [t.x, t.y] = fl(x, y); t.a = a + d.da; } const M = new Set(d.med); for (const [l, x, y] of d.ledd) if (l.type === 'tau') { l.p = this.w._ver(l.a, l.la); l.q = this.w._ver(l.b, l.lb); } else if (M.has(l.a) || M.has(l.b)) [l.x, l.y] = fl(x, y); app.rordBilde();
   }
   _slippFlytt(av) { const d = this.drar; if (!d?.i) return; for (const [t, x, y, a] of d.plass) { t.x = x; t.y = y; t.a = a; } for (const [l, x, y] of d.ledd) if (l.type !== 'tau') { l.x = x; l.y = y; } else { l.p = this.w._ver(l.a, l.la); l.q = this.w._ver(l.b, l.lb); } this.linjer = null; if (!av) this.app.flyttTing(d.med, d.dx, d.dy, d.da, d.p); }
-  _handOpp() { const { app } = this; if (this.drar?.slag === 'vann') { this.drar = null; app.endret(); return; } if (app.modus === 'gar' || app.S.w.grip) { app.S.w.release(); app.slapp(); return; } this._slippFlytt(false); }
+  _handOpp() { const { app } = this; if (this.drar?.slag === 'bolge') { if (app.S.w.sjo) app.S.w.sjo.hand = null; this.drar = null; return; } if (this.drar?.slag === 'vann') { this.drar = null; app.endret(); return; } if (app.modus === 'gar' || app.S.w.grip) { app.S.w.release(); app.slapp(); return; } this._slippFlytt(false); }
 
   // ---------- forhåndsvisningen ----------
   tegn(x, T) {
