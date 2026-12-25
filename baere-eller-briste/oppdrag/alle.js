@@ -1,8 +1,9 @@
 // Oppdragene. Hvert har én ny idé. Alt er i meter, kilo og newton, y peker opp.
 // losning er kjørt i test/oppdrag.mjs. Den erstatter start når det finnes en.
 import { tannhjul, inngrep } from '../src/lag.js';
-import { translate } from '../src/geom.js';
+import { egg, translate } from '../src/geom.js';
 import { dekke, dekkfjaerer, skrog, vasaskrog, VASA } from '../src/maskiner.js';
+import { magnetkg } from '../src/magnet.js';
 import { boks, mange, skive, strek, planke, samle, uten, passe, hull } from './form.js';
 
 const fast = flate => ({ type: 'fast', flate }), del = (flate, o) => ({ type: 'del', flate, ...o }), bolt = (x, y) => ({ type: 'bolt', x, y }), feste = (x, y) => ({ type: 'feste', x, y }), tau = (a, b) => ({ type: 'tau', a, b });
@@ -48,6 +49,11 @@ const takSone = [-.17, .12, .17, .21];
 // Klang: staven henger i to tau, og buen er det man filer bort under
 const stavTau = (x, h, y) => [-1, 1].map(s => tau([s * x, h - .004], [s * x, y + .01]));
 const stembue = (w, d) => { const n = 24, p = []; for (let i = 0; i <= n; i++) { const q = 1 - 2 * i / n; p.push([q * w / 2, d * (1 - q * q)]); } return [[[-w / 2, -.01], [w / 2, -.01], ...p]]; };
+
+const rammeRundt = (R, y, b) => [boks(-R - b / 2, y - R - b / 2, R + b / 2, y + R + b / 2)[0], [...boks(-R + b / 2, y - R + b / 2, R - b / 2, y + R - b / 2)[0]].reverse()];
+const mg = (x, y, r, a) => ({ type: 'kule', mag: 1, x, y, str: r, a: a * Math.PI / 2, kg: magnetkg(r, .01) }), fest2 = (x, y) => ({ type: 'feste', x, y }), svevplate = boks(-.1098, .08, .1098, .12);
+const naaler = mange([.6, 1.185], [-.6, 1.185], [-.6, 1.15], ...Array.from({ length: 20 }, (_, i) => [[-.6 + i * .06 + .012, 1.15], [-.6 + i * .06 + .03, 1.09], [-.6 + i * .06 + .048, 1.15]]).flat(), [.6, 1.15]), bal = (x, y, r = .192) => ({ type: 'kule', loft: 1, x, y, str: r, kg: .01 });
+const SV = { x: -.12 + .7 * Math.sin(-55 * Math.PI / 180), y: .95 - .7 * Math.cos(-55 * Math.PI / 180) }; // kula i «Støtfangeren» henger ut til siden i et tau
 
 export const OPPDRAG = [
   // ==================== 1 ====================
@@ -102,11 +108,25 @@ export const OPPDRAG = [
     losning: { ting: [del(uten(kake, mange([.041, -.001], [.049, -.001], [.045, .012]), mange([-.101, .008], [-.02, .031], [-.101, .031]), mange([.101, .008], [.101, .031], [.02, .031])))], ledd: [] } },
 
   { id: 'glasset', taalerBrudd: true, navn: 'Lillebror og kula', kapittel: 'Der det sprekker', tekst: 'Lillebror slipper snart en kule på to kilo over glassbordet. Redd bordet, det du bygger får gjerne ryke.',
-    hint: ['Du kan bygge et tak over bordet, eller legge noe rett på glasset.', 'Noe som gir litt etter, stopper kula mykere enn noe som er stivt.'],
-    laer: 'Energien i fallet må bli til bøyning et sted, og det som gir etter, får kula til å stoppe med mindre kraft.',
+    hint: ['Du kan bygge et tak over bordet, eller legge noe rett på glasset.', 'Akryl kan bøye seg mye lenger enn glass før den ryker. Gran splintres.', 'En akrylplate på en centimeter rett på bordet holder. Et skjevt tak av gran kan bli lettere, men er et lykketreff.'],
+    laer: 'Energien i fallet må bli til bøyning et sted, og akryl kan bøyes mye lenger enn glass før den ryker.',
     scene: { bredde: 1, g: 9.81, t: .01, mat: 'gran', ting: [fast(boks(-.5, -.38, .5, -.3)), fast(boks(-.2, -.3, -.16, -.2)), fast(boks(.16, -.3, .2, -.2)), del(boks(-.21, -.2, .21, -.188), { mat: 'glass', merke: 'glass', navn: 'Glassbordet' }), { type: 'lodd', form: 'kule', x: 0, y: .33, kg: 2, str: .035, merke: 'kule' }], ledd: [] },
-    mat: ['gran', 'akryl'], maksKg: .25, verktoy: BYGG, sone: [-.35, -.3, .35, .1], start: null, mal: [hold(4, 'glass')], stjerner: [.065, .032],
-    losning: { ting: [del(boks(-.21, -.188, .21, -.174))], ledd: [] } },
+    mat: ['gran', 'akryl'], maksKg: .25, verktoy: BYGG, sone: [-.35, -.3, .35, .1], start: null, mal: [hold(4, 'glass')], stjerner: [.11, .055],
+    losning: { ting: [del(boks(-.21, -.188, .21, -.1775), { mat: 'akryl' })], ledd: [] } },
+
+  { id: 'stotfangeren', seier: 'Ruta er hel.', taalerBrudd: true, navn: 'Støtfangeren', kapittel: 'Der det sprekker', tekst: 'En kule på 25 kilo svinger rett mot vinduet. Sett noe i veien, så lett som mulig.', raad: 'Stål bøyer seg og blir stående slik. Den bøyen er energien kula hadde.',
+    hint: ['Noe som bare står der, blir skjøvet med. Fest det til bakken på to steder.', 'Tre ryker, og da har kula det meste av farten igjen. Hva skjer med stål?', 'En stålstang på noen få millimeter holder, hvis den er festet nederst og står høyt nok til å treffe kula.'],
+    laer: 'Stål som bøyer seg for godt, spiser opp energien, og derfor er fronten på en bil laget for å krølle seg.',
+    scene: { bredde: 1.2, g: 9.81, t: .01, mat: 'staal', ting: [fast(boks(-.6, -.1, .6, 0)), fast(boks(-.17, .95, -.07, .99)), fast(boks(.225, 0, .2395, .06)), fast(boks(.2525, 0, .267, .06)), del(boks(.24, .001, .252, .44), { mat: 'glass', merke: 'rute', navn: 'Ruta' }), { type: 'lodd', form: 'kule', x: SV.x, y: SV.y, kg: 25, str: .043, merke: 'kule' }], ledd: [{ type: 'tau', a: [-.12, .96], b: [SV.x, SV.y], lengde: .71 }] },
+    mat: ['staal', 'gran'], maksKg: null, verktoy: [...BYGG, 'bolt', 'feste'], sone: [-.08, 0, .21, .46], start: null, mal: [hold(5, 'rute')], stjerner: [.4, .15],
+    losning: { ting: [del(boks(.05, 0, .054, .34), { mat: 'staal' })], ledd: [{ type: 'feste', x: .052, y: .02 }, { type: 'feste', x: .052, y: .06 }] } },
+
+  { id: 'egget', seier: 'Egget er helt.', navn: 'Eggeslippet', taalerBrudd: true, kapittel: 'Der det sprekker', tekst: 'Egget skal falle 60 centimeter og være helt etterpå. Bygg noe rundt det.', raad: 'Et egg tåler et fall på noen få centimeter. Det må få lang vei å stoppe på.',
+    hint: ['Det er ikke farten som knuser egget, det er rykket når det stopper. Gi det noen centimeter å stoppe på.', 'En ramme rundt med egget hengende midt i. Fjærer gir etter, et tau rykker til.', 'Stive fjærer rykker nesten like hardt som et tau. Velg «Strikk», og fest fire fra hjørnene. Rammen kan være tynn som en strek.'],
+    laer: 'Jo lengre vei noe får å stoppe på, jo mindre blir kraften, og derfor finnes hjelmer og kollisjonsputer.',
+    scene: { bredde: 1, g: 9.81, t: .01, mat: 'gran', ting: [fast(boks(-.5, -.1, .5, 0)), fast(boks(-.27, 0, .27, .14)), del(egg(0, .77), { mat: 'egg', merke: 'egg', navn: 'Egget' })], ledd: [] },
+    mat: ['gran', 'akryl', 'staal'], maksKg: null, verktoy: [...BYGG, 'bolt', 'feste', 'tau', 'fjaer'], sone: [-.17, .6, .17, .94], start: null, mal: [{ ...hold(4, 'egg'), fall: 1 }], stjerner: [.02, .011],
+    losning: { ting: [del(rammeRundt(.11, .77, .0026))], ledd: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => ({ type: 'tau', a: [x * .1093, .77 + y * .1093], b: [x * .012, .77 + y * .015], k: 120, lengde: Math.hypot(.0973, .0943) })) } },
 
   // ==================== 3 ====================
   { id: 'firkanten', navn: 'Firkanten', kapittel: 'Dra og dytt', tekst: 'Fire planker og fire bolter, og alt klapper sammen. Hva mangler?',
@@ -231,6 +251,20 @@ export const OPPDRAG = [
     scene: { bredde: 36, g: 9.81, t: 1, mat: 'gran', vist: .35, vind: { stoff: 'luft', fart: 25 }, ting: [], ledd: [] },
     mat: ['gran'], maksKg: null, verktoy: ['kutt', 'strek', 'frihand', 'boks'], sone: [-9.5, 9, 9.5, 15], start: { ting: [del(dekke('H'), { merke: 'dekket', navn: 'Dekket' })], ledd: dekkfjaerer() }, mal: [{ type: 'rolig', merke: 'dekket', grader: 5, sek: 20 }], stjerner: [3, 1.2],
     losning: { ting: [del(dekke('spiss'), { merke: 'dekket', navn: 'Dekket' })], ledd: dekkfjaerer() } },
+
+  { id: 'svevet', seier: 'Det svever.', navn: 'Uten å røre', kapittel: 'Maskiner', tekst: 'Brettet skal bære loddet uten å hvile på noe. Sett magneter i brettet og i bakken.',
+    hint: ['To nordsider dytter hverandre bort. Sett én magnet i bakken og én i brettet, med nord mot nord.', 'Nord er rød. Dra for å velge hvor den peker, eller bruk knappen som snur den. Suger de brettet ned, må den ene snus.', 'Kraften vokser fort når de kommer nær hverandre. Sett dem rett over hverandre og så høyt i bakken som du kan.'],
+    laer: 'Når to magneter er et stykke fra hverandre, blir kraften seksten ganger mindre om avstanden dobles, og derfor finner brettet selv høyden der det svever.',
+    scene: { bredde: .8, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.4, -.1, .4, 0)), ...[-1, 1].map(s => ({ ...fast(boks(s * .12 - .009, 0, s * .12 + .009, .3)), mu: 0 })), del(svevplate, { mat: 'akryl', merke: 'brett', navn: 'Brettet' }), lodd(0, .12, .5, .03)], ledd: [] },
+    mat: ['akryl'], maksKg: null, verktoy: ['magnet'], sone: [-.105, -.05, .105, .118], start: null, mal: [{ type: 'svev', merke: 'brett', sek: 3 }], stjerner: [.25, .13],
+    losning: { ting: [-.07, .07].flatMap(x => [mg(x, -.0112, .0112, 1), mg(x, .092, .0112, -1)]), ledd: [-.07, .07].flatMap(x => [fest2(x, -.0112), fest2(x, .092)]) } },
+
+  { id: 'naalene', seier: 'Den kom opp.', navn: 'Nåler i taket', kapittel: 'Maskiner', tekst: 'Løft loddet på 40 gram opp til streken med ballonger. Pass på taket.',
+    hint: ['Trykk på loddet, så knytes en ballong fast. Lappen sier hvor mye den løfter.', 'Med lang snor når ballongen taket lenge før loddet når streken.', 'Dra fra loddet og slipp ballongen rett over, så blir snora kort. To store er nok, men det finnes noe lettere.'],
+    laer: 'En ballong løfter tyngden av lufta den skyver unna, og derfor løfter en som er dobbelt så brei, omtrent åtte ganger så mye.',
+    scene: { bredde: 1.2, g: 9.81, t: .01, mat: 'gran', ting: [fast(boks(-.6, -.1, .6, 0)), fast(naaler), lodd(0, 0, .04, .042)], ledd: [] },
+    mat: ['gran'], maksKg: null, verktoy: ['ballong'], sone: null, start: null, mal: [{ type: 'loft', merke: 'lodd', y: .6 }], stjerner: [.021, .0185],
+    losning: { ting: [bal(0, .29), bal(-.33, .22, .132), bal(.33, .22, .132)], ledd: [tau([0, .078], [0, .102]), tau([0, .078], [-.212, .17]), tau([0, .078], [.212, .17])] } },
 
   { id: 'staalflyter', navn: 'Stål flyter', kapittel: 'Til sjøs', seier: 'Skip ohoi.', tekst: 'Stål er åtte ganger så tungt som vann og synker som en stein. Tegn noe i stål som likevel holder loddet tørt.',
     hint: ['En massiv stålklump går rett til bunns, så det er formen som må gjøre jobben.', 'Tegn en bunn under loddet og en side på hver side, som en skål. Da tar vannet lufta inni med på kjøpet.', 'Vannet bærer like mye som det vannet båten skyver unna, veier. Bredere og dypere bærer mer.'],

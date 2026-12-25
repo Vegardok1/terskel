@@ -326,3 +326,6 @@ body.avler :is(#skinne, #valg, #transport, #kort, #slutt, #snitt, #stripe, #filt
 /* Tegn med ord */
 .ordboks { padding: 14px; width: min(380px, calc(100vw - 18px)); } .ordboks .linje { display: flex; gap: 8px; } .ordboks .kgvalg { margin-bottom: 10px; min-height: 40px; border: 1px solid var(--linje); } .ordboks .kgvalg button { flex: 1; } .ordboks .forslag[hidden] { display: none; } .ordboks .forslag + p { margin-top: 10px; } .ordboks input { flex: 1; min-width: 0; } .ordboks .forslag { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .ordboks .forslag button { min-height: 36px; padding: 0 11px; font-size: 14px; } .ordboks p { margin: 0; font-size: 14px; }
 @media (max-width: 1500px) { #valg .slankknapp.kan > span:last-child { display: none; } }
+
+.pol { width: 16px; height: 16px; border-radius: 50%; background: linear-gradient(#d8352a 50%, #aab3ba 50%); transition: transform .18s; } .pol.ned { transform: rotate(180deg); }
+@media (max-width: 559px) { body:has(#skuff:not([hidden])) #kort { top: auto; bottom: calc(12px + var(--sb)); left: 10px; right: 10px; } }

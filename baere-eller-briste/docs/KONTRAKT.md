@@ -167,6 +167,15 @@ For materialer med `duktil` (hvor stor varig tøyning det tåler). `flyt(w, t, o
 ## Riv den (`app.riv`)
 Slipper byggverket, setter ei kule i et tau til venstre for det (bare i verdenen som går, aldri i `S.bygg`), og regner etter noen sekunder ut hvor stor del av stoffet som står omtrent der det sto (`_staarIgjen`, som følger biter tilbake til delen de kom fra med `S.opphav`). Bøyd stål teller som falt. 60 % er nok til å prøve ei tyngre kule.
 
+## `src/magnet.js` og `src/ballong.js`
+Begge er kuler (`type: 'kule'`) med et merke: `mag: 1` eller `loft: 1` (og `farge`). Da følger lagring, deling, angre og flytting med gratis. `erLodd(t)` i `world.js` skiller dem fra ekte lodd.
+- `magnetsteg(w, h, pl, siste)` kjøres i hvert lille tidssteg: sju dipoler per magnet når de er nær hverandre, og hver trekant i en ståldel blir en liten magnet. `magnetlaster` legger kraften på stålet inn i spenningen. `spon(x, w, view, lys)` tegner jernfilsponet. Nord peker langs `t.a`.
+- `ballongsteg(w, h, pl)` gir oppdrift og luftmotstand, `smell(w, kontakter)` sprekker dem og sender hendelsen `smell`.
+- Et stoff med `skjult: 1` (egget) kan ikke velges, teller ikke i vekten, og `rykk` er hvor mange newton et tau kan rykke i det.
+
+## Bånd
+`Bygg.baand(F, hengsler, ender, { mat })` lager korte biter (`G.bit`) med bolter mellom. Boltene har `lite: 1`: de tegnes ikke, og lasten deres fordeles på et mindre område. Er det flere enn tolv av dem, bruker verdenen færre runder per steg. Biter av gummi er `uknuselig`.
+
 ## `src/ord.js`
 `beskjed(ønske, mat)` er teksten Claude får. `tolk(svar, bredde, mat)` gjør svaret til `{ navn, deler: [{ flate, mat }], ledd, b, h }` i meter med føttene på y = 0, eller kaster en setning. `prov(T)` slipper den på et tomt bord i to sekunder og gir `null` eller en setning om hva som gikk galt. `Hjelper.tegn()` i `claude.js` spør, prøver, og sender setningen tilbake én gang. `Bygg.sett(deler, ledd, x, y)` legger den på bordet. Knappen «Med ord» finnes bare på fri benk og bare når Claude er tilgjengelig. `test/svar/` er ekte svar.
 

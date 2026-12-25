@@ -3,7 +3,7 @@
 // tekst vaskes, tall kontrolleres, og oppdrag prøvekjøres før noen får se dem.
 import * as G from './geom.js';
 import { principal } from './fem.js';
-import { MATERIALER } from './materials.js';
+import { MATERIALER, STOFFER } from './materials.js';
 import { ren, vaskOppdrag, sjekkOppdrag, oppdragsmodul, KodeFeil } from './share.js';
 import { bruk, frist } from './store.js';
 
@@ -141,7 +141,7 @@ Ting: { type: 'fast' eller 'del', mat (bare del), og én form: boks: [x0, y0, x1
 { type: 'lodd', x, y, kg } der y er undersiden. { type: 'kule', x, y, kg } der y er midten. { type: 'bil', x, y, kg, fart } der y er bakken den står på; den er 0,15 · bredde lang. { type: 'presse', x, y, bredde, rate, maks } der x, y er spissen; den går nedover og presser stadig hardere.
 Ledd: { type: 'bolt', x, y } (hengsel) og { type: 'feste', x, y } (stivt) fester de to øverste tingene i punktet til hverandre. { type: 'tau', a: [x, y], b: [x, y] } tåler bare drag.
 
-Materialer (strekk og trykk de tåler i MPa, tetthet i kg/m³): ${Object.values(MATERIALER).map(m => `${m.id} ${rund(m.ft / 1e6, 3)}/${rund(m.fc / 1e6, 3)}${m.fy ? ` (flyter ved ${m.fy / 1e6})` : ''}, ${m.rho}`).join('; ')}.
+Materialer (strekk og trykk de tåler i MPa, tetthet i kg/m³): ${STOFFER.map(i => MATERIALER[i]).map(m => `${m.id} ${rund(m.ft / 1e6, 3)}/${rund(m.fc / 1e6, 3)}${m.fy ? ` (flyter ved ${m.fy / 1e6})` : ''}, ${m.rho}`).join('; ')}.
 
 Regler:
 - Regn på det: en bjelke med lengde L, høyde h og tykkelse t som bærer kraften F på midten, får strekket 1,5·F·L/(t·h²). Løsningen skal ligge på 30–60 % av det materialet tåler, og en for tynn løsning skal ryke.
@@ -161,8 +161,9 @@ export async function provekjor(o, M, { signal, sek = 40 } = {}) {
   }
   { const w = M.bygg(o), r = new M.Runde(o, w); let s; await kjor(w, dt => { s = r.step(dt); w.drain(); return s.status === 'gar'; }, sek); if (s.status === 'klart') return 'Oppdraget blir klart uten at spilleren gjør noe.'; }
   const l = o.losning; if (!l?.ting.length && !l?.ledd.length) return 'Løsningen mangler.'; const z = o.sone, e = o.scene.bredde * .005;
-  for (const t of l.ting) { if (t.type !== 'del') return 'Løsningen kan bare ha deler, ikke lodd eller faste ting.'; if (o.mat.length && !o.mat.includes(t.mat ?? o.mat[0])) return `Løsningen bruker ${matNavn(MATERIALER[t.mat])[0]}, men det er ikke lov i oppdraget.`; if (z && !t.lokal && t.flate[0].some(p => p[0] < z[0] - e || p[1] < z[1] - e || p[0] > z[2] + e || p[1] > z[3] + e)) return 'En del av løsningen ligger utenfor sonen.'; }
-  for (const k of l.ledd) if (!o.verktoy.includes(k.k ? 'fjaer' : k.type) && !(k.type === 'bolt' && o.verktoy.includes('tannhjul')) && !o.start?.ledd.some(q => q.type === k.type)) return `Løsningen bruker ${k.type}, men det er ikke blant verktøyene.`;
+  for (const t of l.ting) { if ((t.mag && o.verktoy.includes('magnet')) || (t.loft && o.verktoy.includes('ballong'))) continue; if (t.type !== 'del') return 'Løsningen kan bare ha deler, ikke lodd eller faste ting.'; if (o.mat.length && !o.mat.includes(t.mat ?? o.mat[0])) return `Løsningen bruker ${matNavn(MATERIALER[t.mat])[0]}, men det er ikke lov i oppdraget.`; if (z && !t.lokal && t.flate[0].some(p => p[0] < z[0] - e || p[1] < z[1] - e || p[0] > z[2] + e || p[1] > z[3] + e)) return 'En del av løsningen ligger utenfor sonen.'; }
+  const medfoelger = k => (k.type === 'feste' && o.verktoy.includes('magnet')) || (k.type === 'tau' && !k.k && o.verktoy.includes('ballong')); // magneten limes fast, og ballongen har snor
+  for (const k of l.ledd) if (!medfoelger(k) && (!o.verktoy.includes(k.k ? 'fjaer' : k.type) && !(k.type === 'bolt' && o.verktoy.includes('tannhjul')) && !o.start?.ledd.some(q => q.type === k.type))) return `Løsningen bruker ${k.type}, men det er ikke blant verktøyene.`;
   const w = M.bygg(o, l), r = new M.Runde(o, w); if (w.ting.length !== antall(o.scene.ting) + l.ting.length) return 'En av delene i løsningen er for liten eller har en ugyldig form.'; if (w.ledd.length !== o.scene.ledd.length + l.ledd.length) return 'Et ledd i løsningen treffer ingen ting.';
   let s, b = null; await kjor(w, dt => { s = r.step(dt); for (const h of w.drain()) if (h.type === 'brudd') b ||= forklarRegel(h, w).kort; return s.status === 'gar'; }, Math.max(sek, ...o.mal.map(m => (m.sek || 0) + 5))); if (s.status !== 'klart') return `Løsningen klarte det ikke. ${s.hvorfor || 'Den ble ikke ferdig i tide.'}${b ? ' ' + b : ''}`;
   const kg = s.kg ?? w.masse(); if (o.maksKg && o.maksKg < kg * 1.15) o.maksKg = rund(kg * 1.5, 2); const tak = v => (o.maksKg ? Math.min(v, o.maksKg) : v); o.stjerner = [rund(tak(kg * 1.4), 3), rund(kg * 1.08, 3)]; return null; // den prøvde løsningen gir tre stjerner

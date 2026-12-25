@@ -51,6 +51,11 @@ export class Bygg {
     const { w } = this, tol = w.tol, min = (w.bredde * .0035) ** 2, ut = [], H = w.ting.filter(t => t.type !== 'presse' && t.flate).map(t => w.verdensflate(t)).map(f => [f, boks(f)]), fri = f => { const b = boks(f), h = H.filter(q => naer(b, q[1], -tol * 2)).map(q => q[0]); return h.length ? G.difference(f, h, tol) : [f]; };
     for (const f of o.fast || []) { const d = { type: 'fast', flate: f }, t = w.add(d); if (t) { ut.push(t); this._inn(t, d); } } for (const f of F) for (const d of fri(f)) if (G.area(d) > min) { const t = w.add({ type: 'del', flate: d, mat: o.mat, ...(o.ru && { ru: 1 }) }); if (t) { ut.push(t); this._innDel(t); } } if (o.bolter && ut.length === F.length) { for (const b of o.bolter) { const l = w.join({ type: 'bolt', x: b.x, y: b.y, ting: b.j < 0 ? [ut[b.i], ...w.ting.filter(t => t.type === 'fast' && w._b(t, b.x, b.y)).slice(0, 1)] : [ut[b.i], ut[b.j]] }); if (l) this._innLedd(l); } tauplass(w); } return ut;
   }
+  // Et bånd: korte biter med hengsler. ender = { i, p, t } for det som skal sitte fast i noe
+  baand(F, hengsler, ender, o = {}) {
+    const { w } = this, tol = w.tol, min = (w.bredde * .0035) ** 2, uten = new Set(ender.map(e => e.t)), H = w.ting.filter(t => t.type !== 'presse' && t.flate && !uten.has(t)).map(t => w.verdensflate(t)).map(f => [f, boks(f)]), ut = F.map(f => { const b = boks(f), h = H.filter(q => naer(b, q[1], -tol * 2)).map(q => q[0]), d = h.length ? G.difference(f, h, tol) : [f]; if (d.length !== 1 || !(G.area(d[0]) > min)) return null; const t = w.add({ type: 'del', flate: d[0], mat: o.mat }); if (t) { if (o.mat === 'gummi') t.uknuselig = 1; /* bitene strekker seg ikke, så gummi ville røket for lett */ this._innDel(t); } return t; });
+    const l = q => { const n = w.join(q); if (n) this._innLedd(n); }; for (const h of hengsler) if (ut[h.i] && ut[h.j]) l({ type: 'bolt', lite: 1, x: h.p[0], y: h.p[1], ting: [ut[h.i], ut[h.j]] }); for (const e of ender) if (ut[e.i]) l({ type: 'bolt', x: e.p[0], y: e.p[1], ting: [ut[e.i], e.t] }); tauplass(w); return ut.filter(Boolean);
+  }
   // En ferdig ting av flere deler og ledd, med føttene i (x, y)
   sett(deler, ledd, x, y) {
     const { w } = this, ut = []; for (const d of deler) { const t = w.add({ type: 'del', flate: G.translate(d.flate, x, y), mat: d.mat }); if (t) { ut.push(t); this._innDel(t); } } for (const l of ledd) { const p = [l.x + x, l.y + y], T = ut.filter(t => w._b(t, ...p)).slice(-2); if (!T.length || (T.length < 2 && !l.fart && l.type !== 'feste' && ut.length > 1)) continue; if (T.length < 2) continue; const n = w.join({ type: l.type, x: p[0], y: p[1], ting: T.reverse(), ...(l.fart && { fart: l.fart }) }); if (n) this._innLedd(n); } tauplass(w); return ut;
@@ -67,8 +72,11 @@ export class Bygg {
   ledd(o) { const l = this.w.join(o); if (l) { this._innLedd(l); tauplass(this.w); } return l; }
 
   // ---------- kutte ----------
-  kutt(kuttere) {
-    const { w } = this, B = kuttere.map(boks); let n = 0, stk = 0;
+  smell(t) { if (this.gaar) this.w.hendelser.push({ type: 'smell', x: t.x, y: t.y, r: t.str, farge: t.farge }); this.fjern(t); }
+  // linjer: veien kniven gikk. Tau og fjærer den krysset, ryker også
+  kutt(kuttere, linjer = []) {
+    const { w } = this, B = kuttere.map(boks); let n = 0, stk = 0; for (const l of [...w.ledd]) if (l.type === 'tau' && !l.laast) { const T = tauvei(w, l); if (linjer.some(L => L.some((p, i) => i && T.some((q, j) => j && krysser(L[i - 1], p, T[j - 1], q))))) { this.fjern(l); n++; } }
+    for (const t of w.ting.filter(t => t.loft)) if (linjer.some(L => L.some((p, i) => i && G.segDist(t.x, t.y, ...L[i - 1], ...p) < t.str))) { this.smell(t); n++; }
     for (const t of [...w.ting]) {
       if ((t.type !== 'del' && t.type !== 'fast') || t.laast) continue; const f = w.verdensflate(t), b = boks(f), k = kuttere.filter((_, i) => naer(b, B[i], 0)); if (!k.length) continue;
       const for_ = G.area(f), nye = G.difference(f, k, w.tol), etter = nye.reduce((s, q) => s + G.area(q), 0); if (for_ - etter < w.tol * w.tol * 4) continue; n++;
@@ -97,7 +105,7 @@ export class Bygg {
   }
   kopier(ting, dx, dy, da = 0, p = [0, 0]) {
     const fl = (x, y) => { const q = rot(da, x - p[0], y - p[1]); return [p[0] + q[0] + dx, p[1] + q[1] + dy]; }, j = this.w.save(), ids = new Set([...ting].map(t => t.gruppe || t.id)), nye = new Map(), ut = []; for (const o of j.ting) if (ids.has(o.id)) { const { id, laast, merke, ...r } = o; const [x, y] = fl(o.x, o.y), n = { ...r, x, y, ...(da && { a: (o.a || 0) + da }) }, t = this.w.add(n); if (t) { nye.set(id, t); ut.push(t); this._innDel(t, n); } }
-    for (const l of j.ledd) if (l.type !== 'tau' && nye.has(l.ai) && (!l.bi || nye.has(l.bi))) { const [x, y] = fl(l.x, l.y), n = this.w.join({ type: l.type, x, y, ting: [nye.get(l.ai), nye.get(l.bi)].filter(Boolean), fart: l.fart, maks: l.maks }); if (n) this._innLedd(n); } return ut;
+    for (const l of j.ledd) if (l.type !== 'tau' && nye.has(l.ai) && (!l.bi || nye.has(l.bi))) { const [x, y] = fl(l.x, l.y), n = this.w.join({ type: l.type, x, y, ting: [nye.get(l.ai), nye.get(l.bi)].filter(Boolean), lite: l.lite, fart: l.fart, maks: l.maks }); if (n) this._innLedd(n); } return ut;
   }
 
   // ---------- det som brister ----------
@@ -126,7 +134,10 @@ export class Bygg {
   _finnLedd(l) { const b = this.bygg; if (!b) return -1; let best = -1, bd = Infinity; b.ledd.forEach((o, i) => { if (o.type !== l.type || o.ai !== (l.a?.id || 0) || o.bi !== (l.b?.id || 0)) return; const d = l.type === 'tau' ? Math.hypot(o.la[0] - l.la[0], o.la[1] - l.la[1]) : Math.hypot(o.x - l.x, o.y - l.y); if (d < bd) { bd = d; best = i; } }); return best; }
 }
 
-const spes = l => (l.type === 'tau' ? { type: 'tau', a: l.p || null, b: l.q || null, lengde: l.lengde, k: l.k } : { type: l.type, x: l.x, y: l.y, fart: l.fart, maks: l.maks });
+const spes = l => (l.type === 'tau' ? { type: 'tau', a: l.p || null, b: l.q || null, lengde: l.lengde, k: l.k } : { type: l.type, x: l.x, y: l.y, lite: l.lite, fart: l.fart, maks: l.maks });
 // Tau får plass først når tiden går. Her får de det med en gang, så de synes mens du bygger.
+const krysser = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) <= 0 && o(c, d, a) * o(c, d, b) <= 0 && Math.hypot(b[0] - a[0], b[1] - a[1]) > 0; };
+// Slik snora henger på bildet, også når den er slakk
+function tauvei(w, l) { const p = w._ver(l.a, l.la), q = w._ver(l.b, l.lb), d = Math.hypot(q[0] - p[0], q[1] - p[1]), s = l.k ? 0 : Math.max(0, (l.lengde || d) - d), h = s > d * 1e-3 ? Math.sqrt(.375 * s * (d + s)) : 0; return Array.from({ length: h ? 13 : 2 }, (_, i, { length: n } = { length: h ? 13 : 2 }) => { const t = i / (n - 1); return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - 4 * h * t * (1 - t)]; }); }
 export function tauplass(w) { for (const l of w.ledd) if (l.type === 'tau') { l.p = w._ver(l.a, l.la); l.q = w._ver(l.b, l.lb); } }
 export { kopi };

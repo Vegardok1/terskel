@@ -4,7 +4,7 @@ Dette stiller Claude seg selv hver gang en runde er ferdig. Promptet får lov ti
 
 ---
 
-**Du styrer «Bære eller briste» alene.** Vegi er borte. Han vil komme tilbake til noe suverent som ser bra ut. Ikke spør ham om noe. Velg selv, og skriv ned hva du valgte.
+**Du styrer «Bære eller briste» alene.** Eieren er borte. Han vil komme tilbake til noe suverent som ser bra ut. Ikke spør ham om noe. Velg selv, og skriv ned hva du valgte.
 
 **1. Spør deg selv ærlig, og svar med bevis, ikke følelser**
 - Ville en fremmed ha smilt i løpet av de første ti sekundene? Åpne appen som en ny person, på PC og på 360 px telefon, og se på bildene.
@@ -32,6 +32,8 @@ Dette stiller Claude seg selv hver gang en runde er ferdig. Promptet får lov ti
 
 **Lærdom 6:** Det beste kommer når en gammel, ekte idé får bli med inn i fysikken som alt er der. Kjettingen til Gaudí tok under en time, fordi knekking, spenning og brudd fantes fra før.
 
+**Lærdom 7:** Når teksten sier «kutt snora», må det virke på alle måtene folk kommer til å gjøre det på: trykk, drag og rett snitt. Prøv hver oppfordring i teksten bokstavelig.
+
 **6. Stopp i tide.** Stopp når dommeren ikke finner noe alvorlig og alle karakterene er 8 eller mer, og den neste ideen bare ville gjort appen større og ikke bedre. Si fra hva som ble gjort, og hva som er igjen.
 
 **Faste rammer:** Ingen deling med andre mennesker, ingen penger, ingen endringer på PC-en, ikke rør andre repoer enn `terskel`, ingen private opplysninger i koden. Ikke påstå at noe er testet hvis det ikke er det.
@@ -40,14 +42,15 @@ Dette stiller Claude seg selv hver gang en runde er ferdig. Promptet får lov ti
 
 ## Planen fra 25. desember kl. 13:30
 
-Vegi: «Legge til noen flere ting for å lage ting i designdelen. Nytenkende ting og gøye ting. Gå for det du liker.» Fire arbeidsøkter: 13:28, 18:36, 23:44 og 04:52.
+Eieren: «Legge til noen flere ting for å lage ting i designdelen. Nytenkende ting og gøye ting. Gå for det du liker.» Fire arbeidsøkter: 13:28, 18:36, 23:44 og 04:52.
 
 1. **Verkstedet (2.1).** Bue, fri form, fagverk, skrift, rund av, mønster, speil, tastede mål. Navnet ditt som bru. *(gjort)*
 2. **Maskiner (2.2).** Motor, fjær, tannhjul, penn. Strandbeist, pumpejekk, katapult. Oppdragene «Katapulten» og «For svak motor». *(gjort)*
 3. **En dommer som aldri har sett den**, med særlig blikk på om de nye verktøyene er til å forstå uten forklaring, og på telefon.
 4. **Vind og vann (2.3)** og **sjø (2.4).** *(gjort)*
 5. **Seigt stål, Stable, Gjenta, Bygg videre (2.6)** og **Tegn med ord, Riv den (2.7).** *(gjort)*
-6. **Neste, i denne rekkefølgen:** en ny dommer på 2.7. Oppdrag som bruker det nye: «Støtfangeren» (stål som bøyer seg og redder det som står bak), «Romerbua» (bare løse steiner) og et der ei kule skal stoppes. «Med ord» på noe du har tegnet selv, ikke bare på det Claude tegnet. «Riv den» som duell mellom to byggverk side om side. Dragen i vinden. En lenke i stedet for en kode når man deler.
+6. **Magneter, ballonger og egg (2.8)** og **bånd, gummi og Slipp høyere (2.9).** *(gjort)*
+7. **Neste, i denne rekkefølgen:** en ny dommer på 2.9. Høydemåler og passasjerer i «Til værs» (dommerens forslag). «Romerbua» (bare løse steiner). «Med ord» på noe du har tegnet selv, ikke bare på det Claude tegnet. «Riv den» som duell mellom to byggverk side om side. Dragen i vinden trenger en duk, ikke bare pinner. En lenke i stedet for en kode når man deler.
 
 Tidligere plan (Heng den, plakat, Regn, svai, rekorder) er gjort i runde 9 og 10.
 
@@ -55,7 +58,7 @@ Tidligere plan (Heng den, plakat, Regn, svai, rekorder) er gjort i runde 9 og 10
 
 | Runde | Når | Svakest før | Gjort | Dom |
 |---|---|---|---|---|
-| 1 | 24.12 kl. 14–17 | Terskel var flott å se på, men uten grunn til å komme tilbake | Nytt produkt: fysikk, tegning, app, 18 oppdrag, lyd, deling | Vegi: «helt nydelig, elsker designet». Dommeren stoppet på bruksgrensen |
+| 1 | 24.12 kl. 14–17 | Terskel var flott å se på, men uten grunn til å komme tilbake | Nytt produkt: fysikk, tegning, app, 18 oppdrag, lyd, deling | Eieren: «helt nydelig, elsker designet». Dommeren stoppet på bruksgrensen |
 | 2 | 24.12 kl. 17–18 | Mange scener var nesten svarte, og det manglet et øyeblikk som får folk til å måpe | Følsomme farger, Slank den, fra bilde, jordskjelv med tre oppdrag, naturens svar, dagsresultat, diagram, Regn først. Rettet falsk knekking og falsk friksjon | Dommeren (45 min spill): ti sekunder 9, utseende 9, moro 8, nytte 8, forståelig 6, stabilt 7 |
 | 3 | 24.12 kl. 19–20 | Man så at den røk, men ikke hvordan. Dommeren: oppdragsteksten forsvant ved «Neste», fri benk mistet tegningen, og «svart» var feil vei i lyst tema | «Se igjen»: bruddet i sakte film med ekte spenning rundt sprekkspissen, og lagring som film. Farger som regnes på nytt mens du skjærer. Fri benk lagres av seg selv. Skruehull i filene, bolt i borede hull. Hjelp når svaret i Regn er feil. Egen layout for liggende telefon. Rettet: søyler sprakk på langs, bøyde bjelker ble kalt knekking, optimeringen lovet for mye. 14 av 15 store funn og nesten alle små | Ny dommer (24 min): 9, 9, 8, nytte 7, forståelig 7, stabilt 6 |
 | 4 | 24.12 kl. 20–21 | «Slank den» spiste stoffet rundt borede bolthull. Hintet i oppdrag 2 var feil, fordi loddet falt i stedet for å bli satt ned. Fargene ble grå i bruddøyeblikket | Bolthull er vernet, og slankingen prøver akkurat den delen du får. Lodd senkes rolig i oppdragene, så «dobbel høyde holder fire ganger så mye» stemmer. Sprekken begynner når spenningen når grensen, og støt vises som bøyning før bruddet. Samme farger før og etter slipp. Regn kjenner igjen vanlige feil (B i stedet for A, FL/4, b og h byttet). Angre og meldinger på telefon | Tredje dommer (36 min): 9, 9, 8, nytte 9, forståelig 7, stabilt 9 |
@@ -72,5 +75,7 @@ Tidligere plan (Heng den, plakat, Regn, svai, rekorder) er gjort i runde 9 og 10
 | 15 | 25.12 kl. 17:50–18:30 | Dommeren: usanne beskjeder i oppdragene, streken på telefon hoppet til kula, prosent og MPa sa imot hverandre, hakkete vannkanter, båter som drev ut av bildet, og ingenting på første side sa hva appen var | Alt det rettet. **Levende vannflate:** hånda og det som faller i, lager bølger. **La den utvikle seg** (`src/avl.js`): ti utgaver løper om kapp, den beste får nye barn. Regneoppgaven «Flåte med last» | Ikke dømt ennå |
 | 16 | 25.12 kl. 18:36–19:30 | Stål røk som glass. Det du laget, var alltid én og én del, og det som ramlet sammen, var borte når du spolte tilbake | **Seigt stål** (`src/plast.js`): flyter, fjærer litt tilbake og blir stående bøyd, 2 % fra formelen. Man kan smi med hånda. **Stable** med seks slags stabler (`src/stable.js`), **Gjenta** på rad og i ring, og **Bygg videre herfra**. **Tegn med ord** (`src/ord.js`): si hva du vil ha, så tegner Claude det, og det blir til stoff med bolter og motorer. Den siste tegningen kan endres med ord («gi den en hatt»). Seksten av seksten ekte svar holdt på første forsøk. Forsøkene «Rivningskula», «Smia», «Kraftkjedene» og «Domino». Runde skiver ruller som skiver, og høye murer tåler tunge lodd uten at steinene synker inn i hverandre | Sjuende dommer (21 min), før «Med ord»: ti sekunder 8, utseende 9, moro 8, nytte 7, forståelig 7, stabilt 6 |
 | 17 | 25.12 kl. 19:50–20:40 | Dommeren: stålet glemte at det hadde flytt når man bygde videre, og den tynne stanga i Smia dro boltene løs. «Til den ryker» på stål sa 52 kg der regningen sier 30 til 45. Domino sto stille uten at noen sa hvorfor | Stål husker alt når det lagres. Boltene holder. Begge tallene vises: når det begynte å flyte, og når det ga seg. Energien i et slag blir til bøy. Kassen har vegger, «Dytt den» på domino, ringer henger sammen på midten, og kortene får plass på telefon. **Riv den:** dommerens beste forslag, ei kule som blir tyngre for hver gang det står. Nye snarveier på første side | Ikke dømt ennå |
+| 18 | 25.12 kl. 20:00–21:30 | Alt du kunne sette på noe, trakk nedover. Og en trepinne på fem gram stanset ei kule på åtte kilo | **Magneter** (`src/magnet.js`) som svever, smekker og løfter stål, med jernfilspon på bordet. **Ballonger** (`src/ballong.js`) med ekte løft. **Egg** som ryker, med plomme. Oppdragene «Støtfangeren», «Eggeslippet» og «Uten å røre», forsøkene «Svev» og «Til værs», og fjæra «Strikk». Det som slår noe i to, beholder farten. «Lillebror og kula» fikk ny løsning, for den gamle bygde på feilen. Prøvd og forkastet: en drage av pinner, for den ble bare en strek som ramlet rundt | Ikke dømt ennå |
+| 19 | 25.12 kl. 21:00–22:00 | Dommeren: «Kutt snora» virket bare når man trykket, ikke når man dro. Bolter lot seg ikke sette midt på tynne stenger. Ballonger havnet oppå hverandre | **Bånd** som bøyer seg, og **klar gummi**: samlebånd, trampoline, remmer og baller som spretter. **Slipp høyere:** egget faller fra 1 m, 1,5 m, 2 m og videre til det ryker, og du får vite hvor mange ganger sin egen tyngde det kjente. Oppdraget «Nåler i taket». Et drag kutter tau. Bolter legger seg midt i tynne deler, og markøren sier fra når det er for langt til noe som står fast. Prøvene i `rettet.mjs` passer på at det dommere har funnet, ikke kommer tilbake | Åttende dommer (24 min) på 2.8: ti sekunder 9, utseende 9, moro 8, nytte 8, forståelig 6, stabilt 8 |
 
 **Neste omstart:** 23:44 og 04:52 (lagt inn som planlagte oppgaver).

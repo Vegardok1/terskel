@@ -9,7 +9,7 @@ import { vekt, kraft, glatting, glatt, forflytt } from './lines.js';
 const RUTE = 1024; // bredden på teksturene som holder tallene per punkt
 const LAV = 3, LAV2 = 6; // css-piksler per piksel i det lille bildet som blir til skinn og skygger
 const SLAG = { akryl: 0, glass: 1, pla: 2, gran: 3, betong: 4, staal: 5, is: 6, pepperkake: 7 };
-const FAST = 0, LODD = 1, KULE = 2, KASSE = 3, HJUL = 4, BLOKK = 5, STANG = 6;
+const FAST = 0, LODD = 1, KULE = 2, KASSE = 3, HJUL = 4, BLOKK = 5, STANG = 6, MAGNET = 7, BALLONG = 8, EGG = 9;
 const TEGN = '0123456789,.-+kgNMtPam%'; // tegnene som kan graveres
 const klem = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -167,6 +167,16 @@ void main() {
     c = mix(c, fe, ned(.575, .60, r)); c = mix(c, vec3(.004), g(r - .605, .018) * .9); c = c * k * 1.05 + glo * .05;
   } else if (uSlag == ${BLOKK}) {
     vec2 q = p / uA.xy * 2.; float n = texture(uStoy, p * uMal.x * vec2(.6, 24.)).g - .5; c = vec3(.30, .305, .315) * (.62 + .30 * q.y + .42 * g(q.x + .35, .5) + .24 * n) * .62; c *= 1. - .6 * smoothstep(.80, 1., abs(q.x)); float st = dekk(abs(p.y + uA.y * .30) - uA.y * .055); c = mix(c, vec3(1., .43, .022) * .8 * (.75 + .3 * g(q.x + .35, .5)), st); c = c * k + glo * .22;
+  } else if (uSlag == ${MAGNET}) { // rød halvdel mot nord, børstet nikkel mot sør
+    vec2 q = p / uA.x; float d = length(q), ly = dot(vec2(uPos.z * q.x - uPos.w * q.y, uPos.w * q.x + uPos.z * q.y) / max(d, 1e-4), vec2(-.555, .832)), n = texture(uStoy, vec2(atan(q.y, q.x) * .16, d * 2.)).g - .5, e = .42 + .20 * dot(q, vec2(-.3, .5)) + .16 * n;
+    c = mix(vec3(.52, .56, .60) * (e + .18), vec3(.80, .045, .022) * (e + .20), dekk(-q.x)); c = mix(c, vec3(.02), dekk(abs(q.x) - .012) * .8); c += vec3(.30, .30, .32) * max(ly, 0.) * smoothstep(.84, .95, d); c *= 1. - .5 * max(-ly, 0.) * smoothstep(.80, .97, d);
+    vec2 o = vec2(-q.y, q.x - .50); float nn = max(min(abs(abs(o.x) - .135) - .042, abs(dot(o, normalize(vec2(.40, .27)))) - .038), max(abs(o.x) - .177, abs(o.y) - .20)); c = mix(c, vec3(.95, .90, .84), dekk(nn)); // bokstavene står rett når nord peker opp
+    o = vec2(-q.y, q.x + .50); vec2 h = o - vec2(0., .092), b = o + vec2(0., .092); float ss = min(max(abs(length(h) - .104) - .036, min(h.x, -h.y)), max(abs(length(b) - .104) - .036, min(-b.x, b.y))); c = mix(c, vec3(.05, .055, .06), dekk(ss)); c = c * k + glo * .16;
+  } else if (uSlag == ${EGG}) { // et eggeskall er ikke gjennomsiktig, så her får du ingen farger
+    vec2 q = p / uA.x, w = vec2(uPos.z * q.x - uPos.w * q.y, uPos.w * q.x + uPos.z * q.y); float z = sqrt(max(.04, 1. - dot(q * vec2(1.28, 1.), q * vec2(1.28, 1.)))), ly = dot(normalize(vec3(w * vec2(1.28, 1.), z)), normalize(vec3(-.42, .62, .66))), n = texture(uStoy, p * uMal.x * 3.).b; c = vec3(.86, .60, .38) * (.16 + .78 * max(ly, 0.)) + vec3(1., .94, .86) * .22 * pow(max(ly, 0.), 9.); c *= 1. - .16 * ned(.02, .09, n); c = c * mix(.92, 1.15, L) + glo * .1;
+  } else if (uSlag == ${BALLONG}) { // tynt, farget gummi med lyset bak
+    vec2 q = p / uA.x, w = vec2(uPos.z * q.x - uPos.w * q.y, uPos.w * q.x + uPos.z * q.y); float rr = min(dot(q, q), .9999), z = sqrt(1. - rr); vec3 f = vec3(uA.y, uA.z, uA.w); float tykk = 1. / max(z, .16); vec3 gj = pow(f, vec3(.42 * tykk + .30));
+    c = gj * mix(.50, .92, L) * (.72 + .28 * w.y) + f * .16 * (1. - z); c += vec3(1., .96, .9) * .62 * ned(.05, 1., length((w - vec2(-.38, .46)) * mat2(.80, -.60, .60, .80) * vec2(3.4, 6.2))); c += gj * .30 * smoothstep(.72, .98, sqrt(rr)) * max(0., dot(w, vec2(.5, -.85))); ut = ferdig(uLys.w > .5 ? mix(c, dot(c, LUM) * NA * 2.2, .25 + .65 * L) : c, mix(.74, .97, smoothstep(.55, 1., rr))); return;
   } else { float x = clamp(vP.x / uA.x, -1., 1.); float e = studio(uPos.z * x) * (1. - .5 * pow(abs(x), 6.)); c = vec3(.62, .64, .67) * (.05 + .72 * e) * k; c *= 1. - .35 * ned(0., 1.5, (vP.y - uA.y) * uPx.x / 9.); c += glo * .2; }
   if (uLys.w > .5) c = mix(c, dot(c, LUM) * NA * 2.2, .25 + .65 * L); ut = ferdig(c, 1.);
 }`],
@@ -358,16 +368,17 @@ export class Render {
     // Finn det som synes, last opp nye tall, og legg klar tekst
     const synes = (x, y, R) => Math.abs(x - cx) < B / 2 / k + R + 30 / k && Math.abs(y - cy) < H / 2 / k + R + 30 / k, liste = [], varsel = [];
     for (const t of w.ting) {
-      const v = t.vis, x = t.x + (v?.x || 0), y = t.y + (v?.y || 0), a = t.a + (v?.a || 0), del = t.type === 'del'; if (del && !(t.fem && t.s)) continue; const f = del ? this._delform(t.fem) : this._form(t.flate); if (!synes(x, y, f.R * 1.1) && t.type !== 'presse') continue; const q = { t, f, x, y, a, c: Math.cos(a), s: Math.sin(a), T0: this.dyn.tekst.n };
+      const v = t.vis, x = t.x + (v?.x || 0), y = t.y + (v?.y || 0), a = t.a + (v?.a || 0), del = t.type === 'del' && t.mat.id !== 'egg'; if (del && !(t.fem && t.s)) continue; const f = del ? this._delform(t.fem) : this._form(t.flate); if (!synes(x, y, f.R * 1.1) && t.type !== 'presse') continue; const q = { t, f, x, y, a, c: Math.cos(a), s: Math.sin(a), T0: this.dyn.tekst.n };
       if (del) { if (t.bruk > .85 && !w.uknuselig) varsel.push(q); }
       else if (t.type === 'lodd') { const r = t.str || f.R / 1.2, s = vekt(t.kg), h = Math.min(r * .50, r * 1.42 / (s.length * this._tegn.adv)); this._skriv(s, x + .40 * r * q.s, y - .40 * r * q.c, h, a); q.r = r; f.prof ||= profil(t.flate[0], r); }
+      else if (t.mag || t.loft) q.r = t.str;
       else if (t.type === 'kule') { q.r = t.str || f.R; const s = vekt(t.kg); this._skriv(s, x, y, Math.min(q.r * .46, q.r * 1.25 / (s.length * this._tegn.adv)), a); }
       else if (t.type === 'kasse') { const l = q.r = t.str || (Math.max(...t.flate[0].map(p => p[0])) - Math.min(...t.flate[0].map(p => p[0]))), s = vekt(t.bilkg || t.kg), px = 0, py = -.006 * l; this._skriv(s, x + q.c * px - q.s * py, y + q.s * px + q.c * py, Math.min(.085 * l, .235 * l / (s.length * this._tegn.adv)), a, [1, .45, .03, 1]); }
       else if (t.type === 'hjul') q.r = t.str || f.R;
       q.T1 = this.dyn.tekst.n; liste.push(q);
     }
     // Nye tall for delene, høyst 4 ms per bilde. Er det for mange, får resten sine i neste bilde.
-    this._frist = performance.now() + 4; for (let i = 0, d = liste.filter(q => q.t.type === 'del'), n = d.length; i < n; i++) { const q = d[(i + this.bilde * 17) % n]; q.tall = this._tall(q.t); }
+    this._frist = performance.now() + 4; for (let i = 0, d = liste.filter(q => q.t.type === 'del' && q.t.mat.id !== 'egg'), n = d.length; i < n; i++) { const q = d[(i + this.bilde * 17) % n]; q.tall = this._tall(q.t); }
     this._smaating(w, view, o, varsel, { lys, L, tid, bredde }); const T2 = this.T2; for (const n in this.dyn) this._send(n);
 
     // 1 Alt i et lite bilde, gjort uskarpt to ganger: det blir skinnet og skyggene på bordet
@@ -384,16 +395,19 @@ export class Render {
   _ting(liste, k, lite, view) {
     const gl = this.gl, P = this.P; let na = null; const bruk = p => { if (na !== p) { gl.useProgram(p.p); na = p; } return p.u; };
     const kant = (f, q, br, type, fr, tall, sk, skorpe = 0) => { const u = bruk(P.kant), b = Math.min(br, f.tykk * (sk ? sk[0] : 1) * k * .36); gl.uniform4f(u.uPos, q.x, q.y, q.c, q.s); gl.uniform1f(u.uG, tall ? q.t.ganger ?? 1 : 0); gl.uniform4f(u.uSk, ...(sk || [1, 1, 0, 0])); gl.uniform4f(u.uKant, Math.max(1.4, b), type, skorpe, 0); gl.uniform3f(u.uKf, fr[0], fr[1], fr[2]); gl.bindVertexArray(f.kant.vao); gl.drawElements(gl.TRIANGLES, f.kant.n, f.kant.t, 0); };
-    const fast = (f, q, slag, a, sk) => { const u = bruk(P.fast); gl.uniform4f(u.uPos, q.x, q.y, q.c, q.s); gl.uniform1f(u.uG, 0); gl.uniform1i(u.uSlag, slag); gl.uniform4f(u.uA, a[0], a[1] || 0, 0, 0); gl.uniform4f(u.uSk, ...(sk || [1, 1, 0, 0])); if (slag === LODD) gl.uniform1fv(u.uProf, f.prof); gl.bindVertexArray(f.fyll.vao); gl.drawElements(gl.TRIANGLES, f.fyll.n, f.fyll.t, 0); };
+    const fast = (f, q, slag, a, sk) => { const u = bruk(P.fast); gl.uniform4f(u.uPos, q.x, q.y, q.c, q.s); gl.uniform1f(u.uG, 0); gl.uniform1i(u.uSlag, slag); gl.uniform4f(u.uA, a[0], a[1] || 0, a[2] || 0, a[3] || 0); gl.uniform4f(u.uSk, ...(sk || [1, 1, 0, 0])); if (slag === LODD) gl.uniform1fv(u.uProf, f.prof); gl.bindVertexArray(f.fyll.vao); gl.drawElements(gl.TRIANGLES, f.fyll.n, f.fyll.t, 0); };
     const GR = [.30, .31, .33], ME = [.90, .60, .24], ST = [.62, .64, .67], LY = [1.15, .52, .06], hs = 2 ** Math.ceil(Math.log2(10 / k));
     for (const q of liste) {
-      const { t, f } = q; if (t.type === 'del') {
+      const { t, f } = q; if (t.type === 'del' && q.tall) {
         const m = t.mat, u = bruk(P.del), ref = m.fy || m.ft, s = this._mat(t.farge || m.farge, m.id); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, q.tall.s); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, q.tall.u);
         gl.uniform4f(u.uPos, q.x, q.y, q.c, q.s); gl.uniform1f(u.uG, t.ganger ?? 1); gl.uniform4f(u.uMat, m.orden / ref, m.klar, SLAG[m.id] ?? 0, 0); gl.uniform4f(u.uGrense, 1 / m.ft, 1 / m.fc, m.fy ? 1 / m.fy : 0, 1 / ref); gl.uniform4f(u.uRot, Math.cos(2 * q.a), Math.sin(2 * q.a), ...(t.aare || f.aare)); gl.uniform3f(u.uFarge, ...s.f); gl.bindVertexArray(f.fyll.vao); gl.drawElements(gl.TRIANGLES, f.fyll.n, f.fyll.t, 0);
         if (!lite) kant(f, q, s.br, 0, s.k, true, null, s.sk); continue;
       }
-      if (t.type === 'fast') { fast(f, q, FAST, [hs, klem(10 / (hs * k) * -2 + 3, 0, 1)]); if (!lite) kant(f, q, 4.2, 1, GR); }
+      if (t.type === 'del') { fast(f, q, EGG, [.031]); if (!lite) kant(f, q, 1.4, 1, [.75, .58, .42]); }
+      else if (t.type === 'fast') { fast(f, q, FAST, [hs, klem(10 / (hs * k) * -2 + 3, 0, 1)]); if (!lite) kant(f, q, 4.2, 1, GR); }
       else if (t.type === 'lodd') { fast(f, q, LODD, [q.r]); if (!lite) kant(f, q, 2.6, 1, ME); }
+      else if (t.mag) { fast(f, q, MAGNET, [q.r]); if (!lite) kant(f, q, 1.6, 1, [.5, .5, .52]); }
+      else if (t.loft) { const c = hexLin(t.farge); fast(f, q, BALLONG, [q.r, ...c]); if (!lite) kant(f, q, 1.4, 1, c.map(v => .12 + .8 * v)); }
       else if (t.type === 'kule') { fast(f, q, KULE, [q.r]); if (!lite) kant(f, q, 1.6, 1, ME.map(v => v * .7)); }
       else if (t.type === 'kasse') { fast(f, q, KASSE, [q.r, t.dir || 1]); if (!lite) kant(f, q, 2.4, 1, [.5, .42, .32]); }
       else if (t.type === 'hjul') { fast(f, q, HJUL, [q.r]); if (!lite) kant(f, q, 1.6, 1, [.10, .10, .10]); }
@@ -410,9 +424,9 @@ export class Render {
     const k = view.k, r = klem(bredde * .0115 * k * (w.bolt || 1), w.bolt < 1 ? 2.4 : 5.5, 22); this.T2 = this.dyn.tekst.n;
     for (const l of w.ledd) if (l.type === 'tau' && l.p) {
       const p = forflytt(l.a, ...l.p), q = forflytt(l.b, ...l.q), d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l.k) { this._spiral(p, q, l, bredde, k, r); continue; } const slakk = Math.max(0, (l.lengde || d) - d), sag = slakk > d * 1e-3 ? Math.sqrt(.375 * slakk * (d + slakk)) : 0, n = sag ? 26 : 1, st = l.F / (l.F + (w.handkraft || 1800) * .35), P = []; for (let i = 0; i <= n; i++) { const t = i / n; P.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - 4 * sag * t * (1 - t)]); }
-      this._strek(P, klem(bredde * .0036 * k, 2.1, 6) * (1 - .12 * st) + 1.2, 0, [.36 + .56 * st, .30 - .02 * st, .205 - .17 * st, 1], k); const v = Math.atan2(q[1] - p[1], q[0] - p[0]); for (const e of [p, q]) this._merke(e[0], e[1], r * .92, r * .92, v, 6);
+      const snor = l.a?.loft || l.b?.loft ? .5 : 1; this._strek(P, klem(bredde * .0036 * k * snor, 1.5, 6) * (1 - .12 * st) + 1.2, 0, [.36 + .56 * st, .30 - .02 * st, .205 - .17 * st, 1], k); const v = Math.atan2(q[1] - p[1], q[0] - p[0]), rm = r * (snor < 1 ? .66 : .92); for (const e of [p, q]) this._merke(e[0], e[1], rm, rm, v, 6);
     }
-    for (const l of w.ledd) if (l.type !== 'tau') { const p = forflytt(l.a, l.x, l.y); l.type === 'feste' ? this._merke(p[0], p[1], r * 1.75, r * 1.75, l.b ? l.a.a : 0, 2) : this._merke(p[0], p[1], r * 1.4, r * 1.4, (l.a?.a || 0) + .7, 1); if (l.fart) this._merke(p[0], p[1], r * 2.5, r * 2.5, l.a?.a || 0, 8, [1, 1, 1, 1], Math.sign(l.fart)); }
+    for (const l of w.ledd) if (l.type !== 'tau') { if (l.lite || (l.type === 'feste' && (l.a?.mag || l.b?.mag))) continue; /* en magnet er felt inn, uten skruer */ const p = forflytt(l.a, l.x, l.y); l.type === 'feste' ? this._merke(p[0], p[1], r * 1.75, r * 1.75, l.b ? l.a.a : 0, 2) : this._merke(p[0], p[1], r * 1.4, r * 1.4, (l.a?.a || 0) + .7, 1); if (l.fart) this._merke(p[0], p[1], r * 2.5, r * 2.5, l.a?.a || 0, 8, [1, 1, 1, 1], Math.sign(l.fart)); }
     for (const t of w.ting) if (t.type === 'presse' && (t.F > 0 || t.tilstand === 'last')) { // avlesning på stanga
       const s = kraft(t.F), d = t.retning || [0, -1], h = 2 * Math.abs(t.flate[0][0][1]) || 0, hT = klem(bredde * .0135 * k, 11, 17), bT = s.length * this._tegn.adv * hT, av = h * .5 + ((Math.abs(d[0]) > .5 ? bT / 2 : hT * .8) + 16) / k, x = t.x - d[0] * av, y = t.y - d[1] * av; this._merke(x, y, bT / 2 + 14, hT * .82 + 5, 0, 5); this._skriv(s, x, y, hT / k, 0, [1, .445, .012, 1]);
     }

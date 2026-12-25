@@ -2,7 +2,7 @@
 // Alt som kommer inn, er data fra utsiden: tall kontrolleres, former ryddes, og det som ikke går opp, blir borte i det stille eller gir en setning
 // Claude kan rette etter. Ingenting herfra blir til kode eller HTML.
 import * as G from './geom.js';
-import { MATERIALER } from './materials.js';
+import { MATERIALER, STOFFER } from './materials.js';
 import { World } from './world.js';
 import { Bygg } from './bygg.js';
 
@@ -27,7 +27,7 @@ Regler:
 - hull er former som skjæres ut, til øyne, vinduer og mønster. Minst 1,5 i radius, og minst 2 fra kanten.
 - Den må stå støtt: flate føtter på bakken, og tyngden mellom dem.
 - Skal noe kunne bevege seg (hjul, propell, arm, hode som nikker), lager du det som en egen del som ligger oppå den andre der det sitter en bolt, og legger et ledd i samme punkt. "bolt" kan svinge, "feste" kan ikke, og "motor" går rundt av seg selv med "fart" i radianer per sekund. Positiv fart er mot klokka, så en bil som skal kjøre mot høyre, har hjul med negativ fart, omtrent −4. Deler uten ledd ramler fra hverandre.
-- mat er valgfritt. Lar du være, brukes ${MATERIALER[mat]?.navn.toLowerCase() || 'akryl'}. Du kan velge: ${Object.keys(MATERIALER).join(', ')}.
+- mat er valgfritt. Lar du være, brukes ${MATERIALER[mat]?.navn.toLowerCase() || 'akryl'}. Du kan velge: ${STOFFER.join(', ')}.
 
 Et lite eksempel, en leketraktor: {"navn":"Traktor","deler":[{"former":[{"mangekant":[[22,20],[82,20],[84,24],[84,38],[80,41],[54,42],[54,62],[52,65],[24,65],[22,62]]},{"strek":[[72,40],[72,54]],"tykk":4}],"hull":[{"boks":[29,45,47,58]}]},{"former":[{"sirkel":[32,18,18]}],"hull":[{"sirkel":[32,29,2.5]},{"sirkel":[32,7,2.5]},{"sirkel":[43,18,2.5]},{"sirkel":[21,18,2.5]}]},{"former":[{"sirkel":[74,11,11]}]}],"ledd":[{"type":"motor","x":32,"y":18,"fart":-3},{"type":"bolt","x":74,"y":11}]}
 

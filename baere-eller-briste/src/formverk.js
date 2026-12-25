@@ -3,6 +3,8 @@
 import * as G from './geom.js';
 import * as L from './lag.js';
 import { stabel, vederlag, kasse, hengebru } from './stable.js';
+import * as MG from './magnet.js';
+import * as BL from './ballong.js';
 import { lengde, grader, vekt, prosent, tall, kraft } from './tall.js';
 export const stivhet = k => (k < 950 ? `${tall(k, 2)}\u00a0N/m` : k < 9.5e5 ? `${tall(k / 1e3, 2)}\u00a0N/mm` : `${tall(k / 1e6, 2)}\u00a0kN/mm`);
 
@@ -22,6 +24,19 @@ const pil = (v, x, T, q, slag) => { const [u, w] = X(v, [q.x, q.y]); ring(x, u, 
 const nedI = (v, p, ux, uy, maks) => { const t = v.w.ting.filter(t => t.type === 'fast'); let e = 0; for (let i = 1; i <= 8; i++) { const s = maks * i / 8, q = [p[0] + ux * s, p[1] + uy * s]; if (!t.some(t => v.w._i(t, ...q))) { if (i > 2 && !e) return 0; if (e) break; } else e = s; } return e; };
 
 export const NYE = {
+  // Et mykt bånd av korte biter
+  baand: {
+    ned(v, p) { v.a = v.magnet(p); v.pts = [[v.a.x, v.a.y]]; v.b = { ...v.a }; return true; },
+    flytt(v, p) { const l = v.pts[v.pts.length - 1]; if (Math.hypot(p.x - l[0], p.y - l[1]) * v.k > 3) v.pts.push([p.x, p.y]); v.b = v.magnet(p); },
+    form(v) {
+      let P = [...v.pts]; const B = v.w.bredde, br = v.br, L = P.reduce((s, p, i) => s + (i ? Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0), 0); if (L * v.k < 24) return null; const rundt = Math.hypot(P.at(-1)[0] - P[0][0], P.at(-1)[1] - P[0][1]) < Math.max(.04 * B, 16 / v.k) && L > .2 * B; if (rundt) P.push([...P[0]]); else if (v.b.slag) P.push([v.b.x, v.b.y]);
+      for (let r = 0; r < 3; r++) P = P.map((p, i) => (i && i < P.length - 1 ? [(P[i - 1][0] + 2 * p[0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * p[1] + P[i + 1][1]) / 4] : p)); const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const T = S.at(-1), n = Math.max(2, Math.min(44, Math.round(T / Math.max(.024 * B, 2.6 * br)))), Q = []; for (let i = 0, j = 1; i <= n; i++) { const s = T * i / n; while (j < S.length - 1 && S[j] < s) j++; const u = (s - S[j - 1]) / (S[j] - S[j - 1] || 1); Q.push([P[j - 1][0] + (P[j][0] - P[j - 1][0]) * u, P[j - 1][1] + (P[j][1] - P[j - 1][1]) * u]); } if (rundt) Q[n] = Q[0];
+      const F = [], hengsler = [], ender = []; for (let i = 0; i < n; i++) { F.push(G.bit(Q[i], Q[i + 1], br)); if (i) hengsler.push({ i: i - 1, j: i, p: Q[i] }); } if (rundt) hengsler.push({ i: n - 1, j: 0, p: Q[0] }); else for (const [i, p] of [[0, Q[0]], [n - 1, Q[n]]]) { const naer = [[0, 0], ...Array.from({ length: 8 }, (_, k) => [1.1 * br * Math.cos(k * Math.PI / 4), 1.1 * br * Math.sin(k * Math.PI / 4)])], t = v.w.ting.filter(t => (t.type === 'del' || t.type === 'fast') && naer.some(d => v.w._b(t, p[0] + d[0], p[1] + d[1]))).pop(); if (t) ender.push({ i, p, t }); } // like ved er godt nok
+      return { F, hengsler, ender, L: T, rundt };
+    },
+    opp(v) { const f = this.form(v); if (f) v.app.byggBaand(f); return null; },
+    tegn(v, x, T) { const m = v.snapp || v.svev; if (!v.a) { if (m) pil(v, x, T, m, m.slag); return; } const f = this.form(v); if (!f) return; visForm(v, x, T, f.F, f.F.reduce((s, q) => s + G.area(q), 0), [f.rundt ? 'Rem' : 'Bånd', lengde(f.L)]); for (const e of f.ender) ring(x, ...X(v, e.p), 7, T.na, 2); },
+  },
   // Tegn omtrent, så blir buen perfekt. Går du helt rundt, blir det en ring.
   bue: {
     ned(v, p) { v.a = v.magnet(p); v.b = { ...v.a }; v.pts = [[v.a.x, v.a.y]]; v.B = null; return true; },
@@ -96,10 +111,45 @@ export const NYE = {
     opp(v) { v.app.byggTannhjul(this.hjul(v)); return null; },
     tegn(v, x, T) { const m = v.a || v.snapp || v.svev; if (!m || (!v.a && v.app.modus !== 'bygger')) return; const o = this.hjul(v, m, v.a ? v.b.r : 0), f = G.translate(L.tannhjul(o.z, o.m, o.f), o.x, o.y); visForm(v, x, T, [f], G.area(f), [`${o.z} tenner`, o.med ? `${tall(o.z / o.med.tann.z, 2)} : 1` : `Ø ${lengde(o.z * o.m)}`]); if (o.med) { x.strokeStyle = T.na; x.lineWidth = 1; x.setLineDash([9, 4, 2, 4]); x.beginPath(); x.moveTo(...X(v, [o.med.x, o.med.y])); x.lineTo(...X(v, [o.x, o.y])); x.stroke(); x.setLineDash([]); } },
   },
+  // En rund magnet, felt inn i en del eller løs
+  magnet: {
+    ned(v, p) { v.a = this._pkt(v, p); v.b = v.a; v.vri = null; return true; },
+    flytt(v, p) { const d = Math.hypot(p.x - v.a.x, p.y - v.a.y) * v.k; if (d > 14) { let a = Math.atan2(p.y - v.a.y, p.x - v.a.x); const s = Math.PI / 12; if (!p.alt && v.app.magnet) a = Math.round(a / s) * s; v.vri = a; } },
+    _pkt(v, p) { const q = v.magnet(p), n = v.w._i ? v._inni(p, q.slag === 'hjorne' ? { x: p.x, y: p.y } : q) : q; return { x: n.x, y: n.y }; }, // midt i delen, ikke ytterst i et hjørne
+    form(v, q) { const { w, app } = v, r = w.bredde * app.magnetstr, t = w.ting.filter(t => t.type === 'del' || t.type === 'fast').reverse().find(t => w._i(t, q.x, q.y)), a = v.vri ?? app.magnetvri; return { t, r, o: { type: 'kule', mag: 1, x: q.x, y: t ? q.y : Math.max(q.y, v.underlag({ x: q.x, y: q.y }, r * .8) + r), a, str: r, kg: MG.magnetkg(r, w.t) } }; },
+    opp(v) { const f = this.form(v, v.a); v.app.magnetvri = f.o.a; v.vri = null; v.app.settMagnet(f.o, f.t); return null; },
+    tegn(v, x, T) {
+      const s = v.a || (v.svev && this._pkt(v, v.svev)); if (!s || (!v.a && v.app.modus !== 'bygger')) return; const { o, r, t } = this.form(v, s), [u, w] = X(v, [o.x, o.y]), R = r * v.k; x.save(); x.translate(u, w); x.rotate(-o.a); x.globalAlpha = .82; for (const [f, a] of [['#d8352a', -Math.PI / 2], ['#c9d2da', Math.PI / 2]]) { x.fillStyle = f; x.beginPath(); x.arc(0, 0, R, a, a + Math.PI); x.fill(); } x.globalAlpha = 1; x.strokeStyle = T.na; x.lineWidth = 1.5; x.beginPath(); x.arc(0, 0, R, 0, 7); x.moveTo(R + 4, 0); x.lineTo(R + 20, 0); x.moveTo(R + 14, -5); x.lineTo(R + 20, 0); x.lineTo(R + 14, 5); x.stroke(); x.restore();
+      v.app.lapp({ sx: u + R + 8, sy: w, beroring: s.beroring }, [t ? 'Felles inn' : 'Løs magnet', vekt(o.kg)], false, true);
+    },
+  },
+  egg: {
+    ned(v, p) { v.a = v.b = p; return true; }, flytt(v, p) { v.a = v.b = p; },
+    _pos(v, p) { return [p.x, Math.max(p.y, v.underlag({ x: p.x, y: p.y - .029, alt: p.alt }) + .0292)]; },
+    opp(v) { v.app.settEgg(...this._pos(v, v.a)); return null; },
+    tegn(v, x, T) { const p = v.a || v.svev; if (!p || (!v.a && v.app.modus !== 'bygger')) return; const [X0, Y0] = this._pos(v, p); x.beginPath(); vei(v, x, G.egg(X0, Y0)); x.fillStyle = 'rgba(246,220,192,.8)'; x.fill(); x.strokeStyle = T.na; x.lineWidth = 1.5; x.stroke(); const [u, w] = X(v, [X0 + .03, Y0]); v.app.lapp({ sx: u, sy: w, beroring: p.beroring }, ['60 g'], false, true); },
+  },
+  // Løfter det den er knyttet til
+  ballong: {
+    _bal: (v, p) => v.w.ting.filter(t => t.loft && Math.hypot(t.x - p.x, t.y - p.y) < t.str * 1.05).pop(),
+    ned(v, p) { const b = this._bal(v, p); v.a = b ? { x: p.x, y: p.y, bal: b } : v.magnet(p); v.b = { ...v.a }; v.drar = false; return true; },
+    flytt(v, p) { v.b = { x: p.x, y: p.y }; if (Math.hypot(p.x - v.a.x, p.y - v.a.y) * v.k > 12) v.drar = true; },
+    // Hvor den nye skal stå: der du slapp, eller et ledig sted over festet
+    form(v, a, b, drar) {
+      const { w, app } = v, r = w.bredde * app.ballongstr, L = a.bal && w.ledd.find(l => l.type === 'tau' && (l.a === a.bal || l.b === a.bal)); let fest = L ? w._ver(...(L.a === a.bal ? [L.b, L.lb] : [L.a, L.la])) : [a.x, a.y]; const T = L ? (L.a === a.bal ? L.b : L.a) : a.bal ? null : w.pick(a.x, a.y), hold = !!(L ? T || L : T && T.type !== 'presse'); if (T?.loft) return null;
+      if (drar) return { r, fest, T, hold, x: b.x, y: b.y }; const D = w.ting.filter(t => t.str).map(t => [t.x, t.y, t.str]), K = w.ting.filter(t => t.flate && !t.str && t !== T).map(t => { const f = w.verdensflate(t); return [f, G.bounds(f)]; }), ledig = (x, y) => D.every(d => Math.hypot(d[0] - x, d[1] - y) > (d[2] + r) * .96) && K.every(([f, q]) => x < q[0] - r || x > q[2] + r || y < q[1] - r || y > q[3] + r || (!G.inside(f, x, y) && G.boundaryDist(f, x, y) > r)), tak = w.bredde * .16 + r; if (!hold && ledig(...fest)) return { r, fest, T, hold, x: fest[0], y: fest[1] }; // i tom luft står den der du peker
+      for (let ring = 0; ring < 26; ring++) for (const s of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) { const v2 = Math.PI / 2 + s * .24 / (1 + ring * .12), l = tak + ring * r * 1.05, x = fest[0] + l * Math.cos(v2), y = fest[1] + l * Math.sin(v2); if (y > fest[1] && ledig(x, y)) return { r, fest, T, hold, x, y }; } return { r, fest, T, hold, x: fest[0], y: fest[1] + tak };
+    },
+    opp(v) { const f = this.form(v, v.a, v.b, v.drar); if (f) v.app.settBallong(f); return null; },
+    tegn(v, x, T) {
+      const s = v.a || (v.svev && (b => b ? { x: v.svev.x, y: v.svev.y, bal: b } : v.snapp || v.svev)(this._bal(v, v.svev))); if (!s || (!v.a && v.app.modus !== 'bygger')) return; const f = this.form(v, s, v.b || s, v.a && v.drar); if (!f) return; const [u, w] = X(v, [f.x, f.y]), R = f.r * v.k, p = X(v, f.fest); x.strokeStyle = T.na; x.lineWidth = 1.5; if (f.hold) { x.beginPath(); x.moveTo(...p); x.lineTo(u, w + R); x.stroke(); ring(x, ...p, 4, T.na); } x.save(); x.fillStyle = BL.FARGER[v.app.ballongnr % BL.FARGER.length]; x.globalAlpha = .5; x.beginPath(); x.arc(u, w, R, 0, 7); x.fill(); x.restore(); ring(x, u, w, R, T.na);
+      const g = f.T?.dyn ? v.app.behov(f.T) : null, l = BL.loft(f.r); v.app.lapp({ sx: p[0] + 8, sy: p[1], beroring: s.beroring }, [f.hold ? `Løfter ${vekt(l)}` : 'Flyr av gårde', g && g.kg > 0 ? `${vekt(g.kg)} skal opp` : ''].filter(Boolean), false, true);
+    },
+  },
   // En bolt som går rundt av seg selv
   motor: {
     ned(v, p) { v.a = v.b = this._pkt(v, p); return true; }, flytt(v, p) { v.a = v.b = this._pkt(v, p); },
-    _pkt(v, p) { const r = (p.beroring ? 26 : 15) / v.k; let b = null, bd = r; for (const l of v.w.ledd) if (l.type === 'bolt' && !l.laast) { const d = Math.hypot(l.x - p.x, l.y - p.y); if (d < bd) { bd = d; b = l; } } return b ? { x: b.x, y: b.y, ledd: b, slag: 'hjorne' } : v.magnet(p); },
+    _pkt(v, p) { const r = (p.beroring ? 26 : 15) / v.k; let b = null, bd = r; for (const l of v.w.ledd) if (l.type === 'bolt' && !l.laast) { const d = Math.hypot(l.x - p.x, l.y - p.y); if (d < bd) { bd = d; b = l; } } return b ? { x: b.x, y: b.y, ledd: b, slag: 'hjorne' } : v._inni(p); },
     opp(v) { const { a, app } = v; if (a.ledd) app.endreLedd(a.ledd, { fart: app.motorfart }); else app.ledd({ type: 'bolt', x: a.x, y: a.y, fart: app.motorfart }); return null; },
     tegn(v, x, T) {
       const s = v.svev, q = v.a || (s ? this._pkt(v, s) : null); if (!q) return; const [u, w] = X(v, [q.x, q.y]), mot = v.app.motorfart > 0, kan = q.ledd || v.w.ting.some(t => t.type === 'del' && v.w._b(t, q.x, q.y)), f = kan ? T.na : T.dempet; ring(x, u, w, 11, f, 2); x.lineWidth = 3; x.beginPath(); x.arc(u, w, 18, -.4, 4.1); x.stroke();

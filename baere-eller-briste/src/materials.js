@@ -8,7 +8,11 @@ export const MATERIALER = {
   staal: { id: 'staal', navn: 'Stål', E: 210e9, nu: .3, rho: 7850, ft: 360e6, fc: 360e6, fy: 235e6, duktil: .22, mu: .4, sprett: .2, farge: '#b8c4cf', klar: .5, orden: 5, sprutt: 0, ujevn: .05, lyd: 'metall', kilde: 'S235, flytegrense 235 MPa' },
   is: { id: 'is', navn: 'Is', E: 9e9, nu: .33, rho: 917, ft: 1.4e6, fc: 6e6, Kc: .12e6, mu: .06, sprett: .1, farge: '#bfe4f5', klar: .95, orden: 5, sprutt: 1.2, ujevn: .16, lyd: 'glass', kilde: 'Ferskvannsis ved −10 °C' },
   pepperkake: { id: 'pepperkake', navn: 'Pepperkake', E: .6e9, nu: .3, rho: 650, ft: .9e6, fc: 3e6, Kc: .08e6, mu: .7, sprett: .05, farge: '#b8713a', klar: .35, orden: 4, sprutt: .5, ujevn: .4, lyd: 'kjeks', kilde: 'Anslag fra målinger på tørr kjeks' },
+  gummi: { id: 'gummi', navn: 'Gummi', E: 4e6, nu: .47, rho: 1080, ft: 12e6, fc: 40e6, Kc: 4e5, mu: 1, sprett: .78, farge: '#e8b45c', klar: 1, orden: 90, sprutt: 0, ujevn: .05, lyd: 'gummi', kilde: 'Klar polyuretan, den som brukes til å vise spenninger i undervisning' },
+  // Et rått egg, regnet som én myk skive. Tallene er valgt så det tåler et fall på noen centimeter, slik et ekte egg gjør
+  egg: { id: 'egg', navn: 'Egg', skjult: 1, rykk: 34 /* N, målt på hele egg */, E: 9e6, nu: .4, rho: 2950, ft: .03e6, fc: .25e6, mu: .35, sprett: .05, farge: '#f6dcc0', klar: .06, orden: 2.5, sprutt: .3, ujevn: .1, lyd: 'kjeks', kilde: 'Tilpasset målt fallhøyde for rå egg' },
 };
+export const STOFFER = Object.values(MATERIALER).filter(m => !m.skjult).map(m => m.id); // det man kan bygge av
 // Kc er bruddseighet (Pa·√m): hvor godt stoffet tåler et skarpt hakk. Hakk regnes som om verktøyet lager dem med 1 mm radius.
 export const hakkfast = (m, rho = 0) => (m.Kc ? Math.sqrt(m.Kc * m.Kc + m.ft * m.ft * Math.PI * Math.max(.001, rho) / 4) : Infinity);
 export const materiale = m => (typeof m === 'object' ? m : MATERIALER[m]) || MATERIALER.akryl;

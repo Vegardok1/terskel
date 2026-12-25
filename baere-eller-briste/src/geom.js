@@ -75,6 +75,8 @@ export const difference = (a, bs, tol) => run('difference', a, bs, tol) || [a];
 export const intersection = (a, bs, tol) => run('intersection', a, bs, tol) || [];
 
 export const rect = (x, y, w, h, a = 0) => transform([[[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]], x, y, a);
+// Et vanlig høneegg, 57 mm høyt, med den butte enden ned
+export const egg = (x, y) => [Array.from({ length: 44 }, (_, i) => { const a = i / 22 * Math.PI, c = Math.cos(a), s = Math.sin(a); return [x + .0225 * c * (1 - .16 * s), y + .029 * s]; })];
 export const circle = (x, y, r, n = 40) => [Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * 6.283185307), y + r * Math.sin(i / n * 6.283185307)])];
 
 // En tykk strek med runde ender langs punktene: slått sammen av kapsler, så den kan krysse seg selv.
@@ -89,6 +91,8 @@ export function stroke(pts, w, tol) {
   if (!caps.length) return [circle(p[0][0], p[0][1], r, 28)];
   return union(caps[0], caps.slice(1), tol);
 }
+// En kort bit av et bånd: åttekantet, så den er billig å regne på, og rund nok til å svinge i hengselen
+export const bit = (a, b, w) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]), r = w / 2, k = r * .414, h = l / 2; return transform([[[h + k * .4, -r], [h + r, -k], [h + r, k], [h + k * .4, r], [-h - k * .4, r], [-h - r, k], [-h - r, -k], [-h - k * .4, -r]]], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, t); };
 // Som stroke, men med rette ender og skarpe hjørner: til bjelker.
 export function beam(a, b, w) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]); return rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, l, w, t); }
 // Sitter en bolt i punktet fast i flaten? Ja, inni stoffet eller i et hull som ikke er større enn R

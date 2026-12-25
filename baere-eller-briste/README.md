@@ -4,7 +4,7 @@ Tegn hva som helst. Slipp det. Se kreftene inni som farger, og finn ut om det b�
 
 Fargene er de samme som ingeniører får når de legger klar plast mellom to polarisasjonsfiltre: svart betyr at stoffet ikke gjør noe, og tette striper betyr at det snart ryker. Skjær bort det svarte, og se hvor lett du kan få det.
 
-- **30 oppdrag** og ett nytt hver dag
+- **34 oppdrag** og ett nytt hver dag
 - **Verktøy som lager for deg:** tegn en skjev bue og få en perfekt, dra ut et helt fagverk, skriv et ord som blir til en bru, rund av skarpe hjørner, og fyll en del med bikube, svamp eller et mønster som er tettest der det trengs mest, som inni et bein
 - **Maskiner:** motorer, fjærer og tannhjul med ekte tannform, og en penn som tegner veien et punkt går. Et strandbeist på 40 deler går av seg selv, med spenningen i hvert ledd regnet ut mens det går
 - **Vind og vann:** luft eller vann strømmer rundt det du har bygd, med virvler du kan se, og dytter på det. En bru med feil kant begynner å danse, som Tacoma Narrows gjorde i 1940
@@ -14,9 +14,13 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Stål som bøyer seg:** ta tak i ei stang og dra den rundt ambolten. Den flyter der det blir for mye, fjærer litt tilbake, og blir stående bøyd med spenning låst inne
 - **Stable og gjenta:** dra ut en mur, en steinbue, en dominorekke, en pyramide, en haug med skiver eller ei hengebru, eller ta tak i det du har tegnet og få det på rad eller i ring
 - **Bygg videre herfra:** har noe bøyd seg, falt eller ramlet sammen til noe fint, blir det slik det står, det du bygger videre på
+- **Bånd:** tegn et bånd som bøyer seg. Rundt to hjul med motor blir det et samlebånd, mellom to stolper en trampoline. I klar gummi lyser det etter hvor hardt det dras
+- **Magneter:** fell dem inn i det du tegner. De svever, smekker sammen og løfter stål, og jernfilspon på bordet viser feltet
+- **Ballonger:** knyt på så mange som trengs. En på 30 cm løfter 12 gram, som i virkeligheten, og en spiss sprekker den
+- **Eggeslippet:** et rått egg, et fall på 60 cm og det du klarer å bygge rundt det. Holder det, slippes det fra 1 meter, så 1,5, så 2, helt til det ryker
 - **Riv den:** ei kule i et tau svinger inn i det du har bygd. Den begynner på et kvart kilo og blir tyngre for hver gang det står, og du får vite hvor mye som sto igjen
 - **Kraftkjeder:** klem på en kasse med skiver og se kraften gå gjennom haugen som lyn, slik man først så det i gjennomsiktig plast og polarisert lys
-- **Fri benk** fra lommestørrelse til bru på 60 meter, åtte materialer, fire tyngdekrefter
+- **Fri benk** fra lommestørrelse til bru på 60 meter, ni materialer, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
 - **Farger mens du skjærer:** formen regnes på nytt med lasten fra sist, så du ser med en gang hva som bærer nå
 - **Snitt** hvor som helst: normalkraft, skjærkraft, moment og spenning over tverrsnittet
@@ -61,12 +65,15 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Sjø: hvor fort vann renner inn gjennom et hull (Torricelli) | 17 % |
 | Stål: bøyen som blir igjen når en bjelke har vært over flytegrensen (`node test/plast.mjs`) | 2 % |
 | Stål: lengde og areal etter en kvart omdreining | under 0,5 % |
+| Magneter: hvor høyt en kloss svever over en annen (`node test/magnet.mjs`) | 1 % mot to hele skiver delt i små dipoler |
+| Gummi: hvor høyt en ball spretter (`node test/baand.mjs`) | under 1 % mot e² |
+| Ballong: farten den stiger med | 0,3 % mot √(2F/ρCA) |
 | Spenningen i et rundt hjørne mot Petersons kurve | 8 % |
 | Bruddseighet ved sprekk | under 13 % |
 | Energi ved spissen av en voksende sprekk (trepunktsbøying) | under 3 % |
 | Fargene mens du skjærer mot fargene når du slipper | 1–2 % |
 
-**Forenklet:** alt er tynne plater i ett plan, vinden går også bare i planet og er seigere enn ekte luft, så kreftene er riktige i størrelse, men ikke på prosenten, sjøen trykker som stille vann også i bølger, og skipene drar ikke vann med seg når de ruller, lasten på toppen av noe som står i trykk, regnes som holdt på plass sidelengs (appen sier fra når det betyr noe), bøyningene regnes som små, tre er like sterkt i alle retninger, stål som bøyer seg, siger like fort uansett last, tynne stålstenger som presses hardt mot hverandre, kan gli litt i boltene, steinene i en steinbue har ru fuger, og støt er et energianslag, og en sprekk som løper, vises som om alt annet står stille. Bruk den til å lære og prøve ideer, ikke til å godkjenne noe folk skal stå på.
+**Forenklet:** alt er tynne plater i ett plan, stål i et magnetfelt regnes trekant for trekant uten at bitene påvirker hverandre, et bånd er stive biter med hengsler, så det strekker seg ikke, egget er én myk skive som er tilpasset hvor høyt et ekte egg tåler å falle, vinden går også bare i planet og er seigere enn ekte luft, så kreftene er riktige i størrelse, men ikke på prosenten, sjøen trykker som stille vann også i bølger, og skipene drar ikke vann med seg når de ruller, lasten på toppen av noe som står i trykk, regnes som holdt på plass sidelengs (appen sier fra når det betyr noe), bøyningene regnes som små, tre er like sterkt i alle retninger, stål som bøyer seg, siger like fort uansett last, tynne stålstenger som presses hardt mot hverandre, kan gli litt i boltene, steinene i en steinbue har ru fuger, og støt er et energianslag, og en sprekk som løper, vises som om alt annet står stille. Bruk den til å lære og prøve ideer, ikke til å godkjenne noe folk skal stå på.
 
 ## Bygg videre
 `docs/KONTRAKT.md` sier hva hver del gjør og hvordan de snakker sammen. Et nytt materiale er én linje i `src/materials.js`. Et nytt oppdrag er ett objekt i `oppdrag/alle.js`, og `node test/oppdrag.mjs` sjekker at det kan løses.

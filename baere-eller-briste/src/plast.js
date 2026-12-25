@@ -64,11 +64,11 @@ function folge(w, t, U) {
   return () => { for (const [o, felt] of sett) if (o !== t) { const [dx, dy] = felt(o.x, o.y); if (!dx && !dy) continue; o.x += dx; o.y += dy; o.a += o._vri || 0; o.pb.setTransform({ x: o.x * w.S, y: o.y * w.S }, o.a); } };
 }
 // Et slag. Energien skal bli av et sted: U (joule) er det som er igjen når stålet har fjæret så mye det kan, og det går med til å bøye det
-// der spenningen ville blitt for stor. Arbeidet i et punkt er flytespenning · glidning · volum.
+// der spenningen ville blitt for stor. Arbeidet i et punkt er flytespenning · glidning · volum. Gir 1 når stålet tok alt, og mindre når det ryker før det.
 export function slaa(w, t, s, U) {
-  if (w.tid - (t._formtid ?? -9) < .15) return false; const m = t.mat, f = t.fem, P = t.pl ||= ny(f), D = []; let W = 0;
+  if (w.tid - (t._formtid ?? -9) < .15 && U < .15 * (t._slagU || 0)) return 1; t._slagU = Math.max(U, w.tid - (t._formtid ?? -9) < .5 ? t._slagU || 0 : 0); const m = t.mat, f = t.fem, P = t.pl ||= ny(f), D = []; let W = 0;
   for (let k = 0, i = 0; k < f.ne; k++) for (let g = 0; g < NP; g++, i++) { let a = 0, b = 0, c = 0; for (let h = 0; h < 3; h++) { const v = 3 * f.el[6 * k + h], l = LP[g][h]; a += l * s[v]; b += l * s[v + 1]; c += l * s[v + 2]; } const vm = vonMises(a, b, c), v = vm / m.fy; if (v <= 1) continue; const d = v * v - 1; D.push([i, d, a / vm, b / vm, c / vm]); W += d * m.fy * WP[g] * f.G[7 * k + 6] * t.t; }
-  if (!(W > 0)) return false; const q = U / W; for (const [i, v, a, b, c] of D) { const d = Math.min(.12, q * v); P.e[3 * i] += d * (a - .5 * b); P.e[3 * i + 1] += d * (b - .5 * a); P.e[3 * i + 2] += 3 * d * c; P.ep[i] += d; } P.nytt = true; mest(t, P); return true;
+  if (!(W > 0)) return 1; const q = U / W, E = new Float32Array(f.ne); for (const [i, v] of D) E[Math.floor(i / NP)] += WP[i % NP] * q * v; let verst = 0; for (const v of E) verst = Math.max(verst, v); const tar = Math.max(.02, (m.duktil || .2) - P.mest); if (verst > 1.6 * tar) return 1.6 * tar / verst; /* bøyen sprer seg litt utover før det ryker */ for (const [i, v, a, b, c] of D) { const d = Math.min(.9 * tar, q * v); P.e[3 * i] += d * (a - .5 * b); P.e[3 * i + 1] += d * (b - .5 * a); P.e[3 * i + 2] += 3 * d * c; P.ep[i] += d; } P.nytt = true; mest(t, P); return 1;
 }
 // Flytt formen til en ting med forskyvningen U i punktene (meter), og ta med alt som sitter i den. Nettet er det samme, bare bøyd, så
 // hver trekant beholder det den husker. Glidningen som formen har tatt opp i seg, trekkes fra; resten er det som låser spenning inne.

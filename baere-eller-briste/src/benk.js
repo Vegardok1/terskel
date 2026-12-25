@@ -1,4 +1,6 @@
 // Scenene appen selv har med: åpningsbildet, den tomme benken i fire størrelser, og prøvebenken med ferdige forsøk.
+import { magnetkg } from './magnet.js';
+import { FARGER } from './ballong.js';
 import { World } from './world.js';
 import * as G from './geom.js';
 import { stabel } from './stable.js';
@@ -75,7 +77,29 @@ function smie() {
   const w = tomBenk({}); w.mat = 'staal'; w.vist = 1 / 18; /* ekte bøy, uten overdrivelse */ w.utenpaa = 1; /* stengene ligger ved siden av hverandre */ const kloss = [[-.44, .1], [-.26, .1], [-.26, .62], [-.44, .62]]; w.add({ type: 'fast', flate: [kloss] }).laast = 1; w.add({ type: 'fast', flate: G.circle(.02, .24, .06, 72) }).laast = 1; w.add({ type: 'fast', flate: G.union([[[-.05, 0], [.09, 0], [.055, .06], [.045, .2], [-.005, .2], [-.015, .06]]], [G.circle(.02, .24, .03, 40)], 1e-4)[0] }).laast = 1;
   for (const [y, h] of [[.5445, .004], [.43, .007], [.306, .011]]) { w.add({ type: 'del', flate: G.rect(.01, y, .72, h), mat: 'staal' }); for (const x of [-.33, -.285]) w.join({ type: 'bolt', x, y }); } return w;
 }
+// Tre klosser med magneter som ikke liker hverandre. Skinnene holder dem fra å snu seg, resten gjør feltet
+function svev() {
+  const w = new World({ bredde: 1, t: .01, mat: 'akryl' }), r = .03, kg = magnetkg(r, .01); w.add({ type: 'fast', flate: G.rect(0, -.05, 1, .1) }); for (const s of [-1, 1]) w.add({ type: 'fast', flate: G.rect(s * .1, .28, .018, .56), mu: 0 });
+  [.034, .150, .276].forEach((y, i) => { const d = w.add({ type: 'del', flate: G.rect(0, y, .178, .066), mat: 'akryl' }), m = w.add({ type: 'kule', mag: 1, x: 0, y, a: i % 2 ? -Math.PI / 2 : Math.PI / 2, str: r, kg }); w.join({ type: 'feste', x: 0, y, ting: [m, d] }); }); w.add({ type: 'lodd', x: 0, y: .312, kg: .3, str: .032 }); return w;
+}
+// Et lite trehus i en snor. Kutt snora, så drar det
+function tilVaers() {
+  const w = new World({ bredde: 1.2, t: .01, mat: 'gran' }), b = .1, h = .135, s = (...p) => G.stroke(p, .0044, 1e-4)[0]; w.add({ type: 'fast', flate: G.rect(0, -.05, 1.2, .1) });
+  const D = [s([-b, .0022], [b, .0022]), s([-b, .001], [-b, h]), s([b, .001], [b, h]), s([-b - .002, h], [b + .002, h]), s([-b - .024, h - .012], [0, h + .072], [b + .024, h - .012]), s([.024, .002], [.024, .078], [.066, .078], [.066, .002]), s([-.07, .05], [-.02, .05], [-.02, .1], [-.07, .1], [-.07, .05], [-.07, .1]), s([-b, .075], [-.07, .075])], H = w.add({ type: 'del', flate: G.union(D[0], D.slice(1), 1e-5)[0], mat: 'gran' });
+  w.join({ type: 'tau', a: [-.085, -.002], b: [-.085, .003], A: w.ting[0], B: H, lengde: .24 }); [[-.17, .5, .14], [.1, .46, .12], [.27, .66, .145], [-.05, .77, .15], [.2, .95, .13]].forEach(([x, y, r], i) => { const q = w.add({ type: 'kule', loft: 1, x, y, str: r, kg: .01, farge: FARGER[i] }); w.join({ type: 'tau', a: [0, h + .07], b: [x, y - r * .98], A: H, B: q }); }); return w;
+}
+// Et samlebånd: to hjul med motor, en rem av klar gummi og noen klosser som får skyss
+function samleband() {
+  const w = new World({ bredde: 1.2, t: .012, mat: 'gran' }), R = .062, br = .0095, y = .3, x = .26, r = R + br / 2 + .0006, P = [], m = 9, k = 18; w.add({ type: 'fast', flate: G.rect(0, -.05, 1.2, .1) }); w.add({ type: 'fast', flate: G.rect(.52, .13, .16, .26) });
+  for (const s of [-1, 1]) { const h = w.add({ type: 'del', flate: G.circle(s * x, y, R, 60), mat: 'gran' }); w.join({ type: 'bolt', x: s * x, y, fart: -2.6, ting: [h] }); }
+  for (let i = 0; i < k; i++) P.push([-x + 2 * x * i / k, y + r]); for (let i = 0; i < m; i++) { const a = Math.PI / 2 - Math.PI * i / m; P.push([x + r * Math.cos(a), y + r * Math.sin(a)]); } for (let i = 0; i < k; i++) P.push([x - 2 * x * i / k, y - r]); for (let i = 0; i < m; i++) { const a = -Math.PI / 2 - Math.PI * i / m; P.push([-x + r * Math.cos(a), y + r * Math.sin(a)]); }
+  const B = P.map((p, i) => { const t = w.add({ type: 'del', flate: G.bit(p, P[(i + 1) % P.length], br), mat: 'gummi' }); t.uknuselig = 1; return t; }); P.forEach((p, i) => w.join({ type: 'bolt', lite: 1, x: p[0], y: p[1], ting: [B[(i + P.length - 1) % P.length], B[i]] }));
+  [['akryl', G.rect(-.24, y + r + br / 2 + .0262, .05, .05)], ['pla', G.rect(-.14, y + r + br / 2 + .0202, .06, .038)], ['akryl', G.circle(-.05, y + r + br / 2 + .0232, .022)]].forEach(([mat, f]) => w.add({ type: 'del', flate: f, mat })); return w;
+}
 export const FORSOK = [
+  { id: 'svev', navn: 'Svev', tekst: 'Tre klosser med hver sin magnet, og ingen av dem rører hverandre. Dytt den øverste ned og slipp, eller sett et tyngre lodd på.', ramme: [-.34, -.02, .34, .56], lag: () => svev() },
+  { id: 'ballong', navn: 'Til værs', tekst: 'Et trehus på 27 gram i en snor. Kutt snora med saga, så flyr det. Stikk hull på én og én ballong for å lande.', ramme: [-.6, -.02, .6, 1.36], lag: () => tilVaers() },
+  { id: 'band', navn: 'Samlebåndet', tekst: 'Remmen er klar gummi, og fargene viser hvor hardt den dras. Lag din egen med Bånd: tegn helt rundt to hjul og gi dem motor.', ramme: [-.5, -.02, .62, .62], lag: () => samleband() },
   { id: 'heng', heng: true, navn: 'Heng den, snu den', tekst: 'Heng en kjetting fra taket og se den i speilet. Der blir den en perfekt bue. Gaudí tegnet slik.', ramme: [-4.2, -.3, 4.2, 5.3], lag: () => { const h = new Heng(); h.heng(.5, 1000); return h.bygg(); } },
   { id: 'navn', navn: 'Navnet ditt som bru', tekst: 'Skriv et ord i feltet. Bokstavene blir til stoff, og loddet står midt oppå. Hvor mye tåler navnet ditt?', ramme: [-.46, -.02, .46, .6], ord: true, lag: F => ordbru('NAVN', F) },
   { id: 'rive', navn: 'Rivningskula', tekst: 'Seksti kilo i et tau, og en mur som bare står der. Bygg en bedre mur med Stable.', ramme: [-.78, -.02, .82, 1.06], lag: () => rivekule() },
