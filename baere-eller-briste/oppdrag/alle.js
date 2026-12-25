@@ -48,7 +48,7 @@ export const OPPDRAG = [
     losning: { ting: [del(strek(.0048, [-.115, .02], [.115, .02]))], ledd: [] } },
 
   { id: 'fire-ganger', navn: 'Fire ganger så tungt', kapittel: 'Første strek', tekst: 'Samme gap, men loddet er fire ganger så tungt. Hvor mye mer må du egentlig tegne?',
-    hint: ['Prøv streken fra i stad, bare dobbelt så høy.', 'Vil du ha tre stjerner? Hold høyden, og ta bort det som er svart.'],
+    hint: ['Prøv streken fra i stad, bare dobbelt så høy. Høyden stiller du med «Bredde».', 'Vil du ha tre stjerner? Hold høyden, og ta bort det som er svart.'],
     laer: 'Dobbelt så høy bjelke tåler fire ganger så mye, for styrken i bøying vokser med høyden ganger høyden.',
     scene: { bredde: .6, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.21, -.14, -.1, 0)), fast(boks(.1, -.14, .21, 0)), fast(boks(-.21, -.18, .21, -.14)), lodd(0, .05, 20, .036)], ledd: [] },
     mat: ['akryl'], strek: .006, maksKg: .08, verktoy: BYGG, sone: [-.18, 0, .18, .05], start: null, mal: [hold(3)], stjerner: [.037, .0266],
@@ -112,7 +112,7 @@ export const OPPDRAG = [
     mat: ['gran'], maksKg: 13, verktoy: [...BYGG, 'tau'], sone: [-1.75, 0, 1.75, .14], start: null, mal: [hold(3)], stjerner: [7.5, 2],
     losning: { ting: [del(boks(-.35, .06, .35, .14))], ledd: [tau([-1.87, 1.4], [-.25, .1]), tau([1.87, 1.4], [.25, .1])] } },
 
-  { id: 'steinbrua', navn: 'Uten jern', kapittel: 'Dra og dytt', tekst: 'Femten tonn på betong uten armering. Den tåler veldig mye trykk, men blir den dratt i, er det over.',
+  { id: 'steinbrua', navn: 'Uten jern', raad: 'Betong tåler nesten ikke strekk. To rette bein ned i fjellet får bare trykk.', kapittel: 'Dra og dytt', tekst: 'Femten tonn på betong uten armering. Den tåler veldig mye trykk, men blir den dratt i, er det over.',
     hint: ['En rett bjelke blir alltid dratt i på undersiden. Hvordan slipper du det?', 'La kreftene gå på skrå ned i fjellveggen. Da er det bare trykk.', 'To rette bein er bedre enn en rund bue når lasten står på ett sted. 25 cm tykke holder, med en flat bit på toppen som loddet kan stå på.'],
     laer: 'Betong og stein tåler over ti ganger så mye trykk som strekk, og derfor bygde romerne buer.',
     scene: { bredde: 8, g: 9.81, t: .3, mat: 'betong', ting: [fast(klippeV), fast(klippeH), lodd(0, .3, 15000, .42)], ledd: [] },
@@ -123,11 +123,11 @@ export const OPPDRAG = [
     hint: ['En tynn stav smetter ut til siden lenge før stoffet gir seg.', 'Lik mengde stoff, bare lenger fra midten, gjør den mye stivere.', 'To bein på 10 mm med skråstag mellom. Slik ser en mast ut.'],
     laer: 'En slank søyle knekker ut til siden, og den tåler fire ganger så mye når du halverer den frie lengden.',
     scene: { bredde: .8, g: 9.81, t: .006, mat: 'akryl', ting: [fast(boks(-.4, -.06, .4, 0)), lodd(0, .42, 150, .05)], ledd: [] },
-    mat: ['akryl'], maksKg: .15, verktoy: BYGG, sone: [-.16, 0, .16, .42], start: null, mal: [hold(4), { type: 'hel' }], stjerner: [.083, .077],
+    mat: ['akryl'], maksKg: .15, verktoy: BYGG, sone: [-.16, 0, .16, .42], start: null, mal: [hold(4), { type: 'hel' }], stjerner: [.095, .077],
     losning: { ting: [del(samle(boks(-.032, 0, -.024, .42), boks(.024, 0, .032, .42), boks(-.032, 0, .032, .008), boks(-.036, .408, .036, .42), ...[0, 1, 2, 3, 4].map(i => { const s = i % 2 ? -1 : 1; return planke(.007, [s * .028, .008 + i * .08], [-s * .028, .088 + i * .08]); })))], ledd: [] } },
 
   // ==================== 4 ====================
-  { id: 'kroken', navn: 'Kroken', kapittel: 'Små og store ting', tekst: 'Kula på 40 kilo skal henge fra bolten i taket, og røret er i veien på høyre side. Tegn en krok.',
+  { id: 'kroken', verk: 'frihand', navn: 'Kroken', kapittel: 'Små og store ting', tekst: 'Kula på 40 kilo skal henge fra bolten i taket, og røret er i veien på høyre side. Tegn en krok.',
     hint: ['Start på bolten, gå rundt på venstre side og under kula.', 'Den ryker på innsiden av ryggen. Gjør den tykk der, og tynn i spissen.'],
     laer: 'Når lasten henger ved siden av stoffet, får krokens rygg både strekk og bøyning, og derfor er kroken på en kran tykkest der.',
     scene: { bredde: .5, g: 9.81, t: .01, mat: 'pla', ting: [fast(boks(-.25, .22, .25, .26)), fast(boks(.045, .02, .1, .22)), { type: 'lodd', form: 'kule', x: 0, y: 0, kg: 40, str: .035, merke: 'kule' }], ledd: [] },

@@ -170,7 +170,7 @@ export async function provekjor(o, M, { signal, sek = 40 } = {}) {
 function tipsRegel(o, w, i) {
   const D = w ? w.ting.filter(t => t.type === 'del' && !t.laast) : [], kg = D.reduce((s, t) => s + t.kg, 0), verst = D.reduce((a, t) => (t.bruk > (a?.bruk || 0) ? t : a), null), ut = []; if (!D.length) return 'Begynn med lasten: hvilken vei kan kraften gå fra den og ned i noe som står fast?';
   if (o.maksKg && kg > o.maksKg) ut.push(`Det er ${komma(rund(kg / o.maksKg * 100 - 100, 2))} % for tungt. Ta bort stoff der det er lite spenning.`); if (verst?.bruk > .5) ut.push(`Den delen som sliter mest, bruker ${prosent(verst.bruk)} av det den tåler. Der trengs det mer høyde, ikke bare mer stoff.`);
-  ut.push('Trekanter holder formen. En firkant kan gli over på skrå.', 'Jo kortere avstand mellom støttene, jo mindre bøying.', 'Skarpe innvendige hjørner samler kreftene. Rund dem av.'); return ut[i % ut.length];
+  return ut.length ? ut[i % ut.length] : o.hint?.length ? o.hint[i % o.hint.length] : 'Slipp og se hvor fargene samler seg. Der trengs det mer.';
 }
 
 // ---------- Claude ----------

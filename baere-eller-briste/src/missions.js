@@ -98,7 +98,9 @@ export class Runde {
   _hold(q) {
     const { m, ting, y0 } = q, sek = Math.min(this.tid, m.sek), navn = ting[0] ? this._navn(ting[0]) : 'Tingen', tekst = `${ting.length > 1 ? 'Alt' : navn} holder seg oppe`; let feil = ting.length ? null : 'Det som skulle holdes, finnes ikke.';
     ting.forEach((t, i) => { if (feil) return; const n = this._lever(q, i), f = n ? y0[i] - n.y : 0; if (!n) feil = t.type === 'del' ? `${this._navn(t)} gikk i stykker.` : `${this._navn(t)} forsvant.`; else if (f > .1 * this.B) feil = `${this._navn(t)} falt.`; });
-    return { tekst, ok: !feil && this.tid >= m.sek - 1e-6, verdi: `${komma(sek, 1)} av ${komma(m.sek, m.sek % 1 ? 1 : 0)} s`, del: sek / m.sek, feil };
+    // Seier først når det står i ro: ikke på vei ned, og ikke på vei opp
+    const Y = ting.map((t, i) => this._lever(q, i)?.y ?? 0); if (!q.yr || Y.some((y, i) => Math.abs(y - q.yr[i]) > .006 * this.B)) { q.yr = Y; q.tr = this.tid; } const ro = (this.tid - q.tr > .25 || this.tid > m.sek + 5) && Y.every((y, i) => y - y0[i] < .03 * this.B);
+    return { tekst, ok: !feil && ro && this.tid >= m.sek - 1e-6, verdi: `${komma(sek, 1)} av ${komma(m.sek, m.sek % 1 ? 1 : 0)} s`, del: sek / m.sek, feil };
   }
   _fram(q) {
     const { m, ting: [t], y0, x0 } = q, tekst = `${t ? this._navn(t) : 'Bilen'} kommer over`; if (!t) return { tekst, ok: false, feil: 'Det som skulle fram, finnes ikke.' };

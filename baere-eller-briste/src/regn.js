@@ -66,6 +66,6 @@ export const lesSvar = s => { const m = String(s).replace(/\s/g, '').replace(','
 export const riktig = (q, v) => v !== null && Math.abs(v / q.svar - 1) <= .026;
 // Hva som sannsynligvis gikk galt, ut fra forholdet mellom svaret og fasiten
 export const tips = (q, v) => {
-  if (v === null || !(v > 0)) return 'Skriv et tall.'; const f = v / q.svar, naer = (a, t = .03) => Math.abs(f / a - 1) < t; for (const [u, t] of q.feller || []) if (Math.abs(u / q.svar - 1) > .04 && Math.abs(v / u - 1) < .015) return t; for (let k = 1; k <= 6; k++) if (naer(10 ** k) || naer(10 ** -k)) return 'Rette sifre, men kommaet står feil. Sjekk enheten.';
+  if (v === null || !(v > 0)) return v === 0 ? 'Den er ikke null.' : 'Skriv et tall.'; const f = v / q.svar, naer = (a, t = .03) => Math.abs(f / a - 1) < t; for (const [u, t] of q.feller || []) if (Math.abs(u / q.svar - 1) > .04 && Math.abs(v / u - 1) < .015) return t; for (let k = 1; k <= 6; k++) if (naer(10 ** k) || naer(10 ** -k)) return 'Rette sifre, men kommaet står feil. Sjekk enheten.';
   if (naer(g) || naer(1 / g)) return 'Husk g = 9,81.'; if (naer(2) || naer(.5)) return f > 1 ? 'Dobbelt så mye som det skal være.' : 'Halvparten av det det skal være.'; if (naer(4) || naer(.25)) return f > 1 ? 'Fire ganger så mye som det skal være.' : 'En fjerdedel av det det skal være.'; if (naer(1, .08)) return 'Veldig nær. Er noe rundet av for tidlig?'; return f > 1 ? 'For mye.' : 'For lite.';
 };

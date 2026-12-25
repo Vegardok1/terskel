@@ -257,3 +257,7 @@ body.ser :is(#skinne, #valg, #transport, #kort, #slutt, #snitt, #regn, #topp, #s
 body.regner #topp nav button { background: color-mix(in srgb, var(--bak) 78%, transparent); }
 @media (max-width: 400px) { #valg .under .ikknapp { width: 38px; min-width: 38px; } }
 @media (min-width: 560px) and (max-height: 480px) { body:not([data-side=aapning]) #kort.utvidet { left: auto; right: 66px; bottom: auto; top: calc(var(--topp) + 8px + var(--st)); transform: none; width: min(320px, 44vw); max-width: none; max-height: calc(100dvh - var(--topp) - 16px); overflow: auto; flex-direction: column; align-items: start; gap: 6px; padding: 12px 8px 8px 14px; } #kort.utvidet > div:first-child { flex: none; } #kort.utvidet .knapper { position: sticky; bottom: -8px; background: inherit; width: 100%; padding: 4px 0 6px; } }
+#regn { scroll-padding: 12px 0 96px; }
+@media (max-width: 559px), (max-width: 759px) and (min-height: 481px), (min-width: 560px) and (max-height: 480px) { #regn { gap: 10px; } #regn .ut { order: 8; } #regn .knapper { order: 9; } .oppg { font-size: 15px; } }
+@media (max-width: 559px), (max-width: 759px) and (min-height: 481px) { #regn { max-height: 60vh; } }
+@media (min-width: 560px) and (max-height: 480px) { #regn { padding: 12px 16px; } #regn .knapper { position: static; margin: 0; padding: 4px 0; } }

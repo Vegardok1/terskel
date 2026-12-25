@@ -7,7 +7,8 @@ import { Fem, principal, vonMises } from './fem.js';
 import { materiale, utnyttelse, hakkfast } from './materials.js';
 import { fordel } from './fordel.js';
 
-pl.Settings.linearSlop = .002; // tynnere skinn rundt formene, så ting som ligger kant i kant, ikke står i klem
+pl.Settings.linearSlop = .0045;
+const SKINN = .0022; // tynt skinn rundt formene. To skinn er så vidt tynnere enn overlappet motoren godtar. Da klemmes ikke noe som passer akkurat mellom to vegger, og begge beina på noe som står, har kontakt hele tiden
 const V = pl.Vec2, na = () => (globalThis.performance ? performance.now() : Date.now());
 const femLager = new Map(); // like former deler utregning
 
@@ -67,7 +68,7 @@ export class World {
   _kropp(t, type, biter, fx, radius) {
     const S = this.S, b = t.pb = this.pw.createBody({ type, position: V(t.x * S, t.y * S), angle: t.a, linearDamping: .02, angularDamping: .04, bullet: type === 'dynamic' && t.type !== 'del' }); b.t = t; if (type === 'dynamic') t.dyn = true;
     const skap = s => { const f = b.createFixture(s, { density: 1, ...fx }); f.t = t; };
-    if (radius) skap(new pl.Circle(radius * S)); else for (const p of biter) { const q = []; for (const [x, y] of p) { const l = q[q.length - 1]; if (!l || Math.hypot(x * S - l.x, y * S - l.y) > .012) q.push(V(x * S, y * S)); } while (q.length > 3 && Math.hypot(q[0].x - q[q.length - 1].x, q[0].y - q[q.length - 1].y) <= .012) q.pop(); if (q.length < 3) continue; let A = 0; for (let i = 0; i < q.length; i++) { const c = q[(i + 1) % q.length]; A += q[i].x * c.y - c.x * q[i].y; } if (Math.abs(A) < 2e-4) continue; try { skap(new pl.Polygon(q)); } catch { /* for liten bit */ } }
+    if (radius) skap(new pl.Circle(radius * S)); else for (const p of biter) { const q = []; for (const [x, y] of p) { const l = q[q.length - 1]; if (!l || Math.hypot(x * S - l.x, y * S - l.y) > .012) q.push(V(x * S, y * S)); } while (q.length > 3 && Math.hypot(q[0].x - q[q.length - 1].x, q[0].y - q[q.length - 1].y) <= .012) q.pop(); if (q.length < 3) continue; let A = 0; for (let i = 0; i < q.length; i++) { const c = q[(i + 1) % q.length]; A += q[i].x * c.y - c.x * q[i].y; } if (Math.abs(A) < 2e-4) continue; try { const s = new pl.Polygon(q); s.m_radius = SKINN; skap(s); } catch { /* for liten bit */ } }
   }
   _femPaa(t) {
     const f = t.fem = lagFem(t.flate, t.mat.nu, this.bredde), n = f.n; t.raa = { u: new Float32Array(2 * n), s: new Float32Array(3 * n) }; t._s = new Float32Array(3 * n); t._u = new Float32Array(2 * n); t.s = new Float32Array(3 * n); t.u = new Float32Array(2 * n); t._vs = new Float32Array(3 * n); t._vu = new Float32Array(2 * n); t.vis = { x: 0, y: 0, a: 0 }; t.bruk = 0; t.rev = (t.rev || 0) + 1; t.over = 0; t.alder = 0; t.bbox = Math.hypot(...(b => [b[2] - b[0], b[3] - b[1]])(G.bounds(t.flate)));
@@ -293,8 +294,13 @@ export class World {
     // Litt av den lagrede energien blir til fart: bitene hopper så vidt fra hverandre
     for (const n of nye) { const dx = n.x - P[0], dy = n.y - P[1], d = Math.hypot(dx, dy) || 1, v = .12 * this.S * this.bredde * Math.min(1, m.sprutt + .15) * Math.min(1.5, over); n.pb.applyLinearImpulse(V(dx / d * v * n.kg * .5, dy / d * v * n.kg * .5), n.pb.getWorldCenter(), true); n.pb.applyAngularImpulse((Math.random() - .5) * v * n.kg * .06 * n.bbox * this.S, true); }
     // Knekker den ut, svinger bitene videre ut til siden, som et ledd som gir etter
-    if (kl && t._kx) { const mid = f._naermest({ x: p0[0], y: p0[1] }), e = [t._kx[2 * mid], t._kx[2 * mid + 1]], c = Math.cos(t.a), q = Math.sin(t.a), ux = c * e[0] - q * e[1], uy = q * e[0] + c * e[1], v = .9 * Math.sqrt((this.g || 1) * t.bbox) * this.S; for (const n of nye) { const rx = P[0] - n.x, ry = P[1] - n.y, d2 = rx * rx + ry * ry || 1; n.pb.setLinearVelocity(V(ux * v / 2, uy * v / 2)); n.pb.setAngularVelocity((rx * uy - ry * ux) * v / 2 / d2 / this.S); } }
-    const ev = { type: 'brudd', x: P[0], y: P[1], mat: m, sti: verden[0], stier: verden, del: t, biter: nye, smuler: t.smuler || [], kraft, laster: (t.laster || []).map(l => ({ ...l })), stotte, mot, ...(this.tid - (t._truffet ?? -9) < .12 && { stot: true }), grunn: { slag, sigma, grense, tvers: slag === 'trykk' ? s1 : s2, x: P[0], y: P[1], N: sn?.N ?? 0, V: sn?.V ?? 0, M: sn?.M ?? 0, knekk, hakk: !!t.hakket && t.hakket >= t.maks * .999 } }; this.hendelser.push(ev); this.siste = ev; return ev;
+    if (kl && t._kx) { const mid = f._naermest({ x: p0[0], y: p0[1] }), e = [t._kx[2 * mid], t._kx[2 * mid + 1]], c = Math.cos(t.a), q = Math.sin(t.a), ux = c * e[0] - q * e[1], uy = q * e[0] + c * e[1], v = .9 * Math.sqrt((this.g || 1) * t.bbox) * this.S, E = [kl.a, kl.b].map(l => this._ver(t, [l.x, l.y]));
+      // Den er alt bøyd ut når den ryker. Bitene står derfor som en knekt linjal, og lasten folder dem sammen
+      // Bøyen må være større enn bredden. Ellers går kraftlinja fortsatt gjennom begge bitene, og de blir stående
+      const lx = E[1][0] - E[0][0], ly = E[1][1] - E[0][1], ll = Math.hypot(lx, ly) || 1, tv = this.verdensflate(t)[0].map(q => (q[1] * lx - q[0] * ly) / ll), ut = Math.min(.2 * t.bbox, Math.max(.04 * t.bbox, 1.15 * (Math.max(...tv) - Math.min(...tv))));
+      if (nye.length > 1) for (const n of nye) { const o = Math.hypot(n.x - E[0][0], n.y - E[0][1]) < Math.hypot(n.x - E[1][0], n.y - E[1][1]) ? E[0] : E[1], ax = P[0] - o[0], ay = P[1] - o[1], d2 = ax * ax + ay * ay; if (d2 < (.1 * t.bbox) ** 2) continue; const fi = Math.atan((ax * uy - ay * ux) / Math.hypot(ux, uy) * ut / d2), cf = Math.cos(fi), sf = Math.sin(fi), dx = n.x - o[0], dy = n.y - o[1]; n.x = o[0] + cf * dx - sf * dy; n.y = o[1] + sf * dx + cf * dy; n.a += fi; n.pb.setTransform(V(n.x * this.S, n.y * this.S), n.a); }
+      for (const n of nye) { const rx = P[0] - n.x, ry = P[1] - n.y, d2 = rx * rx + ry * ry || 1; n.pb.setLinearVelocity(V(ux * v / 2, uy * v / 2)); n.pb.setAngularVelocity((rx * uy - ry * ux) * v / 2 / d2 / this.S); } }
+    const ev = { type: 'brudd', x: P[0], y: P[1], mat: m, sti: verden[0], stier: verden, del: t, biter: nye, smuler: t.smuler || [], kraft, laster: (t.laster || []).map(l => ({ ...l })), stotte, mot, ...(this.tid - (t._truffet ?? -9) < .12 && { stot: true }), ...(this.skjelv && { skjelv: true }), grunn: { slag, sigma, grense, tvers: slag === 'trykk' ? s1 : s2, x: P[0], y: P[1], N: sn?.N ?? 0, V: sn?.V ?? 0, M: sn?.M ?? 0, knekk, hakk: !!t.hakket && t.hakket >= t.maks * .999 } }; this.hendelser.push(ev); this.siste = ev; return ev;
   }
   // Følg veien på tvers av det største strekket, begge veier fra der det starter, til den når ut av formen.
   _sprekk(t, p0, vri = 0) {
