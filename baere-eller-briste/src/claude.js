@@ -220,7 +220,7 @@ export class Hjelper {
 
   // Ett hint om gangen: først oppdragets egne, så ett om det du har bygget. Løsningen sendes aldri til Claude.
   async tips(o, w, { signal } = {}) {
-    const n = this._hint.get(o.id) || 0, hint = o.hint || []; this._hint.set(o.id, n + 1); if (n < hint.length) return hint[n]; const r = tipsRegel(o, w, n - hint.length); if (!this.klar || this._opptatt) return r; this._opptatt = true;
+    const n = this._hint.get(o.id) || 0, hint = o.hint || []; this._hint.set(o.id, n + 1); if (n < hint.length) return hint[n]; const r = hint.length && !w?.ting.some(t => t.type === 'del' && !t.laast) ? hint[n % hint.length] : tipsRegel(o, w, n - hint.length); if (!this.klar || this._opptatt) return r; this._opptatt = true;
     try {
       const D = w ? w.ting.filter(t => t.type === 'del' && !t.laast) : [], svar = await this._spor(`Du gir ett hint i et byggespill om krefter og materialer. Skriv én eller to korte setninger på norsk bokmål, i ren tekst. Pek på en idé eller et sted å se etter, men ikke fortell hva som skal bygges, ikke gi mål eller plassering, og ikke gjenta hintene som er gitt.\n\nOppdraget: ${ren(o.tekst, 400)}\nMål: ${JSON.stringify(o.mal)}\nGitt før: ${JSON.stringify(hint)}\nBygget så langt: ${JSON.stringify(D.slice(0, 12).map(t => ({ materiale: t.mat.id, kg: rund(t.kg, 2), brukt_av_styrken: prosent(t.bruk || 0) })))}${o.maksKg ? `\nStørste vekt: ${o.maksKg} kg` : ''}`, { ms: this.frister.svar, cache: false }, signal);
       const t = ren(svar?.text, 320); return t.length > 10 && t.length < 310 && !svar.truncated && !/[*#`{}]|https?:/.test(t) ? t : r;

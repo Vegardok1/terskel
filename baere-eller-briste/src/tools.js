@@ -18,7 +18,7 @@ const TEGNER = new Set(['strek', 'frihand', 'boks', 'sirkel']), KUTTER = new Set
 export const gruppeFor = v => GRUPPER.find(g => g.v.includes(v)), harBredde = v => v === 'strek' || v === 'frihand' || v === 'visk' || v === 'hull';
 
 export class Verktoy {
-  constructor(app) { this.app = app; this.a = null; this.p = null; this.pts = null; this.sveiv = null; this.merke = []; }
+  constructor(app) { this.app = app; this.a = null; this.p = null; this.pts = null; this.sveiv = null; this.merke = []; this.ender = []; }
   get S() { return this.app.S; } get w() { return this.app.S.w; } get k() { return this.app.view.k; } get v() { return this.app.verktoy; }
   get br() { return this.app.bredde(this.v); }
   mat() { return this.app.mat; }
@@ -27,10 +27,11 @@ export class Verktoy {
   // Hjørner og kanter først, så runde vinkler, så ruter. Alt sammen svakt, og Alt slår det av.
   magnet(p, fra = null, bare) {
     const { k, w } = this, r = (p.beroring ? 13 : 8) / k; let x = p.x, y = p.y; if (p.alt || !this.app.magnet) return { x, y };
-    let best = null, bd = r, kant = null, kd = r * .75;
-    for (const { b, ringer } of this.app.kanter()) {
-      if (x < b[0] - r || x > b[2] + r || y < b[1] - r || y > b[3] + r) continue;
-      for (const { q, hjorner } of ringer) { for (const h of hjorner) { const d = Math.hypot(h[0] - x, h[1] - y); if (d < bd) { bd = d; best = h; } } if (!best) for (let i = 0; i < q.length; i++) { const a = q[i], c = q[(i + 1) % q.length], dx = c[0] - a[0], dy = c[1] - a[1], l = dx * dx + dy * dy; if (!l) continue; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l)), e = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(e[0] - x, e[1] - y); if (d < kd) { kd = d; kant = e; } } }
+    const e = this._ende(x, y, r * 1.25); if (e && !(fra && Math.hypot(e.x - fra.x, e.y - fra.y) * k < 6)) return { ...e, slag: 'hjorne', knute: true };
+    let best = null, bd = r, kant = null, kd = Infinity;
+    for (const { b, ringer, t: ting } of this.app.kanter()) {
+      const re = ting?.type === 'del' ? r * .75 : r * 1.6; /* det som står fast, og loddet, drar litt hardere enn det du har tegnet selv */ if (x < b[0] - re || x > b[2] + re || y < b[1] - re || y > b[3] + re) continue;
+      for (const { q, hjorner } of ringer) { for (const h of hjorner) { const d = Math.hypot(h[0] - x, h[1] - y); if (d < bd) { bd = d; best = h; } } if (!best) for (let i = 0; i < q.length; i++) { const a = q[i], c = q[(i + 1) % q.length], dx = c[0] - a[0], dy = c[1] - a[1], l = dx * dx + dy * dy; if (!l) continue; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l)), e = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(e[0] - x, e[1] - y); if (d < re && d < kd) { kd = d; kant = e; } } }
     }
     for (const l of w.ledd) if (l.type !== 'tau') { const d = Math.hypot(l.x - x, l.y - y); if (d < bd) { bd = d; best = [l.x, l.y]; } }
     if (best && !(fra && Math.hypot(best[0] - fra.x, best[1] - fra.y) * k < 6)) return { x: best[0], y: best[1], slag: 'hjorne' };
@@ -39,10 +40,18 @@ export class Verktoy {
       let L = Math.hypot(x - fra.x, y - fra.y); if (L * k < 4) return { x, y }; const v = Math.atan2(y - fra.y, x - fra.x), V = [0, 15, 30, 45, 60, 75, 90]; let bv = null, bvd = (p.beroring ? 4 : 3) / 57.3;
       for (let q = -2; q < 2; q++) for (const g of V) { const m = q * Math.PI / 2 + g / 57.29578, d = Math.abs(Math.atan2(Math.sin(m - v), Math.cos(m - v))); if (d < bvd) { bvd = d; bv = m; } }
       if (bare === 'boks') { x = paa(x, 5 / k); y = paa(y, 5 / k); return { x, y }; }
-      if (bv !== null) { L = paa(L, 5 / k); return { x: fra.x + L * Math.cos(bv), y: fra.y + L * Math.sin(bv), slag: 'vinkel', vinkel: bv }; }
+      if (bv !== null) { const til = kant && this._treffLangs(fra, bv, L, r * 1.6); if (til) return { x: fra.x + til * Math.cos(bv), y: fra.y + til * Math.sin(bv), slag: 'vinkel', vinkel: bv }; L = paa(L, 5 / k); return { x: fra.x + L * Math.cos(bv), y: fra.y + L * Math.sin(bv), slag: 'vinkel', vinkel: bv }; }
     }
     if (kant) return { x: kant[0], y: kant[1], slag: 'kant' };
     return { x: paa(x, 4 / k), y: paa(y, 4 / k), slag: 'rute' };
+  }
+  // Endene på strekene du har tegnet. Neste strek kan fortsette akkurat der, og da blir skjøten rund og hel
+  _ende(x, y, r) {
+    let best = null, bd = r; for (const e of this.ender) { const d = Math.hypot(e.x - x, e.y - y); if (d >= bd) continue; if (!this.w.ting.some(t => { if (t.type !== 'del') return false; const f = this.w.verdensflate(t); return G.inside(f, e.x, e.y) || G.boundaryDist(f, e.x, e.y) < this.w.bredde * 2e-3; })) continue; bd = d; best = e; } return best;
+  }
+  // En rett strek som nesten når fram til en flate, går helt fram
+  _treffLangs(a, v, L, tol) {
+    const ux = Math.cos(v), uy = Math.sin(v); let best = null, bd = tol; for (const { ringer } of this.app.kanter()) for (const { q } of ringer) for (let i = 0; i < q.length; i++) { const p = q[i], c = q[(i + 1) % q.length], dx = c[0] - p[0], dy = c[1] - p[1], n = ux * dy - uy * dx; if (Math.abs(n) < 1e-12) continue; const s = ((p[0] - a.x) * dy - (p[1] - a.y) * dx) / n, t = ((p[0] - a.x) * uy - (p[1] - a.y) * ux) / n; if (t < 0 || t > 1 || s < tol) continue; const d = Math.abs(s - L); if (d < bd) { bd = d; best = s; } } return best;
   }
   // En vannrett bjelke legger seg helt inntil det den skal hvile på
   hvil(a, b, h, p) {
@@ -85,7 +94,7 @@ export class Verktoy {
     if (v === 'foler') { const kort = Math.hypot(p.sx - this.a.sx, p.sy - this.a.sy) < 8; if (kort) app.settFoler(p.x, p.y); if (p.beroring && !kort) app.foler = null; if (kort) app.foler = null; this._nullstill(); return; }
     if (v === 'visk') { this._sag(true); if (!this.n) { const x = this.pts.length < 3 && app.treffAlt(p); if (x) { app.S.fjern(x.ledd || x.ting); app.endret('kutt'); } else app.S.glem(); } else { app.endret(); app.avkapp(this.idFor); } this._nullstill(); return; }
     const f = this.form(), a = this.a, b = this.b, dra = Math.hypot(b.x - a.x, b.y - a.y) * this.k; this._nullstill();
-    if (TEGNER.has(v)) { if (f && f.areal > 0) app.byggFlate(f.flate()); return; }
+    if (TEGNER.has(v)) { if (f && f.areal > 0) { app.byggFlate(f.flate()); if (v === 'strek') this.ender = [...this.ender.slice(-60), { x: f.p[0], y: f.p[1] }, { x: f.q[0], y: f.q[1] }]; } return; }
     if (v === 'snitt') { if (dra > 5) app.kutt([G.beam([a.x, a.y], [b.x, b.y], this._tynn())]); return; }
     if (v === 'hull') { app.kutt([G.circle(a.x, a.y, dra > 6 ? b.r : app.bredde('hull') / 2, 40)]); return; }
     if (v === 'bolt' || v === 'feste') return app.ledd({ type: v, x: a.x, y: a.y });
@@ -101,7 +110,7 @@ export class Verktoy {
   // Formen slik den er akkurat nå: { areal, flate(), tekst }
   form() {
     const { v, a, b, br } = this; if (!a || !TEGNER.has(v)) return null;
-    if (v === 'strek') { const L = Math.hypot(b.x - a.x, b.y - a.y); if (L * this.k < 4) return null; const dy = this.hvil(a, b, br, this.p), p = [a.x, a.y + dy], q = [b.x, (Math.abs(a.y - b.y) * this.k < 1.2 ? a.y : b.y) + dy]; return { areal: L * br, p, q, dy, flate: () => G.beam(p, q, br), tekst: [lengde(L), grader(vannrett(Math.atan2(b.y - a.y, b.x - a.x)))] }; }
+    if (v === 'strek') { const L = Math.hypot(b.x - a.x, b.y - a.y); if (L * this.k < 4) return null; const dy = this.hvil(a, b, br, this.p), p = [a.x, a.y + dy], q = [b.x, (Math.abs(a.y - b.y) * this.k < 1.2 ? a.y : b.y) + dy]; return { areal: L * br, p, q, dy, flate: () => { const f = G.beam(p, q, br), K = [a.knute && p, b.knute && q].filter(Boolean); return K.length && !dy ? G.union(f, K.map(c => G.circle(c[0], c[1], br / 2, 28)), this.w.bredde * 1e-4).reduce((m, o) => (G.area(o) > G.area(m) ? o : m)) : f; }, tekst: [lengde(L), grader(vannrett(Math.atan2(b.y - a.y, b.x - a.x)))] }; }
     if (v === 'boks') { const B = Math.abs(b.x - a.x), H = Math.abs(b.y - a.y); if (Math.min(B, H) * this.k < 3) return null; return { areal: B * H, B, H, flate: () => G.rect((a.x + b.x) / 2, (a.y + b.y) / 2, B, H), tekst: [`${lengde(B)} × ${lengde(H)}`] }; }
     if (v === 'sirkel') { const r = b.r || 0; if (r * this.k < 3) return null; return { areal: Math.PI * r * r, r, flate: () => G.circle(a.x, a.y, r, Math.max(24, Math.min(64, Math.round(r * this.k * .5) + 20))), tekst: [`Ø ${lengde(2 * r)}`] }; }
     const P = this.pts; if (P.length < 2) return { areal: Math.PI * br * br / 4, flate: () => G.circle(P[0][0], P[0][1], br / 2, 28), tekst: [`Ø ${lengde(br)}`] }; let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);

@@ -68,7 +68,9 @@ export class Fem {
 
   // Knekking. Ett steg i potensmetoden: gitt spenningen s (Pa / E) og en utbøyning x, hvilken utbøyning x' gir trykket når
   // endene a og b holdes på plass? Forholdet x'/x er lasten delt på knekklasten. innspent: a kan heller ikke rotere, og b er fri.
-  knekk(s, x, a, b, innspent) {
+  // fot: andre punkter som står på det samme som a eller b. Der holder friksjonen, så de kan ikke gli ut til siden.
+  // Står foten på det samme som a (fast), kan den heller ikke synke eller løfte seg.
+  knekk(s, x, a, b, innspent, fot) {
     const { n, el, G, ne, f, m1 } = this; f.fill(0); const dN = this._dN || (this._dN = new Float64Array(12));
     for (let e = 0; e < ne; e++) {
       const o = e * 7, q = e * 6, w = G[o + 6] / 3;
@@ -80,7 +82,18 @@ export class Fem {
     // Legg formen tilbake så endene (eller den innspente enden) står stille
     const ia = this._naermest(a), ib = this._naermest(b); let r; if (innspent) { let t = 0, c = 0; for (let i = 0; i < n; i++) { const d = (this.x[i] - a.x) ** 2 + (this.y[i] - a.y) ** 2; if (d < (a.w * 1.2) ** 2 + (this.h * .8) ** 2) { t += (this.x[i] - this.x[ia]) * (f[2 * i + 1] - f[2 * ia + 1]) - (this.y[i] - this.y[ia]) * (f[2 * i] - f[2 * ia]); c += (this.x[i] - this.x[ia]) ** 2 + (this.y[i] - this.y[ia]) ** 2; } } r = c ? t / c : 0; } else r = ((f[2 * ib] - f[2 * ia]) * nx + (f[2 * ib + 1] - f[2 * ia + 1]) * ny) / Math.hypot(this.x[ib] - this.x[ia], this.y[ib] - this.y[ia]);
     const ux = f[2 * ia], uy = f[2 * ia + 1]; let xy = 0, xx = 0, yy = 0; for (let i = 0; i < n; i++) { const px = f[2 * i] - ux + r * (this.y[i] - this.y[ia]), py = f[2 * i + 1] - uy - r * (this.x[i] - this.x[ia]); xy += m1[i] * (px * x[2 * i] + py * x[2 * i + 1]); xx += m1[i] * (x[2 * i] ** 2 + x[2 * i + 1] ** 2); yy += m1[i] * (px * px + py * py); f[2 * i] = px; f[2 * i + 1] = py; }
+    if (!innspent && fot?.length) { const H = this._hold(a, b, fot, nx, ny, L, ia, ib), m = H.z.length, w = H.i.map(([i, ux, uy]) => f[2 * i] * ux + f[2 * i + 1] * uy), l = losLiten(H.G, w); for (let j = 0; j < m; j++) if (Number.isFinite(l[j])) { const z = H.z[j]; for (let i = 0; i < 2 * n; i++) f[i] -= l[j] * z[i]; } xy = yy = 0; for (let i = 0; i < n; i++) { const px = f[2 * i], py = f[2 * i + 1]; xy += m1[i] * (px * x[2 * i] + py * x[2 * i + 1]); yy += m1[i] * (px * px + py * py); } }
     const mu = xx > 0 ? xy / xx : 0; let maks = 0; for (let i = 0; i < n; i++) maks = Math.max(maks, Math.hypot(f[2 * i], f[2 * i + 1])); if (maks > 0) for (let i = 0; i < 2 * n; i++) x[i] = f[i] / maks; return { mu, lik: yy > 0 ? Math.abs(xy) / Math.sqrt(xx * yy) : 0, nx, ny, L };
+  }
+  // Hvor mye formen gir seg når en fot dyttes med kraft 1, sidelengs eller langs, og a og b holder igjen
+  _hold(a, b, fot, nx, ny, L, ia, ib) {
+    const I = fot.map(p => this._naermest(p)), key = ia + ',' + ib + ':' + I.join(); if (this._hk?.key === key) return this._hk; const n = this.n, z = [], ut = [], ex = ny, ey = -nx;
+    const D = Math.hypot(this.x[ib] - this.x[ia], this.y[ib] - this.y[ia]), last = (p, w, fx, fy, v) => this.spread({ x: p.x, y: p.y, w, fx, fy }, v), los = (p, i, ux, uy, bn, an, ae) => {
+      const v = new Float64Array(2 * n); last(p, a.w, ux, uy, v); last(b, b.w, bn * nx, bn * ny, v); last(a, a.w, an * nx + ae * ex, an * ny + ae * ey, v); solveInPlace(this.K, this.first, this.ptr, 2 * n, v);
+      const r = ((v[2 * ib] - v[2 * ia]) * nx + (v[2 * ib + 1] - v[2 * ia + 1]) * ny) / D, x0 = v[2 * ia], y0 = v[2 * ia + 1]; for (let k = 0; k < n; k++) { v[2 * k] += r * (this.y[k] - this.y[ia]) - x0; v[2 * k + 1] += -r * (this.x[k] - this.x[ia]) - y0; } z.push(v); ut.push([i, ux, uy]);
+    };
+    for (let j = 0; j < fot.length; j++) { if (I[j] === ia || I[j] === ib || I.indexOf(I[j]) < j) continue; const p = fot[j], dx = p.x - a.x, dy = p.y - a.y, q = (dx * ex + dy * ey) / L, d = (dx * nx + dy * ny) / L; los(p, I[j], nx, ny, -q, q - 1, 0); if (p.fast) los(p, I[j], ex, ey, d, -d, -1); }
+    return (this._hk = { key, z, i: ut, G: ut.map(([i, ux, uy]) => z.map(v => v[2 * i] * ux + v[2 * i + 1] * uy)) });
   }
   _naermest(p) { let b = 0, bd = Infinity; for (let i = 0; i < this.n; i++) { const d = (this.x[i] - p.x) ** 2 + (this.y[i] - p.y) ** 2; if (d < bd) { bd = d; b = i; } } return b; }
 
@@ -155,3 +168,4 @@ function solveInPlace(K, first, ptr, n, b) {
 // Hovedspenninger: [størst, minst, vinkelen til den største]
 export function principal(xx, yy, xy) { const c = (xx + yy) / 2, r = Math.hypot((xx - yy) / 2, xy); return [c + r, c - r, .5 * Math.atan2(2 * xy, xx - yy)]; }
 export const vonMises = (xx, yy, xy) => Math.sqrt(xx * xx - xx * yy + yy * yy + 3 * xy * xy);
+function losLiten(G, w) { const n = w.length, A = G.map((r, i) => [...r, w[i]]); for (let i = 0; i < n; i++) { let p = i; for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k; [A[i], A[p]] = [A[p], A[i]]; for (let k = 0; k < n; k++) if (k !== i) { const m = A[k][i] / A[i][i]; for (let j = i; j <= n; j++) A[k][j] -= m * A[i][j]; } } return A.map((r, i) => r[n] / r[i]); }

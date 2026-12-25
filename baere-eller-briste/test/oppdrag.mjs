@@ -14,7 +14,7 @@ const NAIV = {
   'bokhylla': { 'bare la den stå': [start('bokhylla')].map(f => del(f)) },
   'hoyhuset': { 'smalt tårn uten bolter': [del(boks(-.7, 0, .7, 8))] },
   'over-gapet': { 'altfor tynn strek': [del(strek(.004, [-.12, .028], [.12, .028]))], 'når ikke over': [del(boks(-.09, 0, .09, .03))] },
-  'fire-ganger': { 'streken fra forrige oppdrag': [del(strek(.01, [-.115, .045], [.115, .045]))] },
+  'fire-ganger': { 'streken fra forrige oppdrag': [del(strek(.006, [-.115, .045], [.115, .045]))] },
   'svart': { 'bare et tynt bord': [del(uten(start('svart'), boks(-.7, -.01, .7, .42)))], 'for lite skåret': [del(uten(start('svart'), boks(-.2, .1, .2, .3)))] },
   'hylla': { 'bare den øverste planken': [[del(uten(start('hylla'), boks(-.21, -.26, .25, .1)))], ledd('hylla')], 'uten det nederste': [[del(boks(-.3, .07, .24, .15))], ledd('hylla').slice(0, 1)] },
   'hjornet': { 'skrått, men fortsatt skarpt': [del(uten(start('hjornet'), mange([-.13, -.021], [-.115, 0], [-.1, -.1], [-.13, -.1]), mange([.13, -.021], [.13, -.1], [.1, -.1], [.115, 0])))], 'bare det ene hjørnet': [del(uten(start('hjornet'), hull(-.12, -.02, .009)))], 'hull midt på': [del(uten(start('hjornet'), hull(0, 0, .02)))] },
