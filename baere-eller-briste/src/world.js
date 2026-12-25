@@ -34,8 +34,8 @@ export function konveks(flate, tol) {
 }
 
 export class World {
-  constructor({ bredde = 1.2, g = 9.81, t = .01, mat = 'akryl', bunn = -1.5, bolt = 1 } = {}) {
-    Object.assign(this, { bredde, g, t, mat, bunn: bunn * bredde, S: 20 / bredde, tid: 0, ting: [], ledd: [], kontakter: [], hendelser: [], _id: 1, budsjett: 7, forstorr: 1, grip: null, uknuselig: false });
+  constructor({ bredde = 1.2, g = 9.81, t = .01, mat = 'akryl', bunn = -1.5, bolt = 1, vist = 1 } = {}) {
+    Object.assign(this, { bredde, g, t, mat, bunn: bunn * bredde, S: 20 / bredde, tid: 0, ting: [], ledd: [], kontakter: [], hendelser: [], _id: 1, budsjett: 7, forstorr: 1, vist /* demper hvor overdrevet bøyningen vises */, grip: null, uknuselig: false });
     this.tol = bredde * 4e-4; this.lapp = bredde * .008; this.bolt = bolt; this.boltR = bredde * .013 * bolt; this.handkraft = .0022 * bredde * t * 70e6;
     this.pw = new pl.World({ gravity: V(0, -g * this.S), allowSleep: true, continuousPhysics: false }); this.vegg = this.pw.createBody(); this.pw.on('begin-contact', c => { if (c.getFixtureA().t?.type === 'presse' || c.getFixtureB().t?.type === 'presse') c.setRestitution(0); });
     // Ting som møtes i samme bolt, ligger utenpå hverandre og dytter ikke
@@ -73,7 +73,7 @@ export class World {
   }
   _femPaa(t) {
     const f = t.fem = lagFem(t.flate, t.mat.nu, this.bredde), n = f.n; t.raa = { u: new Float32Array(2 * n), s: new Float32Array(3 * n) }; t._s = new Float32Array(3 * n); t._u = new Float32Array(2 * n); t.s = new Float32Array(3 * n); t.u = new Float32Array(2 * n); t._vs = new Float32Array(3 * n); t._vu = new Float32Array(2 * n); t.vis = { x: 0, y: 0, a: 0 }; t.bruk = 0; t.rev = (t.rev || 0) + 1; t.over = 0; t.alder = 0; t.bbox = Math.hypot(...(b => [b[2] - b[0], b[3] - b[1]])(G.bounds(t.flate)));
-    t._g = .02 / (Math.min(t.mat.fy || 1e99, t.mat.ft) / t.mat.E); t.ganger = t._g * this.forstorr; t._ny = true;
+    t._g = .02 / (Math.min(t.mat.fy || 1e99, t.mat.ft) / t.mat.E); t.ganger = t._g * this.forstorr * this.vist; t._ny = true;
   }
   _bil(o, id) {
     const S = this.S, l = o.str || this.bredde * .15, r = l * .15, kg = o.kg, dir = Math.sign(o.fart || 1), gr = id, u = r * .55; const k = { id, gruppe: gr, type: 'kasse', x: o.x, y: o.y + u + l * .2, a: 0, t: this.t, kg: kg * .86, bilkg: kg, dyn: true, dir, str: l, fart: o.fart || this.bredde * .12, mat: { mu: .4, sprett: .05, lyd: 'metall', navn: 'Lastebil' } };
@@ -243,7 +243,7 @@ export class World {
       const nær = this._naer(t); for (let i = 0; i < n; i++) { const a = S[3 * i], b = S[3 * i + 1], c = S[3 * i + 2]; let v = utnyttelse(m, a, b, c); if (nær && nær[i]) v *= a + b < 0 ? .35 : nær[i] & 2 ? .6 : 1; /* rett under en last er formelen for streng */ if (v > maks) { maks = v; mi = i; } } t.hakket = 0; for (const h of t.fem.hakk) { const v = principal(S[3 * h.i], S[3 * h.i + 1], S[3 * h.i + 2])[0] * h.k / hakkfast(m, h.rho); if (v > maks) { maks = v; mi = h.i; t.hakket = v; } } t.maks = maks; t.maksPunkt = mi; t.bruk = Math.min(1, Math.max(maks, t.knekk || 0));
       // Det du ser, svinger litt rundt det riktige svaret, som en fjær
       const om0 = 46, z = .3, N = 2, hh = Math.min(dt, 1 / 30) / N, kk = om0 * om0 * hh, dd = Math.exp(-2 * z * om0 * hh), { s, u, _vs: vs, _vu: vu } = t; if (alt) { s.set(S); u.set(U); vs.fill(0); vu.fill(0); } else for (let r = 0; r < N; r++) { for (let i = 0; i < 3 * n; i++) { vs[i] = (vs[i] + (S[i] - s[i]) * kk) * dd; s[i] += vs[i] * hh; } for (let i = 0; i < 2 * n; i++) { vu[i] = (vu[i] + (U[i] - u[i]) * kk) * dd; u[i] += vu[i] * hh; } }
-      let um = 0; for (let i = 0; i < 2 * n; i++) um = Math.max(um, Math.abs(U[i])); const g = t._g * this.forstorr; t.ganger = um * g > .07 * t.bbox ? .07 * t.bbox / um : g; t.rev++;
+      let um = 0; for (let i = 0; i < 2 * n; i++) um = Math.max(um, Math.abs(U[i])); const g = t._g * this.forstorr * this.vist; t.ganger = um * g > .07 * t.bbox ? .07 * t.bbox / um : g; t.rev++;
       if (maks > .8 && dt < .1 && this.tid - (t._knirk || -9) > .9 - .6 * Math.min(1, (maks - .8) * 5)) { t._knirk = this.tid; const p = this._ver(t, [t.fem.x[mi], t.fem.y[mi]]); this.hendelser.push({ type: 'knirk', x: p[0], y: p[1], bruk: maks, mat: m }); }
     }
     this._pass();
@@ -344,10 +344,10 @@ export class World {
     const r = v => +v.toPrecision(7), R = f => f.map(q => q.map(p => [r(p[0]), r(p[1])])), T = [], L = [];
     for (const t of this.ting) { const o = { id: t.id, type: t.type, x: r(t.x), y: r(t.y), a: r(t.a) }; if (t.laast) o.laast = 1; if (t.merke) o.merke = t.merke; if (t.type === 'del') T.push({ ...o, lokal: 1, mat: t.mat.id, ...(t.t !== this.t && { t: t.t }), ...(t.uknuselig && { uknuselig: 1 }), ...(t.aare && { aare: t.aare.map(r) }), flate: R(t.flate) }); else if (t.type === 'fast') T.push({ ...o, lokal: 1, ...(t.mu !== undefined && { mu: t.mu }), flate: R(t.flate) }); else if (t.type === 'lodd' || t.type === 'kule') T.push({ ...o, lokal: 1, kg: t.kg, str: r(t.str), ...(t.sprett && { sprett: t.sprett }) }); else if (t.type === 'presse') T.push({ id: t.id, type: 'presse', x: r(t.spiss[0]), y: r(t.spiss[1]), bredde: r(t.bredde), rate: t.rate, maks: t.maks, retning: t.retning, ...(o.laast && { laast: 1 }), ...(o.merke && { merke: o.merke }) }); else if (t.type === 'kasse') T.push({ id: t.id, type: 'bil', x: r(t.x), y: r(t.y - t.str * (.2 + .15 * .55)), kg: t.bilkg, fart: t.fart, str: r(t.str), ...(o.laast && { laast: 1 }), ...(o.merke && { merke: o.merke }) }); }
     for (const l of this.ledd) L.push(l.type === 'tau' ? { type: 'tau', ai: l.a?.id || 0, bi: l.b?.id || 0, la: l.la.map(r), lb: l.lb.map(r), lengde: r(l.lengde), ...(l.laast && { laast: 1 }) } : { type: l.type, x: r(l.x), y: r(l.y), ai: l.a.id, bi: l.b?.id || 0, ...(l.laast && { laast: 1 }) });
-    return { v: 1, bredde: this.bredde, g: this.g, t: this.t, mat: this.mat, ...(this.bolt !== 1 && { bolt: this.bolt }), ...(this.skjelvplan && { skjelv: this.skjelvplan }), ting: T, ledd: L };
+    return { v: 1, bredde: this.bredde, g: this.g, t: this.t, mat: this.mat, ...(this.bolt !== 1 && { bolt: this.bolt }), ...(this.vist !== 1 && { vist: this.vist }), ...(this.skjelvplan && { skjelv: this.skjelvplan }), ting: T, ledd: L };
   }
   static load(j) {
-    const w = new World({ bredde: j.bredde, g: j.g, t: j.t, mat: j.mat, bolt: j.bolt }); if (j.skjelv) { w.skjelvplan = j.skjelv; w.skjelv = { ...j.skjelv, t: -(j.skjelv.om || 0) }; } for (const o of j.ting || []) { const t = w.add(o); if (t) { if (o.laast) t.laast = 1; if (o.merke) t.merke = o.merke; if (o.uknuselig) t.uknuselig = 1; } }
+    const w = new World({ bredde: j.bredde, g: j.g, t: j.t, mat: j.mat, bolt: j.bolt, vist: j.vist }); if (j.skjelv) { w.skjelvplan = j.skjelv; w.skjelv = { ...j.skjelv, t: -(j.skjelv.om || 0) }; } for (const o of j.ting || []) { const t = w.add(o); if (t) { if (o.laast) t.laast = 1; if (o.merke) t.merke = o.merke; if (o.uknuselig) t.uknuselig = 1; } }
     for (const o of j.ledd || []) { let q = o; const id = i => w.ting.find(t => t.id === i); if (o.ai !== undefined) { if (o.type === 'tau') { q = { type: 'tau', lengde: o.lengde, a: w._ver(id(o.ai), o.la), b: w._ver(id(o.bi), o.lb), A: id(o.ai) || null, B: id(o.bi) || null }; } else { const T = [id(o.ai), id(o.bi)].filter(Boolean); if (!T.length) continue; q = { ...o, id: undefined, ting: T }; } } const l = w.join(q); if (l && o.laast) l.laast = 1; } return w;
   }
 }
@@ -358,4 +358,4 @@ const sum = l => (l || []).reduce((a, q) => a + Math.hypot(q.fx, q.fy), 0);
 const nodeU = (f, u, x, y) => { let b = 0, bd = Infinity; for (const i of f.edgeNodes) { const d = (f.x[i] - x) ** 2 + (f.y[i] - y) ** 2; if (d < bd) { bd = d; b = i; } } return [u[2 * b], u[2 * b + 1]]; };
 
 // Omrisset av et klassisk lodd: bred fot, skuldre, hals og knott. r er halve høyden.
-function loddform(r) { const p = [[-.86, -1], [.86, -1], [.92, -.93], [.92, .2], [.84, .38], [.42, .5], [.3, .6], [.34, .72], [.36, .85], [.26, .97], [.1, 1], [-.1, 1], [-.26, .97], [-.36, .85], [-.34, .72], [-.3, .6], [-.42, .5], [-.84, .38], [-.92, .2], [-.92, -.93]]; return p.map(q => [q[0] * r, q[1] * r]); }
+export function loddform(r) { const p = [[-.86, -1], [.86, -1], [.92, -.93], [.92, .2], [.84, .38], [.42, .5], [.3, .6], [.34, .72], [.36, .85], [.26, .97], [.1, 1], [-.1, 1], [-.26, .97], [-.36, .85], [-.34, .72], [-.3, .6], [-.42, .5], [-.84, .38], [-.92, .2], [-.92, -.93]]; return p.map(q => [q[0] * r, q[1] * r]); }

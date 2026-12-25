@@ -29,7 +29,7 @@ export class Ui {
     this.app = app; const rot = document.getElementById('grensesnitt'); this.rot = rot;
     rot.append(this._topp(), this._skinne(), this.valg = h('div#valg', { role: 'toolbar', 'aria-label': 'Innstillinger for verktøyet' }), this._transport(), this._stripe(), this._filter(), this.snittboks = h('aside#snitt', { hidden: true, 'aria-label': 'Kreftene i snittet' }),
       this.kort = h('div#kort', { role: 'status', 'aria-live': 'polite', hidden: true }), this.slutt = h('section#slutt', { hidden: true, 'aria-label': 'Oppdraget er klart' }), this.skuff = h('aside#skuff', { hidden: true }), this.kart = h('section#kart', { hidden: true, 'aria-label': 'Oppdrag' }));
-    document.getElementById('begynn').addEventListener('click', () => app.begynn()); document.getElementById('tilbenk').addEventListener('click', () => app.tilBenken()); if (new Date().getMonth() === 11) document.querySelector('#aapning .rad')?.after(h('button.lenke.jul', { onclick: () => app.spillBjeller() }, ik('bank', 19), h('span', {}, 'Hør ', h('span.lang', {}, 'en sprettball spille '), 'Bjelleklang')));
+    document.getElementById('begynn').addEventListener('click', () => app.begynn()); document.getElementById('tilbenk').addEventListener('click', () => app.tilBenken()); document.querySelector('#aapning .rad')?.after(h('div.ekstra', {}, h('button.lenke.jul', { onclick: () => app.hengDen() }, ik('kjetting', 19), h('span', {}, h('span.lang', {}, 'Heng en kjetting, og snu den til en bue'), h('span.kort', {}, 'Heng og snu'))), ...(new Date().getMonth() === 11 ? [h('button.lenke.jul', { onclick: () => app.spillBjeller() }, ik('bank', 19), h('span', {}, h('span.lang', {}, 'Hør en sprettball spille '), 'Bjelleklang'))] : [])));
   }
 
   // ---------- øverst ----------
@@ -132,6 +132,21 @@ export class Ui {
     sett(this.sl.tekst, { kjenner: 'Kjenner på lasten.', vokser: 'Det som ikke bærer, forsvinner.', prover: 'Prøver den på ordentlig.', ferdig: o.bare ? (o.din ? (S.kg < o.din * .995 ? `Naturen klarte det med ${vekt(S.kg)}. Du brukte ${vekt(o.din)}.` : `Du slo naturen. Din veier ${vekt(o.din)}.`) : 'Slik ville naturen gjort det.') : `Fra ${vekt(S.kg0)}. Prøvd på ordentlig: bruker ${prosent(S.vis?.maks || 0)} av det den tåler.`, ingen: 'Fant ikke noe lettere som holder.' }[F]);
     fyll(this.sl.kn, F === 'vokser' && h('button.vanlig', { onclick: () => S.nok() }, 'Stopp her'), F !== 'ferdig' && h('button.vanlig', { onclick: () => app.slankSlutt() }, 'Avbryt'), F === 'ferdig' && h('button', { class: o.bare ? 'hoved' : 'vanlig', onclick: () => app.slankSlutt() }, o.bare ? 'Tilbake' : 'Behold min'), F === 'ferdig' && !o.bare && h('button.hoved', { onclick: () => app.slankSlutt(true) }, 'Bruk den')); if (F === 'ferdig') this.sl.kn.querySelector('.hoved')?.focus({ preventScroll: true });
   }
+
+  // Heng den, snu den: panelet under speilet
+  visHeng(H) {
+    const { app } = this; if (!H) { this.hengB?.remove(); this.hengB = null; document.body.classList.remove('henger'); return; } document.body.classList.add('henger');
+    if (!this.hengB) {
+      const T = this.hg = { p: h('p') }, glid = (navn, min, maks, les, sett_, vis) => { const ut = h('output'), i = h('input', { type: 'range', min: 0, max: 1000, 'aria-label': navn, oninput: e => { sett_(min() + (maks() - min()) * e.target.value / 1000); H_().regn(); app.rordBilde(1500); this._hengTall(); } }); return { rad: h('label', {}, h('span', {}, navn), i, ut), les: () => { i.value = Math.round((les() - min()) / (maks() - min()) * 1000); sett(ut, vis(les())); }, ut, vis: () => sett(ut, vis(les())) }; }, H_ = () => app.heng;
+      T.L = glid('Lengde', () => H_().minL(), () => H_().spenn * 1.95, () => H_().L, v => { H_().L = v; }, v => `${tall(v, 3)}\u00a0m`); T.h = glid('Tykkelse', () => .1, () => .4, () => H_().h, v => { H_().h = Math.round(v * 100) / 100; }, v => lengde(v));
+      T.mat = h('div.seg', { role: 'group', 'aria-label': 'Stoffet i buen' }, ...['betong', 'is', 'glass'].map(m => h('button', { 'data-m': m, onclick: () => { const q = H_(); q.mat = m; q.rho = MATERIALER[m].rho; q.regn(); app.rordBilde(1500); this.visHeng(q); } }, MATERIALER[m].navn)));
+      T.lodd = h('button.vanlig', { onclick: () => { const q = H_(); for (const u of [.5, .3, .7, .4, .6, .2, .8]) if (q.heng(u, 500)) { app.lyd.klikk('last'); break; } app.rordBilde(1500); this.visHeng(q); } }, ik('last', 18), 'Lodd'); T.snu = h('button.hoved', { onclick: () => app.hengSnu() }, 'Snu den');
+      this.rot.append(this.hengB = h('section#henger', { 'aria-label': 'Heng den, snu den' }, T.p, h('div.glid', {}, T.L.rad, T.h.rad), T.mat, h('div.knapper', {}, h('button.vanlig', { onclick: () => app.hengSlutt() }, 'Avbryt'), T.lodd, T.snu)));
+    }
+    const T = this.hg, n = H.lodd.length; sett(T.p, !n ? 'En kjetting kan bare dra. Snudd på hodet kan den samme formen bare trykke, og da er den en bue i stein. Trykk på kjettingen for å henge på et lodd.' : n === 1 && H.lodd[0].kg < 1000 ? 'Loddet flytter formen, og buen i speilet følger etter. Trykk på loddet for å gjøre det tyngre, eller dra i kjettingen.' : 'Buen i speilet passer akkurat til disse loddene. Snu den og se.');
+    for (const b of T.mat.children) b.setAttribute('aria-pressed', b.dataset.m === H.mat); T.L.les(); T.h.les(); T.lodd.disabled = n >= 5; for (const b of this.hengB.querySelectorAll('button, input')) if (H._f) b.disabled = true;
+  }
+  _hengTall() { this.hg?.L.vis(); this.hg?.h.vis(); }
 
   // ---------- transporten ----------
   _transport() {

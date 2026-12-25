@@ -1,6 +1,7 @@
 // Scenene appen selv har med: åpningsbildet, den tomme benken i fire størrelser, og prøvebenken med ferdige forsøk.
 import { World } from './world.js';
 import * as G from './geom.js';
+import { Heng } from './heng.js';
 
 export const STORRELSER = [
   { id: 'lomme', navn: 'Lommestørrelse', maal: '20 cm', bredde: .2, t: .004, mat: 'akryl', kg: [.5, 1, 2, 5, 10, 20] },
@@ -43,6 +44,7 @@ export function klokkespill() {
 }
 
 export const FORSOK = [
+  { id: 'heng', heng: true, navn: 'Heng den, snu den', tekst: 'Heng en kjetting fra taket og se den i speilet. Der blir den en perfekt bue. Gaudí tegnet slik.', ramme: [-4.2, -.3, 4.2, 5.3], lag: () => { const h = new Heng(); h.heng(.5, 1000); return h.bygg(); } },
   { id: 'bjeller', navn: 'Bjelleklang', tekst: 'En sprettball og glasstaver. Lengden på staven bestemmer tonen. Trykk Slipp, med lyd på.', ramme: [-1.34, .12, 1.38, 1.46], lag: klokkespill },
   { id: 'natur', navn: 'Naturens bru', tekst: 'Vi begynner med en kloss og tar bort alt som ikke bærer. Se hva som blir igjen.', ramme: [-.52, -.02, .52, .56], slank: true, lag: () => { const w = tomBenk({}); for (const q of [-1, 1]) w.add({ type: 'fast', flate: G.rect(q * .4, .05, .07, .1) }).laast = 1; w.add({ type: 'del', flate: G.rect(0, .2151, .87, .23), mat: 'akryl' }); w.add({ type: 'lodd', x: 0, y: .3303, kg: 500 }); return w; } },
   { id: 'gren', navn: 'Naturens hylle', tekst: 'To bolter i veggen og en last ytterst. Er det en gren, et bein eller en vinge?', ramme: [-.5, -.02, .45, .62], slank: true, lag: () => { const w = tomBenk({}); w.add({ type: 'fast', flate: G.rect(-.43, .33, .1, .62) }).laast = 1; w.add({ type: 'del', flate: G.rect(-.05, .3, .66, .36), mat: 'pla' }); for (const y of [.17, .44]) w.join({ type: 'bolt', x: -.345, y }); w.add({ type: 'lodd', x: .235, y: .4801, kg: 60 }); return w; } },
