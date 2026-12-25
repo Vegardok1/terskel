@@ -1,7 +1,7 @@
 // Prøver oppdragene: kontrollen, at de ikke løser seg selv, at løsningene holder, at de naive ikke gjør det, og dagens oppdrag.
 // Kjør: node test/oppdrag.mjs [antall dager] [id,id …]
 import { OPPDRAG, Runde, bygg, dagens, leddfeil, ramme, sjekk, stjerner } from '../src/missions.js'; import { MATERIALER } from '../src/materials.js'; import { World } from '../src/world.js'; import * as G from '../src/geom.js';
-import { boks, hull, mange, passe, planke, samle, strek, uten } from '../oppdrag/form.js';
+import { skrog } from '../src/maskiner.js'; import { boks, hull, mange, passe, planke, samle, strek, uten } from '../oppdrag/form.js';
 let feil = 0, antall = 0; const ok = (navn, bra, info = '') => { antall++; if (!bra) { feil++; console.log(`FEIL ${navn} ${info}`); } return bra; };
 const DAGER = +process.argv[2] || 60, bare = process.argv[3]?.split(','), t0 = performance.now();
 const del = (flate, o) => ({ type: 'del', flate, ...o }), feste = (x, y) => ({ type: 'feste', x, y });
@@ -10,6 +10,9 @@ function spill(o, egne, sek = 120) { const w = bygg(o, egne); w.budsjett = 1e9; 
 // Løsninger som ikke skal holde. Navnet sier hva oppdraget påstår.
 const O = id => OPPDRAG.find(o => o.id === id), start = id => O(id).start.ting[0].flate, ledd = id => O(id).start.ledd;
 const NAIV = {
+  'staalflyter': { 'massiv plate': [del(boks(-.4, .2, .4, .26))], 'for liten skål': [del(skrog(0, .254, .34, .1, .006))] },
+  'kulaibolgene': { 'flat bunn': [del(skrog(0, .32, .7, .12, .02))], 'planke': [del(boks(-.35, .285, .35, .345))] },
+  'vasa': { 'for lite': [del(boks(-1.6, 8.45, 1.6, 8.75))], 'høyt oppe': [del(boks(-4, 13.45, 4, 13.8))] },
   'bordet-rister': { 'smal søyle': [del(boks(-.03, 0, .03, .3))] },
   'bokhylla': { 'bare la den stå': [start('bokhylla')].map(f => del(f)) },
   'hoyhuset': { 'smalt tårn uten bolter': [del(boks(-.7, 0, .7, 8))] },
@@ -42,7 +45,7 @@ for (const o of OPPDRAG) {
   const tom = spill(o, o.start || { ting: [] }); ok(`${n}: å gjøre ingenting holder ikke`, tom.status === 'feil' && tom.hvorfor.length > 5, tom.status);
   for (const t of o.losning.ting) if (t.flate) { const b = G.bounds(t.flate), e = B * .002; if (o.sone) ok(`${n}: løsningen er innenfor ruta`, b[0] >= o.sone[0] - e && b[1] >= o.sone[1] - e && b[2] <= o.sone[2] + e && b[3] <= o.sone[3] + e, b.map(v => v.toFixed(3)).join(' ')); ok(`${n}: riktig materiale`, o.mat.includes(t.mat || o.mat[0])); }
   const kg = []; let topp = 0, tid = 0, stj = 9; for (let i = 0; i < 3; i++) { const l = spill(o, o.losning); kg.push(l.kg); topp = Math.max(topp, l.topp); tid = l.tid; stj = Math.min(stj, l.stjerner); ok(`${n}: løsningen holder (${i + 1})`, l.status === 'klart' && l.stjerner >= 2, `${l.status} ${l.hvorfor} ${l.kg}`); ok(`${n}: tre stjerner er mulig`, l.stjerner === 3 && (o.mal[0].type === 'tone' || o.poeng || stjerner(o, l.kg) === 3), `${l.kg} mot ${o.stjerner}`); ok(`${n}: ikke for tung`, !o.maksKg || l.kg <= o.maksKg); ok(`${n}: tar ikke for lang tid`, l.tid < (o.scene.vind || o.scene.hav ? 21 : 12), l.tid);
-    if (o.id !== 'glasset' && o.mal.every(m => !['brudd', 'loft', 'kurv'].includes(m.type))) for (const t of l.w.ting) if (t.type === 'lodd' || t.type === 'kule') { const s0 = o.scene.ting.find(q => q.merke === t.merke); const x0 = t.x, y0 = t.y; for (let i = 0; i < 15; i++) l.w.step(1 / 60); const fart = Math.hypot(t.x - x0, t.y - y0) / .25; ok(`${n}: loddet står i ro og på plass`, fart < B * .02 && Math.abs(t.x - s0.x) < B * .03, `fart ${(fart / B).toFixed(3)} flyttet ${((t.x - s0.x) / B).toFixed(3)}`); } }
+    if (o.id !== 'glasset' && !o.scene.hav?.hoyde && o.mal.every(m => !['brudd', 'loft', 'kurv'].includes(m.type))) for (const t of l.w.ting) if (t.type === 'lodd' || t.type === 'kule') { const s0 = o.scene.ting.find(q => q.merke === t.merke); const x0 = t.x, y0 = t.y; for (let i = 0; i < 15; i++) l.w.step(1 / 60); const fart = Math.hypot(t.x - x0, t.y - y0) / .25; ok(`${n}: loddet står i ro og på plass`, fart < B * .02 && Math.abs(t.x - s0.x) < B * .03, `fart ${(fart / B).toFixed(3)} flyttet ${((t.x - s0.x) / B).toFixed(3)}`); } }
   const naive = []; for (const [navn, v] of Object.entries(NAIV[o.id] || {})) { const [ting, l] = Array.isArray(v[0]) ? v : [v, []], q = spill(o, { ting, ledd: l || [] }); naive.push(navn); ok(`${n}: skal ikke holde: ${navn}`, q.status === 'feil', `${q.status} ${q.kg}`); }
   console.log(`${F0 === feil ? 'ok  ' : 'FEIL'} ${n.padEnd(24)} ${kg[0].toPrecision(3).padStart(8)} kg  ★ ${o.stjerner.join(' / ').padEnd(16)} bruk ${topp.toFixed(2)}  ${tid.toFixed(1)} s  (${tom.hvorfor}) ${naive.length ? `naive: ${naive.join(', ')}` : ''}`);
 }

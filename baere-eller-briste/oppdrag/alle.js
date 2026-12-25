@@ -2,7 +2,7 @@
 // losning er kjørt i test/oppdrag.mjs. Den erstatter start når det finnes en.
 import { tannhjul, inngrep } from '../src/lag.js';
 import { translate } from '../src/geom.js';
-import { dekke, dekkfjaerer } from '../src/maskiner.js';
+import { dekke, dekkfjaerer, skrog, vasaskrog, VASA } from '../src/maskiner.js';
 import { boks, mange, skive, strek, planke, samle, uten, passe, hull } from './form.js';
 
 const fast = flate => ({ type: 'fast', flate }), del = (flate, o) => ({ type: 'del', flate, ...o }), bolt = (x, y) => ({ type: 'bolt', x, y }), feste = (x, y) => ({ type: 'feste', x, y }), tau = (a, b) => ({ type: 'tau', a, b });
@@ -231,6 +231,25 @@ export const OPPDRAG = [
     scene: { bredde: 36, g: 9.81, t: 1, mat: 'gran', vist: .35, vind: { stoff: 'luft', fart: 25 }, ting: [], ledd: [] },
     mat: ['gran'], maksKg: null, verktoy: ['kutt', 'strek', 'frihand', 'boks'], sone: [-9.5, 9, 9.5, 15], start: { ting: [del(dekke('H'), { merke: 'dekket', navn: 'Dekket' })], ledd: dekkfjaerer() }, mal: [{ type: 'rolig', merke: 'dekket', grader: 5, sek: 20 }], stjerner: [3, 1.2],
     losning: { ting: [del(dekke('spiss'), { merke: 'dekket', navn: 'Dekket' })], ledd: dekkfjaerer() } },
+
+  { id: 'staalflyter', navn: 'Stål flyter', kapittel: 'Til sjøs', seier: 'Skip ohoi.', tekst: 'Stål er åtte ganger så tungt som vann og synker som en stein. Tegn noe i stål som likevel holder loddet tørt.',
+    hint: ['En massiv stålklump går rett til bunns, så det er formen som må gjøre jobben.', 'Tegn en bunn under loddet og en side på hver side, som en skål. Da tar vannet lufta inni med på kjøpet.', 'Vannet bærer like mye som det vannet båten skyver unna, veier. Bredere og dypere bærer mer.'],
+    laer: 'Et skip flyter når det skyver unna like mye vann som det selv veier, og derfor teller lufta inni skroget med.',
+    scene: { bredde: 1.2, g: 9.81, t: .1, mat: 'staal', hav: { y: .3 }, ting: [fast(boks(-1.6, -.1, 1.6, 0)), lodd(0, .26, 3, .05)], ledd: [] },
+    mat: ['staal'], maksKg: null, verktoy: ['strek', 'frihand', 'boks', 'kutt'], sone: [-.5, .06, .5, .56], strek: .008, start: null, mal: [{ type: 'flyt', merke: 'lodd', sek: 6 }], stjerner: [6.5, 4.5],
+    losning: { ting: [del(skrog(0, .254, .6, .18, .006))] } },
+  { id: 'kulaibolgene', navn: 'Kula i bølgene', kapittel: 'Til sjøs', seier: 'Tørr og fin.', tekst: 'Bygg en båt av gran som frakter kula gjennom bølgene. Kula ruller dit båten heller.',
+    hint: ['Med flat bunn ruller kula ut til siden, og da heller båten enda mer.', 'Gi kula en plass den alltid ruller tilbake til, midt i båten.', 'Høye sider holder bølgene ute, og et skrog som er spisst nederst, holder kula på plass.'],
+    laer: 'Last som får rulle, drar båten videre over den veien den alt heller, og derfor surres alt fast før et skip går ut.',
+    scene: { bredde: 1.2, g: 9.81, t: .1, mat: 'gran', hav: { y: .3, hoyde: .06, lengde: .8 }, ting: [fast(boks(-1.6, -.1, 1.6, 0)), { ...lodd(0, .345, 1.5, .045), form: 'kule', navn: 'Kula' }], ledd: [] },
+    mat: ['gran'], maksKg: null, verktoy: ['strek', 'frihand', 'boks', 'kutt'], sone: [-.5, .08, .5, .58], strek: .02, start: null, mal: [{ type: 'flyt', merke: 'lodd', sek: 10 }], stjerner: [1, .65],
+    losning: { ting: [del(samle(planke(.02, [-.3, .42], [0, .29]), planke(.02, [.3, .42], [0, .29])))] } },
+  { id: 'vasa', navn: 'Vasa', kapittel: 'Til sjøs', seier: 'Hun rir den av.', tekst: 'Krigsskipet Vasa er for tungt på toppen, og nå kommer det første vindkastet. Legg inn så lite ballast du kan, så hun ikke kantrer.',
+    hint: ['Slipp først, og se hva et vindkast på 8 meter i sekundet gjør.', 'Vekt lavt nede vil alltid ned igjen når skipet heller. Legg stål i bunnen av skroget.', 'Jo lavere vekta ligger, jo mindre trenger du. Under kjølen veier hvert kilo mest, men da må det boltes fast.'],
+    laer: 'Den ekte Vasa sank i 1628 etter 1300 meter, for vekta satt for høyt, og et vindkast var nok til å få kanonportene under vann.',
+    scene: { bredde: 44, g: 9.81, t: 1, mat: 'staal', vist: .3, hav: { y: VASA.y }, vind: { stoff: 'luft', fart: 8 }, ting: [{ type: 'del', flate: vasaskrog(), mat: 'gran', merke: 'skip', navn: 'Vasa', uknuselig: 1 }], ledd: [] },
+    mat: ['staal'], maksKg: null, verktoy: ['boks', 'strek', 'frihand', 'bolt', 'kutt'], sone: [-8, 3, 8, 13], strek: .5, verk: 'boks', start: null, mal: [{ type: 'rolig', merke: 'skip', grader: 40, sek: 16 }], stjerner: [26000, 18500],
+    losning: { ting: [del(boks(-2.2, 8.4, 2.2, 8.92))] } },
 
   { id: 'stemden', navn: 'Stem den', kapittel: 'Klang', seier: 'Stemt.', tekst: 'Glasstaven klinger for høyt. Sag i den til den gir A4, tonen et orkester stemmer etter.',
     hint: ['Tonen følger med mens du sager. Prøv én strek på midten av undersiden, og se hvor nåla går.', 'Stoff på midten gjør den stiv. Tar du bort noe der, blir tonen dypere.', 'Ble den for dyp? Kapp litt av endene. Der er stoffet bare vekt, så uten det går tonen opp igjen.'],

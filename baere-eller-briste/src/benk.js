@@ -3,7 +3,7 @@ import { World } from './world.js';
 import * as G from './geom.js';
 import { Heng } from './heng.js';
 import { skrift, monster } from './lag.js';
-import { strandbeist, pumpejekk, katapult, tacoma, virvelgata, vindtunnel } from './maskiner.js';
+import { strandbeist, pumpejekk, katapult, tacoma, virvelgata, vindtunnel, isfjell, vasaskip, pepperskip, skottene } from './maskiner.js';
 
 export const STORRELSER = [
   { id: 'lomme', navn: 'Lommestørrelse', maal: '20 cm', bredde: .2, t: .004, mat: 'akryl', kg: [.5, 1, 2, 5, 10, 20] },
@@ -59,6 +59,10 @@ export const FORSOK = [
   { id: 'heng', heng: true, navn: 'Heng den, snu den', tekst: 'Heng en kjetting fra taket og se den i speilet. Der blir den en perfekt bue. Gaudí tegnet slik.', ramme: [-4.2, -.3, 4.2, 5.3], lag: () => { const h = new Heng(); h.heng(.5, 1000); return h.bygg(); } },
   { id: 'navn', navn: 'Navnet ditt som bru', tekst: 'Skriv et ord i feltet. Bokstavene blir til stoff, og loddet står midt oppå. Hvor mye tåler navnet ditt?', ramme: [-.46, -.02, .46, .6], ord: true, lag: F => ordbru('NAVN', F) },
   { id: 'beist', navn: 'Strandbeistet', tekst: 'Elleve lengder, funnet av Theo Jansen, og så går det av seg selv. Se beina lyse når de bærer. Pennen tegner skrittet.', ramme: [-.42, -.02, .62, .56], folg: 'kropp', lag: () => strandbeist() },
+  { id: 'isfjell', navn: 'Isfjellet', tekst: 'Ni tideler ligger under vann. Slipp det, så ruller det rundt til det finner roen. Tegn gjerne ditt eget.', ramme: [-27, 3, 27, 46], lag: () => isfjell() },
+  { id: 'skott', navn: 'Skottene', tekst: 'To like skrog med samme flenge i siden. Det ene er delt i fire tette rom, og bare ett av dem går rundt.', ramme: [-.6, 0, .6, .74], lag: () => skottene() },
+  { id: 'pepperskip', navn: 'Pepperkakeskipet', tekst: 'Last i begge ender og en bølgetopp under midten. Slik har ekte skip knekt i to.', ramme: [-.6, 0, .6, .78], lag: () => pepperskip() },
+  { id: 'vasa', navn: 'Vasa', tekst: 'Krigsskipet som sank på jomfruturen i 1628. Et vindkast på 8 m/s er nok.', ramme: [-17, 3, 17, 36], lag: () => vasaskip() },
   { id: 'tacoma', navn: 'Brua som danset', tekst: 'Et snitt av Tacoma Narrows-brua i 25 m/s. Vent et halvt minutt. Ingen har fortalt den at den skal vri seg, vinden gjør det alene.', ramme: [-17.5, 2, 17.5, 21.5], lag: () => tacoma() },
   { id: 'virvel', navn: 'Virvelgata', tekst: 'Vannet slipper virvler over og under i tur og orden. Når takten passer til fjærene, begynner kula å hoppe.', ramme: [-.58, .02, .6, .82], lag: () => virvelgata() },
   { id: 'vinge', navn: 'Vingen', tekst: 'Se strømmen følge oversiden. Bytt ut vingen med noe du tegner selv.', ramme: [-.58, .02, .6, .86], lag: () => vindtunnel() },

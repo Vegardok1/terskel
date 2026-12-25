@@ -80,6 +80,10 @@ const LAG = {
     stein(b) { b.korn(15, .001, .24, .9, (t, s) => { b.sus(t, 170, 850, b.mellom(.003, .008), s * b.mellom(.2, 1)); b.tone(t, b.mellom(180, 420), .009, .3 * s); }); return b.ferdig(1); },
     kjeks(b) { b.korn(7, .001, .12, .9, (t, s) => b.sus(t, 1500, 6500, b.mellom(.0007, .002), s * b.mellom(.3, 1))); return b.ferdig(1); },
   },
+  // Noe treffer vannet: et dunk av vann som gir seg, sus fra spruten, og bobler som glir oppover i tone etterpå
+  plask: {
+    vann(b) { b.feie(0, 210, 78, .05, .07, .9, .004); b.sus(0, 180, 1500, .045, .8, .004); b.sus(.012, 900, 7500, .1, .42, .012); b.korn(22, .06, .55, 1.3, (t, s) => { const f = b.mellom(420, 1500); b.feie(t, f, f * b.mellom(1.15, 1.7), .02, b.mellom(.008, .022), .3 * s, .002); }); b.korn(16, .1, .6, 1.2, (t, s) => b.sus(t, 2500, 9000, .002, .22 * s)); return b.ferdig(1); },
+  },
   klikk: {
     sett(b) { b.sus(0, 1500, 7000, .0008, .3); b.toner(0, [780, 1720, 2900], [.017, .012, .007], [.6, .4, .18], 0); return b.ferdig(1); },
     kutt(b) { b.sus(0, 2600, 9000, .02, .55, .006); b.sus(.028, 1500, 7000, .0011, .8); b.toner(.028, [1240, 2650], [.012, .008], [.35, .25], 0); return b.ferdig(1); },
@@ -92,7 +96,7 @@ const LAG = {
 };
 // En liten messingskål som får et lett slag
 Benk.prototype.klang = function (t, f, tau, a) { this.tone(t, f, tau, a * .7, .0015); this.tone(t, f * 1.0022, tau * .9, a * .3, .0015); this.tone(t, f * 2.71, tau * .32, a * .17, .001); this.tone(t, f * 5.15, tau * .12, a * .07); this.sus(t, 2500, 9000, .0009, a * .05); };
-const LENGDE = { brudd: 1.1, dryss: .9, stot: .7, tung: .8, kropp: .4, knirk: .95, klikk: 2.2 }, ANTALL = { brudd: 3, dryss: 2, stot: 2, knirk: 2 };
+const LENGDE = { brudd: 1.1, dryss: .9, stot: .7, tung: .8, kropp: .4, knirk: .95, klikk: 2.2, plask: .95 }, ANTALL = { plask: 3, brudd: 3, dryss: 2, stot: 2, knirk: 2 };
 
 // Hvor sterkt hver lyd spilles, stilt så materialene høres omtrent like sterke ut
 const STYRKE = {
@@ -177,6 +181,8 @@ export class Lyd {
         const f = klangfarge(h.mat, 'lodd'), tung = tall(h.tung, f === 'lodd' ? 1e9 : 0) / (ref / 9.81 / 4), dunk = f === 'lodd' || tung > .12;
         if (dunk && this._ny('dunk', .07, niva)) this._spill('tung', 'lodd', { niva: .85 * niva * (f === 'lodd' ? 1 : klem(.55 + .25 * Math.log10(tung), .3, 1)), rate: klem(1.12 - .14 * Math.log10(Math.max(tung, .1)), .75, 1.3) * this._skjelv(.05), pan: pan * .6, lys: 500 + 9000 * niva * niva });
         if (f !== 'lodd' && this._ny('stot' + f, .05, niva)) this._spill('stot', f, { niva: STYRKE.stot[f] * niva * this._skjelv(.15), rate: klem(1.3 - .35 * niva, .8, 1.3) * this._skjelv(.1), pan, om: this.r() * .006, lys: 1500 + 17000 * niva });
+      } else if (h.type === 'plask') {
+        const n = klem(tall(h.niva, .5), .08, 1); if (this._ny('plask', .08, n)) this._spill('plask', 'vann', { niva: .62 * n * this._skjelv(.12), rate: klem(1.5 - .75 * klem(tall(h.stor, .15) * 3, 0, 1), .7, 1.5) * this._skjelv(.08), pan, lys: 2500 + 16000 * n });
       } else if (h.type === 'knirk') {
         const f = klangfarge(h.mat), b = tall(h.bruk, .9), k = klem((b - .75) / .25, .1, 1), s = this._kn[f] || (this._kn[f] = { t: -9, b: 0, n: 0 });
         if (naa - s.t > 2.5 || b > s.b + .02) { s.n = 0; s.b = b; } if (!this._ny('knirk' + f, .22 + .22 * Math.min(s.n, 8))) return; s.t = naa; s.n++; // står noe og knirker lenge uten å bli verre, gir vi oss etter hvert
