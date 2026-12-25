@@ -51,6 +51,10 @@ export class Bygg {
     const { w } = this, tol = w.tol, min = (w.bredde * .0035) ** 2, ut = [], H = w.ting.filter(t => t.type !== 'presse' && t.flate).map(t => w.verdensflate(t)).map(f => [f, boks(f)]), fri = f => { const b = boks(f), h = H.filter(q => naer(b, q[1], -tol * 2)).map(q => q[0]); return h.length ? G.difference(f, h, tol) : [f]; };
     for (const f of o.fast || []) { const d = { type: 'fast', flate: f }, t = w.add(d); if (t) { ut.push(t); this._inn(t, d); } } for (const f of F) for (const d of fri(f)) if (G.area(d) > min) { const t = w.add({ type: 'del', flate: d, mat: o.mat, ...(o.ru && { ru: 1 }) }); if (t) { ut.push(t); this._innDel(t); } } if (o.bolter && ut.length === F.length) { for (const b of o.bolter) { const l = w.join({ type: 'bolt', x: b.x, y: b.y, ting: b.j < 0 ? [ut[b.i], ...w.ting.filter(t => t.type === 'fast' && w._b(t, b.x, b.y)).slice(0, 1)] : [ut[b.i], ut[b.j]] }); if (l) this._innLedd(l); } tauplass(w); } return ut;
   }
+  // En ferdig ting av flere deler og ledd, med føttene i (x, y)
+  sett(deler, ledd, x, y) {
+    const { w } = this, ut = []; for (const d of deler) { const t = w.add({ type: 'del', flate: G.translate(d.flate, x, y), mat: d.mat }); if (t) { ut.push(t); this._innDel(t); } } for (const l of ledd) { const p = [l.x + x, l.y + y], T = ut.filter(t => w._b(t, ...p)).slice(-2); if (!T.length || (T.length < 2 && !l.fart && l.type !== 'feste' && ut.length > 1)) continue; if (T.length < 2) continue; const n = w.join({ type: l.type, x: p[0], y: p[1], ting: T.reverse(), ...(l.fart && { fart: l.fart }) }); if (n) this._innLedd(n); } tauplass(w); return ut;
+  }
   // Kopier av noe, hver med sin plass { dx, dy, da } rundt p. Det som havner oppå noe annet, blir ikke med
   gjenta(ting, plasser, p, egen) {
     const { w } = this, T = [...ting], en = T.length === 1 && T[0].type === 'del' && !T[0].tann && !T[0].ru && !w.ledd.some(l => l.a === T[0] || l.b === T[0]) ? T[0] : null, ut = [];
@@ -110,7 +114,7 @@ export class Bygg {
   _ut(id) { const b = this.bygg; if (!b) return; if (b.penner) b.penner = b.penner.filter(p => p.ti !== id); b.ting = b.ting.filter(o => o.id !== id); b.ledd = b.ledd.filter(l => l.ai !== id && l.bi !== id); }
   _byttI(g, nye) {
     const b = this.bygg, i = b ? b.ting.findIndex(o => o.id === g.id && o.type === 'del') : -1; if (i < 0) return; const B = b.ting[i], c = nye.map(n => rot(-g.a, n.x - g.x, n.y - g.y));
-    b.ting.splice(i, 1, ...nye.map((n, k) => { const p = rot(B.a || 0, ...c[k]); const { merke, ...r } = B; return { ...r, ...(n.merke && { merke: n.merke }), id: n.id, lokal: 1, flate: kopi(n.flate), x: B.x + p[0], y: B.y + p[1] }; })); for (const n of nye) this.opphav?.set(n.id, { id: n.id, x: 0, y: 0, a: 0 });
+    b.ting.splice(i, 1, ...nye.map((n, k) => { const p = rot(B.a || 0, ...c[k]); const { merke, pl, ...r } = B; void pl; return { ...r, ...(n.merke && { merke: n.merke }), id: n.id, lokal: 1, flate: kopi(n.flate), x: B.x + p[0], y: B.y + p[1] }; })); for (const n of nye) this.opphav?.set(n.id, { id: n.id, x: 0, y: 0, a: 0 });
     const hvem = l => nye.findIndex((n, k) => G.boltbar(n.flate, l[0] - c[k][0], l[1] - c[k][1], this.w.bredde * .045));
     b.ledd = b.ledd.filter(l => { for (const [s, lo] of [['ai', 'la'], ['bi', 'lb']]) if (l[s] === g.id) { const p = l.type === 'tau' ? l[lo] : rot(-(B.a || 0), l.x - B.x, l.y - B.y), k = hvem(p); if (k < 0) return false; l[s] = nye[k].id; if (l.type === 'tau') l[lo] = [p[0] - c[k][0], p[1] - c[k][1]]; } return true; });
   }

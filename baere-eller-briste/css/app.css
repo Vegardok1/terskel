@@ -322,3 +322,7 @@ body.avler :is(#skinne, #valg, #transport, #kort, #slutt, #snitt, #stripe, #filt
 #avl .tall { display: flex; flex-direction: column; gap: 5px; min-width: 104px; font-family: var(--mono); font-stretch: 80%; font-variant-numeric: tabular-nums; } #avl output { font-size: 24px; font-weight: 600; line-height: 1; white-space: nowrap; } #avl b { font-size: 13px; line-height: 1; font-weight: 550; color: var(--na-tekst); }
 #avl p { margin: 0 0 4px; font-size: 14px; line-height: 1.35; color: var(--dempet); } #avl canvas { width: 100%; height: 26px; display: block; } #avl .knapper { display: flex; gap: 8px; margin: 0; }
 @media (max-width: 559px), (max-width: 759px) and (min-height: 481px) { #avl { bottom: calc(12px + var(--sb)); grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; } #avl .knapper { grid-column: 1 / -1; } #avl .knapper > * { flex: 1; } }
+
+/* Tegn med ord */
+.ordboks { padding: 14px; width: min(380px, calc(100vw - 18px)); } .ordboks .linje { display: flex; gap: 8px; } .ordboks .kgvalg { margin-bottom: 10px; min-height: 40px; border: 1px solid var(--linje); } .ordboks .kgvalg button { flex: 1; } .ordboks .forslag[hidden] { display: none; } .ordboks .forslag + p { margin-top: 10px; } .ordboks input { flex: 1; min-width: 0; } .ordboks .forslag { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .ordboks .forslag button { min-height: 36px; padding: 0 11px; font-size: 14px; } .ordboks p { margin: 0; font-size: 14px; }
+@media (max-width: 1500px) { #valg .slankknapp.kan > span:last-child { display: none; } }

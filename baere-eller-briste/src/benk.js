@@ -72,7 +72,7 @@ function rivekule() {
 }
 // Tre stålstenger i en skrustikke, og en rund ambolt å bøye dem rundt
 function smie() {
-  const w = tomBenk({}); w.mat = 'staal'; w.vist = 1 / 18; /* ekte bøy, uten overdrivelse */ const kloss = [[-.44, .1], [-.26, .1], [-.26, .62], [-.44, .62]]; w.add({ type: 'fast', flate: [kloss] }).laast = 1; w.add({ type: 'fast', flate: G.circle(.02, .24, .06, 72) }).laast = 1; w.add({ type: 'fast', flate: G.union([[[-.05, 0], [.09, 0], [.055, .06], [.045, .2], [-.005, .2], [-.015, .06]]], [G.circle(.02, .24, .03, 40)], 1e-4)[0] }).laast = 1;
+  const w = tomBenk({}); w.mat = 'staal'; w.vist = 1 / 18; /* ekte bøy, uten overdrivelse */ w.utenpaa = 1; /* stengene ligger ved siden av hverandre */ const kloss = [[-.44, .1], [-.26, .1], [-.26, .62], [-.44, .62]]; w.add({ type: 'fast', flate: [kloss] }).laast = 1; w.add({ type: 'fast', flate: G.circle(.02, .24, .06, 72) }).laast = 1; w.add({ type: 'fast', flate: G.union([[[-.05, 0], [.09, 0], [.055, .06], [.045, .2], [-.005, .2], [-.015, .06]]], [G.circle(.02, .24, .03, 40)], 1e-4)[0] }).laast = 1;
   for (const [y, h] of [[.5445, .004], [.43, .007], [.306, .011]]) { w.add({ type: 'del', flate: G.rect(.01, y, .72, h), mat: 'staal' }); for (const x of [-.33, -.285]) w.join({ type: 'bolt', x, y }); } return w;
 }
 export const FORSOK = [

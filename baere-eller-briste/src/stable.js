@@ -1,6 +1,6 @@
 // Ting av mange deler som bare står oppå hverandre: mur, domino, pyramide, kuler og steinbue. Ren geometri.
 // Hver funksjon gir en liste med former i meter. Rammen er fra (x0, y0) nede til venstre til (x1, y1).
-export const STABLER = [{ id: 'mur', navn: 'Mur' }, { id: 'steinbue', navn: 'Steinbue' }, { id: 'domino', navn: 'Domino' }, { id: 'pyramide', navn: 'Pyramide' }, { id: 'kuler', navn: 'Haug' }, { id: 'hengebru', navn: 'Hengebru' }];
+export const STABLER = [{ id: 'mur', navn: 'Mur' }, { id: 'steinbue', navn: 'Steinbue' }, { id: 'domino', navn: 'Domino' }, { id: 'pyramide', navn: 'Pyramide' }, { id: 'kuler', navn: 'Kasse' }, { id: 'hengebru', navn: 'Hengebru' }];
 export const MEST = 110; // så mange deler får en stabel ha
 const boks = (x0, y0, x1, y1) => [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]];
 const stoy = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
@@ -35,6 +35,8 @@ const LAG = {
 };
 // En bue dytter føttene utover. Uten noe å stemme mot glir den fra hverandre, så den får et vederlag på hver side
 export function vederlag(x0, y0, x1, y1, s) { const W = x1 - x0, b = Math.min(.09 * W, s * 1.4), h = Math.min(.12 * W, s * 1.6); return W < 4 * s ? [] : [boks(x0 - b, y0, x0 - s * .004, y0 + h), boks(x1 + s * .004, y0, x1 + b, y0 + h)]; }
+// Skivene trenger en kasse, ellers renner de bare ut over bordet
+export function kasse(x0, y0, x1, y1, s) { const b = s * .7, h = (y1 - y0) * 1.06; return x1 - x0 < 1.5 * s ? [] : [boks(x0 - b, y0, x0, y0 + h), boks(x1, y0, x1 + b, y0 + h)]; }
 // På en flat bue peker enden på skrå. Den får en rett fot å stå på
 function fot(F, venstre, y0, cx, x0, x1) { const L = F.reduce((a, p) => (p[1] < a[1] ? p : a)), ytre = venstre ? Math.min(...F.map(p => p[0])) : Math.max(...F.map(p => p[0])), U = F.filter(p => p !== L), P = [...U, [ytre, y0], [L[0], y0], L]; return hylster(P); }
 function hylster(P) { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), X = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), H = q => { const r = []; for (const a of q) { while (r.length > 1 && X(r[r.length - 2], r[r.length - 1], a) <= 0) r.pop(); r.push(a); } return r; }, u = H(p), o = H(p.reverse()); return [...u.slice(0, -1), ...o.slice(0, -1)]; }

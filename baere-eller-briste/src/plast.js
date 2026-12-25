@@ -2,7 +2,7 @@
 // Vi holder styr på hvor mye hvert punkt har glidd (e), og regner spenningen av det som er igjen: σ = D·(ε − e). Det gir tre ting på kjøpet:
 // kreftene flytter seg til stoff som har mer å gi, den fjærer litt tilbake når du slipper, og det blir sittende spenning igjen inni.
 import * as G from './geom.js';
-import { Fem, LP as LH, NP, WP, vonMises } from './fem.js';
+import { Fem, LP, NP, WP, vonMises } from './fem.js';
 const TAK = .004, VRI = .035; // så mye får et punkt gli, og så mye får stoffet dreie seg, på ett bilde
 const VENT = .03;
 const RUNDER = 10; // stål som er over grensen, siger. Rundene er både regnestykket og tida det tar
@@ -18,6 +18,7 @@ export function flyt(w, t, om2) {
     const sum = glid(t, P, nær); glir = P.antall; if (!r) forste = sum; if (!glir || sum < .02 * forste) break;
     f.solve(t.laster || [], om2, t.raa, P.e, Et); const { u } = t.raa; for (let i = 0; i < S.length; i++) S[i] *= it; for (let i = 0; i < u.length; i++) u[i] *= iu;
   }
+  for (let i = 0; i < f.n; i++) { const v = vonMises(S[3 * i], S[3 * i + 1], S[3 * i + 2]); if (v > m.ft) for (let h = 0; h < 3; h++) S[3 * i + h] *= m.ft / v; } // mer enn dette finnes ikke i stål
   P.glir = glir; if (forste > 0) P.nytt = true; mest(t, P); if (P.nytt) form(w, t, glir);
 }
 function glid(t, P, nær) {
@@ -35,8 +36,20 @@ function mest(t, P) { const f = t.fem; P.mest = 0; for (let k = 0; k < f.ne; k++
 function form(w, t, glir) {
   const f = t.fem, n = f.n, P = t.pl, Et = t.t * t.mat.E, U = P.U ||= { u: new Float32Array(2 * n), s: new Float32Array(3 * n) }, { u } = U; f.solve([], 0, U, P.e, Et); let stor = 0; for (let i = 0; i < 2 * n; i++) u[i] /= Et; for (const i of f.edgeNodes) stor = Math.max(stor, Math.hypot(u[2 * i], u[2 * i + 1]));
   if (glir && w.tid - (t._formtid ?? -9) < VENT) return; if (stor < (glir ? .0008 : .0002) * t.bbox) { if (!glir) P.nytt = false; return; }
-  stille(t, u); f.toyning(u, P.tot, false, P.vri); let v = 0; for (let k = 0; k < f.ne; k++) v = Math.max(v, Math.abs(P.vri[k])); const q = Math.min(1, VRI / v); if (q < 1) for (let i = 0; i < 2 * n; i++) u[i] *= q; P.tak = Math.max(1e-4, Math.min(TAK, P.tak * (q < 1 ? Math.max(.5, q) : 1.15))); // tynne tråder svinger fort. Resten kommer i neste bilde
+  stille(t, u); f.toyning(u, P.tot, false, P.vri); let v = 0; for (let k = 0; k < f.ne; k++) v = Math.max(v, Math.abs(P.vri[k])); const q = Math.min(1, VRI / v, plass(w, t, stor) / stor); if (q < 1) for (let i = 0; i < 2 * n; i++) u[i] *= q; P.tak = Math.max(1e-4, Math.min(TAK, P.tak * (q < 1 ? Math.max(.5, q) : 1.15))); // tynne tråder svinger fort. Resten kommer i neste bilde
   const med = folge(w, t, u); if (!boy(w, t, u)) { P.nytt = false; return; } med(); P.nytt = glir > 0 || q < 1; P.flytt += stor * q; if (!P.meldt && P.flytt > .012 * t.bbox) { P.meldt = true; const i = P.punkt, g = t.fem, h = w._beskriv(t, i, [w._sprekk(t, [g.x[i], g.y[i]])], null); w.hendelser.push({ type: 'flyt', ...h, biter: [] }); }
+}
+// Sitter stålet fast i to bolter og ligger inntil noe som ikke gir seg, kan ikke begge deler få det som de vil. I en stiv kropp blir det bare en glipe
+// i bolten. Her blir glipa til kraft: det den ligger mot, dytter til stålet har bøyd seg så mye at det får plass.
+export function tvang(w, t) {
+  const L = w.ledd.filter(l => l.pj && l.type !== 'tau' && (l.a === t || l.b === t) && !(l.a === t ? l.b : l.a)?.dyn); if (L.length < 2 || !w._last) return; let g = 0; const P = L.map(l => { const a = l.pj.getAnchorA(), b = l.pj.getAnchorB(), d = Math.hypot(a.x - b.x, a.y - b.y) / w.S; g = Math.max(g, d); return l.a === t ? l.la : l.lb; }); if (g < 3e-4 * w.bredde / 1.2) return;
+  const K = w._last.filter(e => e.slag === 'k' && (e.a === t || e.b === t)); if (!K.length) return; let i = 0, j = 1, s = 0; for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) { const d = Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]); if (d > s) { s = d; i = a; j = b; } } if (!(s > 0)) return;
+  const m = t.mat, h = t.fem.tykk, F = Math.min(4, g / (8e-4 * w.bredde / 1.2)) * m.fy * t.t * h * h / 4 / (.3 * t.bbox) / K.length, c = Math.cos(-t.a), q = Math.sin(-t.a), [A, B] = [P[i], P[j]], ux = (B[0] - A[0]) / s, uy = (B[1] - A[1]) / s;
+  for (const e of K) { const sg = e.b === t ? 1 : -1, nx = sg * (c * e.nx - q * e.ny), ny = sg * (q * e.nx + c * e.ny), p = w._lok(t, [e.x, e.y]), fx = F * nx, fy = F * ny, R = -((p[0] - A[0]) * fy - (p[1] - A[1]) * fx) / s, bx = -uy * R, by = ux * R; t.laster.push({ x: p[0], y: p[1], fx, fy, w: w.lapp, mot: 0 }, { x: B[0], y: B[1], fx: bx, fy: by, w: w.lapp, inni: true, mot: 0 }, { x: A[0], y: A[1], fx: -fx - bx, fy: -fy - by, w: w.lapp, inni: true, mot: 0 }); }
+}
+// Så langt kan formen flytte seg i ett steg uten å hoppe over noe som er i nærheten
+function plass(w, t, stor) {
+  const med = new Set([t]); for (const l of w.ledd) if (l.a === t) med.add(l.b); else if (l.b === t) med.add(l.a); const b = G.bounds(w.verdensflate(t)), h = t.fem.tykk; let L = Infinity; for (const o of w.ting) { if (med.has(o) || !o.flate || (w.utenpaa && o.type === 'del')) continue; const k = .5 * (h + Math.min(o.fem?.tykk ?? Infinity, 3 * h)); if (k >= L || k >= stor) continue; const c = G.bounds(w.verdensflate(o)); if (c[0] < b[2] + stor && c[2] > b[0] - stor && c[1] < b[3] + stor && c[3] > b[1] - stor) L = k; } return L;
 }
 // Der den hviler på noe som står fast, skal den bli liggende. Resten av formen flytter seg i forhold til det
 function stille(t, U) {
@@ -50,11 +63,12 @@ function folge(w, t, U) {
     for (const [o, L] of P) { if (K.some(k => (k.a === o && !k.b?.dyn) || (k.b === o && !k.a?.dyn))) { sett.set(o, () => [0, 0]); continue; } /* står på noe fast også, og finner ut av det selv */ let X = 0, Y = 0, ux = 0, uy = 0, V = 0; const u = L.map(k => felt(k.x, k.y)); L.forEach((k, i) => { V += k.v; X += k.v * k.x; Y += k.v * k.y; ux += k.v * u[i][0]; uy += k.v * u[i][1]; }); X /= V; Y /= V; ux /= V; uy /= V; let a = 0, b = 0; L.forEach((k, i) => { const x = k.x - X, y = k.y - Y; a += k.v * (x * (u[i][1] - uy) - y * (u[i][0] - ux)); b += k.v * (x * x + y * y); }); const vri = b > V * w.lapp ** 2 ? a / b : 0; sett.set(o, (x, y) => [ux - vri * (y - Y), uy + vri * (x - X)]); o._vri = vri; ko.push(o); } }
   return () => { for (const [o, felt] of sett) if (o !== t) { const [dx, dy] = felt(o.x, o.y); if (!dx && !dy) continue; o.x += dx; o.y += dy; o.a += o._vri || 0; o.pb.setTransform({ x: o.x * w.S, y: o.y * w.S }, o.a); } };
 }
-// Et slag. Energien skal bli av et sted: det som ville gitt v ganger flytespenningen i noe som bare fjærer, gir (v² − 1)/2 flytetøyninger som blir igjen
-export function slaa(w, t, s) {
-  if (w.tid - (t._formtid ?? -9) < .15) return false; const m = t.mat, f = t.fem, P = t.pl ||= ny(f), G3 = 3 * m.E / 2 / (1 + m.nu); let noe = false;
-  for (let k = 0, i = 0; k < f.ne; k++) for (let g = 0; g < NP; g++, i++) { let a = 0, b = 0, c = 0; for (let h = 0; h < 3; h++) { const v = 3 * f.el[6 * k + h], l = LH[g][h]; a += l * s[v]; b += l * s[v + 1]; c += l * s[v + 2]; } const vm = vonMises(a, b, c), v = vm / m.fy; if (v <= 1) continue; const d = Math.min(.08, (v * v - 1) / 2 * m.fy / G3), q = d / vm; P.e[3 * i] += q * (a - .5 * b); P.e[3 * i + 1] += q * (b - .5 * a); P.e[3 * i + 2] += 3 * q * c; P.ep[i] += d; noe = true; }
-  if (noe) { P.nytt = true; mest(t, P); } return noe;
+// Et slag. Energien skal bli av et sted: U (joule) er det som er igjen når stålet har fjæret så mye det kan, og det går med til å bøye det
+// der spenningen ville blitt for stor. Arbeidet i et punkt er flytespenning · glidning · volum.
+export function slaa(w, t, s, U) {
+  if (w.tid - (t._formtid ?? -9) < .15) return false; const m = t.mat, f = t.fem, P = t.pl ||= ny(f), D = []; let W = 0;
+  for (let k = 0, i = 0; k < f.ne; k++) for (let g = 0; g < NP; g++, i++) { let a = 0, b = 0, c = 0; for (let h = 0; h < 3; h++) { const v = 3 * f.el[6 * k + h], l = LP[g][h]; a += l * s[v]; b += l * s[v + 1]; c += l * s[v + 2]; } const vm = vonMises(a, b, c), v = vm / m.fy; if (v <= 1) continue; const d = v * v - 1; D.push([i, d, a / vm, b / vm, c / vm]); W += d * m.fy * WP[g] * f.G[7 * k + 6] * t.t; }
+  if (!(W > 0)) return false; const q = U / W; for (const [i, v, a, b, c] of D) { const d = Math.min(.12, q * v); P.e[3 * i] += d * (a - .5 * b); P.e[3 * i + 1] += d * (b - .5 * a); P.e[3 * i + 2] += 3 * d * c; P.ep[i] += d; } P.nytt = true; mest(t, P); return true;
 }
 // Flytt formen til en ting med forskyvningen U i punktene (meter), og ta med alt som sitter i den. Nettet er det samme, bare bøyd, så
 // hver trekant beholder det den husker. Glidningen som formen har tatt opp i seg, trekkes fra; resten er det som låser spenning inne.
@@ -73,3 +87,13 @@ export function boy(w, t, U) {
 }
 // Knekker en søyle av stål, ryker den ikke. Den får en bøy, og lasten gjør resten
 export function knekk(w, t) { const f = t.fem, x = t._kx, kl = t._kl; if (!x || x.length !== 2 * f.n || !kl) return false; let topp = 0; for (let i = 0; i < f.n; i++) topp = Math.max(topp, Math.hypot(x[2 * i], x[2 * i + 1])); if (!(topp > 0)) return false; const L = Math.hypot(kl.b.x - kl.a.x, kl.b.y - kl.a.y) || t.bbox, k = Math.max(.02 * L, .3 * f.tykk) / topp * Math.sign(kl.A || 1), U = new Float32Array(2 * f.n); let mx = 0, my = 0; for (let i = 0; i < f.n; i++) { U[2 * i] = k * x[2 * i]; U[2 * i + 1] = k * x[2 * i + 1]; mx += f.m1[i] * U[2 * i]; my += f.m1[i] * U[2 * i + 1]; } mx /= f.area; my /= f.area; for (let i = 0; i < f.n; i++) { U[2 * i] -= mx; U[2 * i + 1] -= my; } const e = t.pl?.e.slice(); if (!boy(w, t, U)) return false; if (e) t.pl.e.set(e); return true; }
+
+// Det stålet husker, må følge med når byggverket lagres: nettet det er bøyd med, hvor mye hvert punkt har glidd, og hvor hardt det er blitt.
+// Uten det ville det flyte forfra hver gang, og bøye seg litt til av den samme lasten. Tallene pakkes tett, som tekst.
+const tekst = a => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode(...b.subarray(i, i + 4096)); return btoa(s); }, tall = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); }, tett = a => { let m = 1e-9; for (const v of a) m = Math.max(m, Math.abs(v)); return [+m.toPrecision(7), tekst(Int16Array.from(a, v => Math.round(v / m * 32767)))]; }, vidt = ([m, s]) => Float32Array.from(tall(s, Int16Array), v => v / 32767 * m);
+export function pakk(t) { const f = t.fem, P = t.pl; if (!P || !(P.mest > 0) || f.nv > 65000) return null; const nr = new Map(), xy = [], T = new Uint16Array(3 * f.ne); for (let k = 0; k < f.ne; k++) for (let h = 0; h < 3; h++) { const v = f.el[6 * k + h]; let q = nr.get(v); if (q === undefined) { nr.set(v, q = nr.size); xy.push(f.x[v], f.y[v]); } T[3 * k + h] = q; } const I = [], e = [], ep = [], g = .02 * t.mat.fy / t.mat.E; for (let k = 0; k < f.ne; k++) { const a = P.e.subarray(3 * NP * k, 3 * NP * (k + 1)), b = P.ep.subarray(NP * k, NP * (k + 1)); if (a.some(v => Math.abs(v) > g) || b.some(v => v > g)) { I.push(k); e.push(...a); ep.push(...b); } } if (!I.length) return null; /* bare trekantene som har noe å huske */ return { h: +f.h.toPrecision(5), n: tekst(Float32Array.from(xy)), t: tekst(T), i: tekst(Uint16Array.from(I)), e: tett(e), ep: tett(ep), f: +P.flytt.toPrecision(4), b: +(t._boyd || 0).toPrecision(4), ...(P.meldt && { m: 1 }) }; }
+// Gir nettet og setter glidningen på plass. Stemmer det ikke med formen, sier den nei, og delen begynner på nytt
+export function pakkUt(t, o) {
+  try { const xy = tall(o.n, Float32Array), T = tall(o.t, Uint16Array), n = xy.length / 2, ne = T.length / 3; if (!(n > 2) || !(ne > 0) || T.some(v => v >= n) || !(o.h > 0)) return false; const f = new Fem(null, t.mat.nu, { mesh: { x: Float64Array.from({ length: n }, (_, i) => xy[2 * i]), y: Float64Array.from({ length: n }, (_, i) => xy[2 * i + 1]), tri: Int32Array.from(T), h: o.h, hakk: [] } }), I = tall(o.i, Uint16Array), e = vidt(o.e), ep = vidt(o.ep); if (!(Math.abs(f.area / t.areal - 1) < .03) || I.some(k => k >= ne) || e.length !== 3 * NP * I.length || ep.length !== NP * I.length || !e.every(Number.isFinite)) return false;
+    const P = ny(f); I.forEach((k, i) => { P.e.set(e.subarray(3 * NP * i, 3 * NP * (i + 1)), 3 * NP * k); P.ep.set(ep.subarray(NP * i, NP * (i + 1)), NP * k); }); P.flytt = +o.f || 0; P.meldt = !!o.m; t._boyd = +o.b || 0; mest({ fem: f, mat: t.mat }, P); t.ferdig = { f, P }; return true; } catch { return false; }
+}

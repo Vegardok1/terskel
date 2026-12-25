@@ -2,7 +2,7 @@
 // Hvert verktøy har ned, flytt, opp og tegn, og låner magneten og målene av Verktoy (v). Geometrien ligger i lag.js.
 import * as G from './geom.js';
 import * as L from './lag.js';
-import { stabel, vederlag, hengebru } from './stable.js';
+import { stabel, vederlag, kasse, hengebru } from './stable.js';
 import { lengde, grader, vekt, prosent, tall, kraft } from './tall.js';
 export const stivhet = k => (k < 950 ? `${tall(k, 2)}\u00a0N/m` : k < 9.5e5 ? `${tall(k / 1e3, 2)}\u00a0N/mm` : `${tall(k / 1e6, 2)}\u00a0kN/mm`);
 
@@ -62,15 +62,15 @@ export const NYE = {
   // Dra ut en ramme, og den fylles med løse deler: mur, steinbue, domino, pyramide eller en haug med kuler
   stable: {
     ned(v, p) { v.a = v.magnet(p); v.b = { ...v.a }; return true; }, flytt(v, p) { v.b = v.magnet(p, v.a, 'boks'); },
-    // Det høyeste som bærer under [x0, x1], og som ikke er over y
-    bunn(v, x0, x1, y) { let b = null; for (const { ringer } of v.app.kanter()) for (const { q } of ringer) for (let i = 0; i < q.length; i++) { const c = q[i], d = q[(i + 1) % q.length]; if (c[0] <= d[0] || Math.abs(c[1] - d[1]) > Math.abs(c[0] - d[0]) * .02 || Math.min(c[0], d[0]) > x1 || Math.max(c[0], d[0]) < x0) continue; const h = Math.max(c[1], d[1]); if (h <= y + 9 / v.k && (b === null || h > b)) b = h; } return b; },
+    // Det høyeste som bærer under [x0, x1], og som ikke er over y. Det må bære det meste av bredden, eller midten
+    bunn(v, x0, x1, y) { let b = null; const m = (x0 + x1) / 2; for (const { ringer } of v.app.kanter()) for (const { q } of ringer) for (let i = 0; i < q.length; i++) { const c = q[i], d = q[(i + 1) % q.length]; if (c[0] <= d[0] || Math.abs(c[1] - d[1]) > Math.abs(c[0] - d[0]) * .02 || Math.min(c[0], d[0]) > x1 || Math.max(c[0], d[0]) < x0) continue; const bredt = Math.min(x1, Math.max(c[0], d[0])) - Math.max(x0, Math.min(c[0], d[0])); if (bredt < .5 * (x1 - x0) && !(Math.min(c[0], d[0]) < m - .3 * (x1 - x0) && Math.max(c[0], d[0]) > m + .3 * (x1 - x0))) continue; const h = Math.max(c[1], d[1]); if (h <= y + 9 / v.k && (b === null || h > b)) b = h; } return b; },
     F(v, a = v.a, b = v.b) {
       if (v.app.stabelslag === 'hengebru') { const B = v.w.bredde, l = Math.hypot(b.x - a.x, b.y - a.y) * v.k > 14; return hengebru(l ? [a.x, a.y] : [a.x - .3 * B, a.y], l ? [b.x, b.y] : [a.x + .3 * B, a.y], B * .03 * v.app.stabelstr); }
       const { app } = v, B = v.w.bredde, slag = app.stabelslag, dra = Math.hypot(b.x - a.x, b.y - a.y) * v.k > 14, W = dra ? Math.abs(b.x - a.x) : B * { domino: .62, steinbue: .5, kuler: .3 }[slag] || B * .36; let x0 = dra ? Math.min(a.x, b.x) : a.x - W / 2, y0 = dra ? Math.min(a.y, b.y) : a.y, H = dra ? Math.abs(b.y - a.y) : B * ({ domino: .09, steinbue: .16, kuler: .22 }[slag] || .24); const g = this.bunn(v, x0, x0 + W, y0); if (g !== null && (!dra || Math.abs(g - y0) * v.k < 18)) y0 = g; if (slag === 'domino' && dra && H < B * .05) H = B * .09;
-      const s = B * .03 * app.stabelstr, r = [x0, y0, x0 + W, y0 + H, s]; return { F: stabel(slag, ...r), fast: slag === 'steinbue' ? vederlag(...r) : [], r };
+      const s = B * .03 * app.stabelstr, r = [x0, y0, x0 + W, y0 + H, s]; return { F: stabel(slag, ...r), fast: slag === 'steinbue' ? vederlag(...r) : slag === 'kuler' ? kasse(...r) : [], r };
     },
-    opp(v) { const q = this.F(v); if (!q.F.length) { v.app.ui.si('Dra ut en større ramme, eller velg mindre deler.', 3600); return null; } v.app.byggStabel(q); return null; },
-    tegn(v, x, T) { const m = v.a || v.snapp || v.svev; if (!m || (!v.a && v.app.modus !== 'bygger')) return; const q = v.a ? this.F(v) : this.F(v, m, m); if (!q.F.length) return; x.save(); if (!v.a) x.globalAlpha = .5; if (q.fast?.length) { x.beginPath(); for (const f of q.fast) vei(v, x, f); x.fillStyle = T.dempet; x.fill(); } visForm(v, x, T, q.F, q.F.reduce((s, f) => s + G.area(f), 0), [q.F.length + (q.bolter ? ' planker' : ' deler')]); if (q.bolter) { x.fillStyle = T.na; for (const l of q.bolter) { const [u, w] = X(v, [l.x, l.y]); x.beginPath(); x.arc(u, w, 2.5, 0, 7); x.fill(); } } x.restore(); },
+    opp(v) { const q = this.F(v); if (!q.F.length) { v.app.ui.si('Dra ut en større ramme, eller velg mindre deler.', 3600); return null; } v.satt = v.p && { x: v.p.x, y: v.p.y }; v.app.byggStabel(q); return null; },
+    tegn(v, x, T) { const m = v.a || v.snapp || v.svev; if (!m || (!v.a && v.app.modus !== 'bygger')) return; if (!v.a && v.satt) { if (Math.hypot(m.x - v.satt.x, m.y - v.satt.y) * v.k < 60) return; v.satt = null; } /* ikke legg skyggen av den neste oppå den du nettopp satte */ const q = v.a ? this.F(v) : this.F(v, m, m); if (!q.F.length) return; x.save(); if (!v.a) x.globalAlpha = .5; if (q.fast?.length) { x.beginPath(); for (const f of q.fast) vei(v, x, f); x.fillStyle = T.dempet; x.fill(); } visForm(v, x, T, q.F, q.F.reduce((s, f) => s + G.area(f), 0), [q.F.length + (q.bolter ? ' planker' : ' deler')]); if (q.bolter) { x.fillStyle = T.na; for (const l of q.bolter) { const [u, w] = X(v, [l.x, l.y]); x.beginPath(); x.arc(u, w, 2.5, 0, 7); x.fill(); } } x.restore(); },
   },
   // Ta tak i noe og dra dit den neste skal stå, eller dit ringen skal ha midten
   gjenta: {
