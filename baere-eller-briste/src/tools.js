@@ -6,13 +6,13 @@ import { NYE } from './formverk.js';
 import { speil } from './lag.js';
 
 export const GRUPPER = [
-  { id: 'hand', navn: 'Hånd', v: ['hand'] }, { id: 'tegn', navn: 'Tegn', v: ['strek', 'frihand', 'bue', 'boks', 'sirkel', 'form', 'fagverk', 'skriv'] }, { id: 'kutt', navn: 'Kutt', v: ['visk', 'snitt', 'hull', 'rund', 'monster'] },
-  { id: 'fest', navn: 'Fest', v: ['bolt', 'feste', 'tau'] }, { id: 'last', navn: 'Last', v: ['lodd', 'kule', 'presse', 'bil'] }, { id: 'maal', navn: 'Mål', v: ['foler', 'maalsnitt', 'diagram', 'bank'] },
+  { id: 'hand', navn: 'Hånd', v: ['hand'] }, { id: 'tegn', navn: 'Tegn', v: ['strek', 'frihand', 'bue', 'boks', 'sirkel', 'form', 'fagverk', 'tannhjul', 'skriv'] }, { id: 'kutt', navn: 'Kutt', v: ['visk', 'snitt', 'hull', 'rund', 'monster'] },
+  { id: 'fest', navn: 'Fest', v: ['bolt', 'motor', 'feste', 'tau', 'fjaer'] }, { id: 'last', navn: 'Last', v: ['lodd', 'kule', 'presse', 'bil'] }, { id: 'maal', navn: 'Mål', v: ['foler', 'maalsnitt', 'diagram', 'penn', 'bank'] },
 ];
-export const NAVN = { hand: 'Hånd', strek: 'Strek', frihand: 'Frihånd', boks: 'Boks', sirkel: 'Sirkel', visk: 'Sag', snitt: 'Rett snitt', hull: 'Hull', bolt: 'Bolt', feste: 'Feste', tau: 'Tau', lodd: 'Lodd', kule: 'Kule', presse: 'Presse', bil: 'Lastebil', foler: 'Føler', maalsnitt: 'Snitt', diagram: 'Diagram', bank: 'Bank på', bue: 'Bue', form: 'Fri form', fagverk: 'Fagverk', skriv: 'Skrift', rund: 'Rund av', monster: 'Mønster' };
+export const NAVN = { hand: 'Hånd', strek: 'Strek', frihand: 'Frihånd', boks: 'Boks', sirkel: 'Sirkel', visk: 'Sag', snitt: 'Rett snitt', hull: 'Hull', bolt: 'Bolt', feste: 'Feste', tau: 'Tau', lodd: 'Lodd', kule: 'Kule', presse: 'Presse', bil: 'Lastebil', foler: 'Føler', maalsnitt: 'Snitt', diagram: 'Diagram', bank: 'Bank på', bue: 'Bue', form: 'Fri form', fagverk: 'Fagverk', skriv: 'Skrift', tannhjul: 'Tannhjul', motor: 'Motor', fjaer: 'Fjær', penn: 'Penn', rund: 'Rund av', monster: 'Mønster' };
 export const HJELP = {
   hand: 'Dra for å flytte. Når tiden går, drar du med kraft.', strek: 'Dra fra ende til ende.', frihand: 'Tegn formen fritt.', boks: 'Dra fra hjørne til hjørne.', sirkel: 'Dra ut fra midten.',
-  bue: 'Tegn en bue omtrent, så blir den perfekt. Helt rundt gir en ring.', form: 'Trykk punkt for punkt, og lukk ved det første.', fagverk: 'Dra ut en ramme, så fylles den med staver.', skriv: 'Dra ut ordet der det skal stå.',
+  bue: 'Tegn en bue omtrent, så blir den perfekt. Helt rundt gir en ring.', form: 'Trykk punkt for punkt, og lukk ved det første.', fagverk: 'Dra ut en ramme, så fylles den med staver.', skriv: 'Dra ut ordet der det skal stå.', tannhjul: 'Dra ut fra midten. Sett det neste inntil, så griper de i hverandre.', motor: 'Trykk på en bolt eller en del, så går den rundt av seg selv.', fjaer: 'Dra fra det ene festet til det andre.', penn: 'Trykk på noe som skal bevege seg, så tegner den veien.',
   rund: 'Trykk på et hjørne, eller dra for å velge radius. Trykk midt på delen for å runde alle.', monster: 'Trykk på en del, så blir den hul i et mønster.',
   visk: 'Dra over det du vil ha bort. Trykk på et lodd eller en bolt for å fjerne det.', snitt: 'Dra en strek, så deles tingen der.', hull: 'Trykk der hullet skal være, eller dra for størrelsen.',
   bolt: 'Trykk der to ting overlapper, eller på én ting for å feste den til veggen bak. Kan svinge.', feste: 'Som en bolt, men kan ikke svinge.', tau: 'Dra fra det ene festet til det andre.',
@@ -22,7 +22,7 @@ const TEGNER = new Set(['strek', 'frihand', 'boks', 'sirkel']), KUTTER = new Set
 const MAALES = new Set(['strek', 'boks', 'sirkel', 'fagverk']);
 export const gruppeFor = v => GRUPPER.find(g => g.v.includes(v)), harBredde = v => BREDDER.has(v), BREDDER = new Set(['strek', 'frihand', 'visk', 'hull', 'bue', 'fagverk', 'rund', 'monster']);
 // Det speilet gjelder for
-export const speiles = v => TEGNER.has(v) || v === 'bue' || v === 'form' || v === 'fagverk' || KUTTER.has(v) || v === 'bolt' || v === 'feste' || v === 'tau';
+export const speiles = v => TEGNER.has(v) || v === 'bue' || v === 'form' || v === 'fagverk' || KUTTER.has(v) || v === 'bolt' || v === 'feste' || v === 'tau' || v === 'fjaer';
 
 export class Verktoy {
   constructor(app) { this.app = app; this.a = null; this.p = null; this.pts = null; this.sveiv = null; this.merke = []; this.ender = []; }
@@ -32,17 +32,18 @@ export class Verktoy {
 
   // ---------- magneten ----------
   // Hjørner og kanter først, så runde vinkler, så ruter. Alt sammen svakt, og Alt slår det av.
-  magnet(p, fra = null, bare) { const q = this._magnet(p, fra, bare); if (this.app.speiler && speiles(this.v) && Math.abs(q.x - this.app.speilX) * this.k < .5) { q.x = this.app.speilX; q.knute = true; } return q; } // på midten møter streken speilbildet sitt
+  magnet(p, fra = null, bare) { const q = this._magnet(p, fra, bare), S = this.app.speilX; if (this.app.speiler && speiles(this.v) && fra && q.slag === 'vinkel' && Math.abs(q.x - S) * this.k < 12 && Math.abs(q.x - fra.x) > 1e-9) { const t = (S - fra.x) / (q.x - fra.x); if (t > .5) { q.y = fra.y + (q.y - fra.y) * t; q.x = S; } } if (this.app.speiler && speiles(this.v) && Math.abs(q.x - this.app.speilX) * this.k < .5) { q.x = this.app.speilX; q.knute = true; } return q; } // på midten møter streken speilbildet sitt
   _magnet(p, fra, bare) {
     const { k, w } = this, r = (p.beroring ? 13 : 8) / k; let x = p.x, y = p.y; if (p.alt || !this.app.magnet) return { x, y }; const akse = this.app.speiler && speiles(this.v) && Math.abs(x - this.app.speilX) < r ? this.app.speilX : null; if (akse !== null) { x = akse; p = { ...p, x }; }
     const e = this._ende(x, y, r * 1.25); if (e && !(fra && Math.hypot(e.x - fra.x, e.y - fra.y) * k < 6)) return { ...e, slag: 'hjorne', knute: true };
     let best = null, bd = r, kant = null, kd = Infinity;
-    for (const { b, ringer, t: ting } of this.app.kanter()) {
+    for (const { b, ringer, t: ting } of this.app.kanter()) { if (ting?.tann) continue; /* tenner og hull i et tannhjul er ikke noe å sikte på */
       const re = ting?.type === 'del' ? r * .75 : r * 1.6; /* det som står fast, og loddet, drar litt hardere enn det du har tegnet selv */ if (x < b[0] - re || x > b[2] + re || y < b[1] - re || y > b[3] + re) continue;
       for (const { q, hjorner } of ringer) { for (const h of hjorner) { const d = Math.hypot(h[0] - x, h[1] - y); if (d < bd) { bd = d; best = h; } } if (!best) for (let i = 0; i < q.length; i++) { const a = q[i], c = q[(i + 1) % q.length], dx = c[0] - a[0], dy = c[1] - a[1], l = dx * dx + dy * dy; if (!l) continue; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l)), e = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(e[0] - x, e[1] - y); if (d < re && d < kd) { kd = d; kant = e; } } }
     }
-    for (const l of w.ledd) if (l.type !== 'tau') { const d = Math.hypot(l.x - x, l.y - y); if (d < bd) { bd = d; best = [l.x, l.y]; } }
+    const rb = Math.max(5 / k, w.boltR * 1.2); /* bolten drar bare når du er ved den, også med en bred finger */ for (const l of w.ledd) if (l.type !== 'tau') { const d = Math.hypot(l.x - x, l.y - y); if (d < bd && d < rb) { bd = d; best = [l.x, l.y]; } }
     if (best && !(fra && Math.hypot(best[0] - fra.x, best[1] - fra.y) * k < 6)) return { x: best[0], y: best[1], slag: 'hjorne' };
+    if ((this.v === 'tau' || this.v === 'fjaer') && !kant && w.pick(x, y, 'del')?.tann) return { x, y, slag: 'fritt' }; // på et hjul er det armen fra akselen som teller, ikke rutenettet
     const s = this.app.rute(), paa = (v, m) => { const n = Math.round(v / s) * s; return Math.abs(n - v) < m ? n : v; };
     if (fra) {
       let L = Math.hypot(x - fra.x, y - fra.y); if (L * k < 4) return { x, y }; const v = Math.atan2(y - fra.y, x - fra.x), V = [0, 15, 30, 45, 60, 75, 90]; let bv = null, bvd = (p.beroring ? 4 : 3) / 57.3;
@@ -94,7 +95,7 @@ export class Verktoy {
   tastet() { const p = this.p; this.opp(p); this.app.ui._valg(); this.app.rordBilde(); }
 
   // ---------- pekeren ----------
-  sveve(p) { this.svev = p; if (!this.a) this.snapp = this.v === 'hand' || this.v === 'visk' || this.v === 'foler' || this.v === 'diagram' || this.v === 'bank' ? p : this.magnet(p); }
+  sveve(p) { this.svev = p; if (!this.a) this.snapp = this.v === 'hand' || this.v === 'visk' || this.v === 'foler' || this.v === 'diagram' || this.v === 'bank' || this.v === 'penn' ? p : this.magnet(p); }
   borte() { this.svev = null; this.snapp = null; }
   ned(p) {
     const { app, v } = this; this.p = p; this.feil = null; this.svev = p.beroring ? null : p; this.bekreft = false;
@@ -118,6 +119,8 @@ export class Verktoy {
   _nullstill() { this.a = this.b = this.pts = this.B = this.H = this.M = null; this.drar = null; this.snapp = null; this.skrevet = ''; this._e = null; }
   // Med speilet på kommer alt på begge sider av midten
   _speilet(F) { const { app } = this; return app.speiler && speiles(this.v) ? [...F, ...F.map(f => speil(f, app.speilX))] : F; }
+  // Hvor langt fra akselen man fester noe. Det er armen kraften får
+  arm(q) { const t = this.w.pick(q.x, q.y, 'del'), l = t && this.w.ledd.find(l => l.type === 'bolt' && (l.a === t || l.b === t)), d = l ? Math.hypot(l.x - q.x, l.y - q.y) : 0; return d > 1e-4 ? [`${lengde(d)} fra bolten`] : []; }
   _spx(p) { return [2 * this.app.speilX - p[0], p[1]]; }
 
   opp(p) {
@@ -196,7 +199,7 @@ export class Verktoy {
       const q = v === 'visk' ? (a ? this.p : s) : a || m || s; if (!q) return; const r = v === 'hull' ? (a && b?.r * k > 6 ? b.r : this.br / 2) : this.br / 2, [u, w] = X([q.x, q.y]); x.beginPath(); x.arc(u, w, Math.max(2, r * k), 0, 7); if (v === 'hull') { x.fillStyle = T.bruddsvak; x.fill(); } x.stroke(); if (v === 'hull' || !a) app.lapp({ ...(this.p || q), ...(s || {}), sx: u + r * k * .7, sy: w }, [`Ø ${lengde(2 * r)}`], false, true); return;
     }
     if (v === 'bolt' || v === 'feste') { const q = a || m || s; if (!q) return; const n = app.S.w.ting.filter(t => t.type !== 'kasse' && t.type !== 'hjul' && t.type !== 'presse' && app.S.w._b(t, q.x, q.y)), d = n.filter(t => t.dyn), [u, w] = X([q.x, q.y]); x.strokeStyle = d.length ? na : T.dempet; x.lineWidth = 2; x.beginPath(); x.arc(u, w, 9, 0, 7); if (v === 'feste') x.rect(u - 13, w - 13, 26, 26); x.stroke(); if (d.length) for (const t of n.slice(-2)) omriss(app.S.w.verdensflate(t), null, na, 1); app.lapp({ sx: u, sy: w, beroring: q.beroring }, [!d.length ? 'Ingenting å feste her' : n.length > 1 ? 'Holder to ting sammen' : 'Fester til veggen bak'], false, true); return; }
-    if (v === 'tau') { const q = m || s; if (a) { x.strokeStyle = na; x.lineWidth = 2; x.beginPath(); x.moveTo(...X([a.x, a.y])); x.lineTo(...X([b.x, b.y])); x.stroke(); krok(a, a.slag); krok(b, b.slag); app.lapp(this.p, [lengde(Math.hypot(b.x - a.x, b.y - a.y))]); } else if (q) krok(q, q.slag); return; }
+    if (v === 'tau') { const q = m || s; if (a) { x.strokeStyle = na; x.lineWidth = 2; x.beginPath(); x.moveTo(...X([a.x, a.y])); x.lineTo(...X([b.x, b.y])); x.stroke(); krok(a, a.slag); krok(b, b.slag); app.lapp(this.p, [lengde(Math.hypot(b.x - a.x, b.y - a.y)), ...this.arm(a.y > b.y ? a : b)]); } else if (q) { krok(q, q.slag); const t = this.arm(q); if (t.length) app.lapp({ ...(s || q), beroring: s?.beroring }, t, false, true); } return; }
     if (v === 'maalsnitt') { if (a) { x.strokeStyle = na; x.lineWidth = 1.5; x.beginPath(); x.moveTo(...X([a.x, a.y])); x.lineTo(...X([b.x, b.y])); x.stroke(); } else if (m || s) krok(m || s); return; }
     if (v === 'foler' || v === 'diagram' || v === 'bank') return;
     const q = a || m || s; if (!q) return; const o = this.lastform(q, b || q, a && b ? Math.hypot(b.x - a.x, b.y - a.y) * k : 0); if (!o) return; const r = this.loddstr(app.kg), kant = T.messing, svak = T.messingsvak;

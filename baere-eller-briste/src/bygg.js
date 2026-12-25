@@ -14,7 +14,7 @@ export class Bygg {
 
   // ---------- slippe og spole ----------
   slipp() { this.bygg = this.w.save(); this.opphav = new Map(); this.sprekker = []; }
-  tilbake() { if (!this.bygg) return this.w; this.w = World.load(this.bygg); this.bygg = null; tauplass(this.w); return this.w; }
+  tilbake() { if (!this.bygg) return this.w; const P = this.w.penner; this.w = World.load(this.bygg); this.w.penner.forEach((p, i) => { if (P[i]?.sti.length > 1) p.gammel = P[i].sti; }); this.bygg = null; tauplass(this.w); return this.w; }
 
   // ---------- angre ----------
   _naa(levende) { return levende && this.bygg ? { w: this.w.save(), bygg: kopi(this.bygg), sprekker: this.sprekker } : { w: this.bygg ? kopi(this.bygg) : this.w.save(), bygg: null, sprekker: this.sprekker }; }
@@ -37,13 +37,14 @@ export class Bygg {
     for (let d of deler) {
       if (o.fast) { const t = w.add({ type: 'fast', flate: d }); if (t) { ut.push(t); this._inn(t, { type: 'fast', flate: d }); } continue; }
       const med = []; if (!o.egen) for (const t of w.ting.filter(like)) { const f = w.verdensflate(t); if (!naer(boks(d), boks(f), tol)) continue; const u = G.union(d, [f], tol); if (u.length === 1 && G.area(u[0]) < G.area(d) + G.area(f) + min) { d = u[0]; med.push(t); } }
-      if (!med.length) { const t = w.add({ type: 'del', flate: d, mat: o.mat, t: o.t }); if (t) { ut.push(t); this._innDel(t); } continue; }
+      if (!med.length) { const t = w.add({ type: 'del', flate: d, mat: o.mat, t: o.t, tann: o.tann }); if (t) { ut.push(t); this._innDel(t); } continue; }
       const [forst, ...andre] = med.sort((a, b) => w.ting.indexOf(a) - w.ting.indexOf(b)), ledd = w.ledd.filter(l => andre.includes(l.a) || andre.includes(l.b)).map(spes); let nye = this._bytt(forst, [d]);
       if (!nye.length) continue; for (const t of andre) { w.remove(t); this._ut(t.id); } for (const l of ledd) { const n = w.join(l); if (n) this._innLedd(n); } ut.push(...nye);
     }
     tauplass(w); return ut;
   }
   // En ting som ikke er en del: lodd, kule, bil, presse
+  penn(x, y) { const p = this.w.penn(x, y); if (p && this.bygg?.ting.some(t => t.id === p.t.id)) (this.bygg.penner ||= []).push({ ti: p.t.id, l: [...p.l] }); return p; }
   settInn(o) { const t = this.w.add(o); if (t) this._inn(t, o); return t; }
   ledd(o) { const l = this.w.join(o); if (l) { this._innLedd(l); tauplass(this.w); } return l; }
 
@@ -71,14 +72,14 @@ export class Bygg {
     const inni = (id, x, y) => { const o = plass.get(id); if (!o?.flate) return !!o; const q = rot(-(o.a || 0), x - o.x, y - o.y); return G.boltbar(o.flate, ...q, this.w.bredde * .045); };
     j.ledd = j.ledd.filter(l => {
       const A = ids.has(l.ai), Bb = ids.has(l.bi); if (!A && !Bb) return true;
-      if (l.type === 'tau') { const e = (id, q) => { const o = plass.get(id); if (!o) return q; const r = rot(o.a || 0, ...q); return [o.x + r[0], o.y + r[1]]; }, a = e(l.ai, l.la), b = e(l.bi, l.lb); l.lengde = Math.hypot(a[0] - b[0], a[1] - b[1]); return l.lengde > 0; }
+      if (l.type === 'tau') { const e = (id, q) => { const o = plass.get(id); if (!o) return q; const r = rot(o.a || 0, ...q); return [o.x + r[0], o.y + r[1]]; }, a = e(l.ai, l.la), b = e(l.bi, l.lb); if (!l.k) l.lengde = Math.hypot(a[0] - b[0], a[1] - b[1]); /* tauet blir så langt det må, men fjæra spennes */ return l.lengde > 0; }
       if (A || !l.bi) { [l.x, l.y] = fl(l.x, l.y); } return inni(l.ai, l.x, l.y) && (!l.bi || inni(l.bi, l.x, l.y));
     });
     const b = this.bygg; this.w = World.load(j); this.bygg = b; tauplass(this.w); return [...ids].map(i => this.w.ting.find(t => t.id === i)).filter(Boolean);
   }
   kopier(ting, dx, dy) {
     const j = this.w.save(), ids = new Set([...ting].map(t => t.gruppe || t.id)), nye = new Map(), ut = []; for (const o of j.ting) if (ids.has(o.id)) { const { id, laast, merke, ...r } = o; const t = this.w.add({ ...r, x: o.x + dx, y: o.y + dy }); if (t) { nye.set(id, t); ut.push(t); this._innDel(t, { ...r, x: o.x + dx, y: o.y + dy }); } }
-    for (const l of j.ledd) if (l.type !== 'tau' && nye.has(l.ai) && (!l.bi || nye.has(l.bi))) { const n = this.w.join({ type: l.type, x: l.x + dx, y: l.y + dy, ting: [nye.get(l.ai), nye.get(l.bi)].filter(Boolean) }); if (n) this._innLedd(n); } return ut;
+    for (const l of j.ledd) if (l.type !== 'tau' && nye.has(l.ai) && (!l.bi || nye.has(l.bi))) { const n = this.w.join({ type: l.type, x: l.x + dx, y: l.y + dy, ting: [nye.get(l.ai), nye.get(l.bi)].filter(Boolean), fart: l.fart, maks: l.maks }); if (n) this._innLedd(n); } return ut;
   }
 
   // ---------- det som brister ----------
@@ -91,8 +92,8 @@ export class Bygg {
 
   // ---------- føre endringer inn i det lagrede byggverket ----------
   _inn(t, o) { if (this.bygg) this.bygg.ting.push({ ...kopi(o), id: t.id }); }
-  _innDel(t, o) { if (this.bygg) this.bygg.ting.push(o ? { ...kopi(o), id: t.id } : { id: t.id, type: 'del', lokal: 1, mat: t.mat.id, t: t.t, x: t.x, y: t.y, a: t.a, flate: kopi(t.flate) }); this.opphav?.set(t.id, { id: t.id, x: 0, y: 0, a: 0 }); }
-  _ut(id) { const b = this.bygg; if (!b) return; b.ting = b.ting.filter(o => o.id !== id); b.ledd = b.ledd.filter(l => l.ai !== id && l.bi !== id); }
+  _innDel(t, o) { if (this.bygg) this.bygg.ting.push(o ? { ...kopi(o), id: t.id } : { id: t.id, type: 'del', lokal: 1, ...(t.tann && { tann: t.tann }), mat: t.mat.id, t: t.t, x: t.x, y: t.y, a: t.a, flate: kopi(t.flate) }); this.opphav?.set(t.id, { id: t.id, x: 0, y: 0, a: 0 }); }
+  _ut(id) { const b = this.bygg; if (!b) return; if (b.penner) b.penner = b.penner.filter(p => p.ti !== id); b.ting = b.ting.filter(o => o.id !== id); b.ledd = b.ledd.filter(l => l.ai !== id && l.bi !== id); }
   _byttI(g, nye) {
     const b = this.bygg, i = b ? b.ting.findIndex(o => o.id === g.id && o.type === 'del') : -1; if (i < 0) return; const B = b.ting[i], c = nye.map(n => rot(-g.a, n.x - g.x, n.y - g.y));
     b.ting.splice(i, 1, ...nye.map((n, k) => { const p = rot(B.a || 0, ...c[k]); const { merke, ...r } = B; return { ...r, ...(n.merke && { merke: n.merke }), id: n.id, lokal: 1, flate: kopi(n.flate), x: B.x + p[0], y: B.y + p[1] }; })); for (const n of nye) this.opphav?.set(n.id, { id: n.id, x: 0, y: 0, a: 0 });
@@ -101,13 +102,13 @@ export class Bygg {
   }
   _innLedd(l) {
     const b = this.bygg; if (!b) return; const O = t => t && b.ting.find(o => o.id === t.id), a = O(l.a), c = O(l.b); if ((l.a && !a) || (l.b && !c)) return;
-    if (l.type === 'tau') { b.ledd.push({ type: 'tau', ai: l.a?.id || 0, bi: l.b?.id || 0, la: [...l.la], lb: [...l.lb], lengde: l.lengde }); return; }
-    const x = a.x ?? l.a.x, y = a.y ?? l.a.y, p = a.flate && a.lokal ? rot(a.a || 0, ...l.la) : l.la; b.ledd.push({ type: l.type, x: a.lokal || !a.flate ? x + p[0] : l.x, y: a.lokal || !a.flate ? y + p[1] : l.y, ai: l.a.id, bi: l.b?.id || 0 });
+    if (l.type === 'tau') { b.ledd.push({ type: 'tau', ai: l.a?.id || 0, bi: l.b?.id || 0, la: [...l.la], lb: [...l.lb], lengde: l.lengde, ...(l.k && { k: l.k }) }); return; }
+    const x = a.x ?? l.a.x, y = a.y ?? l.a.y, p = a.flate && a.lokal ? rot(a.a || 0, ...l.la) : l.la; b.ledd.push({ type: l.type, x: a.lokal || !a.flate ? x + p[0] : l.x, y: a.lokal || !a.flate ? y + p[1] : l.y, ai: l.a.id, bi: l.b?.id || 0, ...(l.fart && { fart: l.fart, maks: l.maks }) });
   }
   _finnLedd(l) { const b = this.bygg; if (!b) return -1; let best = -1, bd = Infinity; b.ledd.forEach((o, i) => { if (o.type !== l.type || o.ai !== (l.a?.id || 0) || o.bi !== (l.b?.id || 0)) return; const d = l.type === 'tau' ? Math.hypot(o.la[0] - l.la[0], o.la[1] - l.la[1]) : Math.hypot(o.x - l.x, o.y - l.y); if (d < bd) { bd = d; best = i; } }); return best; }
 }
 
-const spes = l => (l.type === 'tau' ? { type: 'tau', a: l.p || null, b: l.q || null, lengde: l.lengde } : { type: l.type, x: l.x, y: l.y });
+const spes = l => (l.type === 'tau' ? { type: 'tau', a: l.p || null, b: l.q || null, lengde: l.lengde, k: l.k } : { type: l.type, x: l.x, y: l.y, fart: l.fart, maks: l.maks });
 // Tau får plass først når tiden går. Her får de det med en gang, så de synes mens du bygger.
 export function tauplass(w) { for (const l of w.ledd) if (l.type === 'tau') { l.p = w._ver(l.a, l.la); l.q = w._ver(l.b, l.lb); } }
 export { kopi };

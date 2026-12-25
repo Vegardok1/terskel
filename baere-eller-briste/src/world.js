@@ -37,9 +37,9 @@ export function konveks(flate, tol) {
 export const utenSmaahull = (f, B) => (f.length > 10 ? f.filter((r, i) => !i || Math.abs(G.ringArea(r)) > (.05 * B) ** 2) : f);
 
 export class World {
-  constructor({ bredde = 1.2, g = 9.81, t = .01, mat = 'akryl', bunn = -1.5, bolt = 1, vist = 1, fri = 0 } = {}) {
-    Object.assign(this, { bredde, g, t, mat, bunn: bunn * bredde, S: 20 / bredde, tid: 0, ting: [], ledd: [], kontakter: [], hendelser: [], _id: 1, budsjett: 7, forstorr: 1, vist /* demper hvor overdrevet bøyningen vises */, fri: fri ? 1 : 0 /* 1: ingenting holder lasten på plass sidelengs, så rammer kan svaie over ende */, grip: null, uknuselig: false });
-    this.tol = bredde * 4e-4; this.lapp = bredde * .008; this.bolt = bolt; this.boltR = bredde * .013 * bolt; this.handkraft = .0022 * bredde * t * 70e6;
+  constructor({ bredde = 1.2, g = 9.81, t = .01, mat = 'akryl', bunn = -1.5, bolt = 1, vist = 1, fri = 0, utenpaa = 0 } = {}) {
+    Object.assign(this, { bredde, g, t, mat, bunn: bunn * bredde, S: 20 / bredde, tid: 0, ting: [], ledd: [], kontakter: [], hendelser: [], _id: 1, budsjett: 7, forstorr: 1, vist /* demper hvor overdrevet bøyningen vises */, fri: fri ? 1 : 0 /* 1: ingenting holder lasten på plass sidelengs, så rammer kan svaie over ende */, grip: null, uknuselig: false, utenpaa: utenpaa ? 1 : 0 /* 1: delene går utenpå hverandre og støter ikke sammen, som i en maskin */, penner: [] });
+    this.tol = bredde * 4e-4; this.lapp = bredde * .008; this.bolt = bolt; this.boltR = bredde * .013 * bolt; this.handkraft = .0022 * bredde * t * 70e6; this.motorkraft = this.handkraft * bredde * .05;
     this.pw = new pl.World({ gravity: V(0, -g * this.S), allowSleep: true, continuousPhysics: false }); this.vegg = this.pw.createBody(); this.pw.on('begin-contact', c => { if (c.getFixtureA().t?.type === 'presse' || c.getFixtureB().t?.type === 'presse') c.setRestitution(0); });
     // Ting som møtes i samme bolt, ligger utenpå hverandre og dytter ikke
     this._ikke = new Set(); this.pw.on('pre-solve', c => { const a = c.getFixtureA().t?.id, b = c.getFixtureB().t?.id; if (this._ikke.size && this._ikke.has(a < b ? a * 1e6 + b : b * 1e6 + a)) c.setEnabled(false); });
@@ -52,8 +52,8 @@ export class World {
     if (o.type === 'del' || o.type === 'fast') {
       let f = G.clean(o.flate, this.tol * .5); if (!f) return null; if (!o.lokal) { const c = o.type === 'fast' ? [0, 0] : G.centroid(f); if (o.a && o.x !== undefined) f = G.transform(f, 0, 0, 0); t.x = c[0]; t.y = c[1]; f = G.translate(f, -c[0], -c[1]); } else { t.x = o.x; t.y = o.y; }
       t.flate = f; t.areal = G.area(f);
-      if (o.type === 'del') { t.mat = materiale(o.mat || this.mat); t.dyn = true; if (Array.isArray(o.aare)) t.aare = o.aare; try { this._femPaa(t); } catch { return null; } t.kg = t.fem.area * t.t * t.mat.rho; }
-      this._kropp(t, o.type === 'del' ? 'dynamic' : 'static', konveks(utenSmaahull(f, this.bredde), Math.max(this.tol, Math.sqrt(t.areal) * .004)), { friction: t.mat ? t.mat.mu : (t.mu = o.mu) ?? .5, restitution: t.mat ? t.mat.sprett : .1 });
+      if (o.type === 'del') { if (o.tann) t.tann = o.tann; t.mat = materiale(o.mat || this.mat); t.dyn = true; if (Array.isArray(o.aare)) t.aare = o.aare; try { this._femPaa(t); } catch { return null; } t.kg = t.fem.area * t.t * t.mat.rho; }
+      this._kropp(t, o.type === 'del' ? 'dynamic' : 'static', konveks(utenSmaahull(f, this.bredde), Math.max(this.tol, Math.sqrt(t.areal) * .004)), { friction: t.tann ? .06 /* smurt */ : t.mat ? t.mat.mu : (t.mu = o.mu) ?? .5, restitution: t.mat ? t.mat.sprett : .1 });
       if (t.dyn) t.pb.setMassData({ mass: t.kg, center: V(0, 0), I: t.fem.J * t.t * t.mat.rho * S * S });
     } else if (o.type === 'lodd' || o.type === 'kule') {
       const kule = o.type === 'kule' || o.form === 'kule', r = o.str || this.bredde * Math.min(.075, Math.max(.022, .03 * Math.cbrt(o.kg / (this.refKg || (this.refKg = this._refKg()))))); Object.assign(t, { type: kule ? 'kule' : 'lodd', kg: o.kg, dyn: true, str: r, mat: { mu: .5, sprett: .08, lyd: 'metall', navn: 'Lodd' } });
@@ -72,8 +72,12 @@ export class World {
   _kropp(t, type, biter, fx, radius) {
     const S = this.S, b = t.pb = this.pw.createBody({ type, position: V(t.x * S, t.y * S), angle: t.a, linearDamping: .02, angularDamping: .04, bullet: type === 'dynamic' && t.type !== 'del' }); b.t = t; if (type === 'dynamic') t.dyn = true;
     const skap = s => { const f = b.createFixture(s, { density: 1, ...fx }); f.t = t; };
+    if (t.type === 'del') fx = { ...fx, ...this._filter(t) };
     if (radius) skap(new pl.Circle(radius * S)); else for (const p of biter) { const q = []; for (const [x, y] of p) { const l = q[q.length - 1]; if (!l || Math.hypot(x * S - l.x, y * S - l.y) > .012) q.push(V(x * S, y * S)); } while (q.length > 3 && Math.hypot(q[0].x - q[q.length - 1].x, q[0].y - q[q.length - 1].y) <= .012) q.pop(); if (q.length < 3) continue; let A = 0; for (let i = 0; i < q.length; i++) { const c = q[(i + 1) % q.length]; A += q[i].x * c.y - c.x * q[i].y; } if (Math.abs(A) < 2e-4) continue; try { const s = new pl.Polygon(q); s.m_radius = SKINN; skap(s); } catch { /* for liten bit */ } }
   }
+  // Går delene utenpå hverandre, treffer de bare gulv, lodd og slikt. Tannhjul må gripe i hverandre likevel.
+  _filter(t) { return this.utenpaa ? (t.tann ? { filterCategoryBits: 4, filterMaskBits: 0xffff & ~2 } : { filterCategoryBits: 2, filterMaskBits: 0xffff & ~6 }) : { filterCategoryBits: 1, filterMaskBits: 0xffff }; }
+  settUtenpaa(p) { this.utenpaa = p ? 1 : 0; for (const t of this.ting) if (t.type === 'del') { const f = this._filter(t); for (let x = t.pb.getFixtureList(); x; x = x.getNext()) x.setFilterData({ groupIndex: 0, categoryBits: f.filterCategoryBits, maskBits: f.filterMaskBits }); t.pb.setAwake(true); } }
   _femPaa(t) {
     const f = t.fem = lagFem(t.flate, t.mat.nu, this.bredde), n = f.n; t.raa = { u: new Float32Array(2 * n), s: new Float32Array(3 * n) }; t._s = new Float32Array(3 * n); t._u = new Float32Array(2 * n); t.s = new Float32Array(3 * n); t.u = new Float32Array(2 * n); t._vs = new Float32Array(3 * n); t._vu = new Float32Array(2 * n); t.vis = { x: 0, y: 0, a: 0 }; t.bruk = 0; t.rev = (t.rev || 0) + 1; t.over = 0; t.alder = 0; t.bbox = Math.hypot(...(b => [b[2] - b[0], b[3] - b[1]])(G.bounds(t.flate)));
     t._g = .02 / (Math.min(t.mat.fy || 1e99, t.mat.ft) / t.mat.E); t.ganger = t._g * this.forstorr * this.vist; t._ny = true;
@@ -86,20 +90,23 @@ export class World {
   join(o) {
     const S = this.S, id = o.id && !this.ledd.some(t => t.id === o.id) ? (this._id = Math.max(this._id, o.id + 1), o.id) : this._id++; let l;
     if (o.type === 'tau') {
-      const A = o.A !== undefined ? o.A : this.pick(...o.a), B = o.B !== undefined ? o.B : this.pick(...o.b); if (A === B && (A || !A)) { if (!A || A === B) return null; } l = { id, type: 'tau', a: A, b: B, la: this._lok(A, o.a), lb: this._lok(B, o.b), lengde: o.lengde || Math.hypot(o.a[0] - o.b[0], o.a[1] - o.b[1]), F: 0 }; if (!(A?.dyn || B?.dyn)) return null;
-      l.pj = this.pw.createJoint(new pl.RopeJoint({ maxLength: l.lengde * S, localAnchorA: V(l.la[0] * S, l.la[1] * S), localAnchorB: V(l.lb[0] * S, l.lb[1] * S), bodyA: A?.pb || this.vegg, bodyB: B?.pb || this.vegg, collideConnected: true }));
+      const A = o.A !== undefined ? o.A : this.pick(...o.a), B = o.B !== undefined ? o.B : this.pick(...o.b); if (A === B && (A || !A)) { if (!A || A === B) return null; } l = { id, type: 'tau', a: A, b: B, la: this._lok(A, o.a), lb: this._lok(B, o.b), lengde: o.lengde || Math.hypot(o.a[0] - o.b[0], o.a[1] - o.b[1]), F: 0 }; if (!(A?.dyn || B?.dyn)) return null; if (o.k > 0) l.k = o.k;
+      l.pj = l.k ? this.pw.createJoint(new pl.DistanceJoint({ length: l.lengde * S, frequencyHz: 5, dampingRatio: 0, localAnchorA: V(l.la[0] * S, l.la[1] * S), localAnchorB: V(l.lb[0] * S, l.lb[1] * S), bodyA: A?.pb || this.vegg, bodyB: B?.pb || this.vegg, collideConnected: true })) : this.pw.createJoint(new pl.RopeJoint({ maxLength: l.lengde * S, localAnchorA: V(l.la[0] * S, l.la[1] * S), localAnchorB: V(l.lb[0] * S, l.lb[1] * S), bodyA: A?.pb || this.vegg, bodyB: B?.pb || this.vegg, collideConnected: true }));
     } else {
       const treff = o.ting || this.ting.filter(t => t.type !== 'kasse' && t.type !== 'hjul' && t.type !== 'presse' && this._b(t, o.x, o.y)).reverse(), dyn = treff.find(t => t.dyn); if (!dyn) return null; const annen = treff.find(t => t !== dyn) || null; // øverst mot det under, ellers mot veggen
-      l = { id, type: o.type, x: o.x, y: o.y, a: dyn, b: annen, la: this._lok(dyn, [o.x, o.y]), fx: 0, fy: 0, m: 0 }; const p = V(o.x * S, o.y * S);
-      l.pj = this.pw.createJoint(o.type === 'feste' ? new pl.WeldJoint({ collideConnected: false }, dyn.pb, annen?.pb || this.vegg, p) : new pl.RevoluteJoint({ collideConnected: false }, dyn.pb, annen?.pb || this.vegg, p));
+      l = { id, type: o.type, x: o.x, y: o.y, a: dyn, b: annen, la: this._lok(dyn, [o.x, o.y]), fx: 0, fy: 0, m: 0 }; if (o.type === 'bolt' && o.fart) { l.fart = o.fart; l.maks = o.maks || this.motorkraft; } const p = V(o.x * S, o.y * S);
+      l.pj = this.pw.createJoint(o.type === 'feste' ? new pl.WeldJoint({ collideConnected: false }, dyn.pb, annen?.pb || this.vegg, p) : new pl.RevoluteJoint({ collideConnected: false, ...(l.fart && { enableMotor: true, motorSpeed: 0, maxMotorTorque: l.maks * S * S }) }, dyn.pb, annen?.pb || this.vegg, p));
     }
     this.ledd.push(l); for (const t of [l.a, l.b]) t?.pb?.setAwake(true); return l;
   }
+  // En penn i et punkt på en ting tegner veien punktet går
+  penn(x, y) { const t = this.pick(x, y); if (!t?.dyn || t.type === 'presse') return null; const p = { id: this._id++, t, l: this._lok(t, [x, y]), sti: [] }; this.penner.push(p); return p; }
   remove(x) {
+    if (this.penner.includes(x)) { this.penner.splice(this.penner.indexOf(x), 1); return; }
     if (this.ledd.includes(x)) { this.pw.destroyJoint(x.pj); this.ledd.splice(this.ledd.indexOf(x), 1); for (const t of [x.a, x.b]) t?.pb?.setAwake(true); return; }
     if (x.gruppe) { for (const t of this.ting.filter(t => t.gruppe === x.gruppe)) this._ut(t); return; } this._ut(x);
   }
-  _ut(t) { if (this.grip?.t === t) this.release(); const i = this.ting.indexOf(t); if (i < 0) return; this.ledd = this.ledd.filter(l => l.a !== t && l.b !== t); this.pw.destroyBody(t.pb); this.ting.splice(i, 1); for (const o of this.ting) if (o.dyn) o.pb.setAwake(true); }
+  _ut(t) { if (this.grip?.t === t) this.release(); const i = this.ting.indexOf(t); if (i < 0) return; this.ledd = this.ledd.filter(l => l.a !== t && l.b !== t); this.penner = this.penner.filter(p => p.t !== t); this.pw.destroyBody(t.pb); this.ting.splice(i, 1); for (const o of this.ting) if (o.dyn) o.pb.setAwake(true); }
 
   // ---------- plassering ----------
   _lok(t, p) { if (!t) return [p[0], p[1]]; const c = Math.cos(-t.a), s = Math.sin(-t.a), x = p[0] - t.x, y = p[1] - t.y; return [c * x - s * y, s * x + c * y]; }
@@ -122,11 +129,12 @@ export class World {
     }
     for (const l of ledd) { this.pw.destroyJoint(l.pj); this.ledd.splice(this.ledd.indexOf(l), 1); }
     if (this.grip?.t === d) this.release();
+    for (const p of this.penner) if (p.t === d) { const q = this._ver(d, p.l), n = nye.find(t => this._i(t, ...q)); if (n) { p.t = n; p.l = this._lok(n, q); } else p.t = null; } this.penner = this.penner.filter(p => p.t);
     this.pw.destroyBody(d.pb); this.ting.splice(i, 1, ...nye);
     for (const l of ledd) {
       const er = t => (t === d ? null : t), p = l.type === 'tau' ? null : this._ver(d, l.a === d ? l.la : this._lok(d, [l.x, l.y]));
       if (l.type === 'tau') { // tauet følger biten festet sitter i. Er stoffet rundt festet borte, løsner det
-        const P = this._ver(l.a, l.la), Q = this._ver(l.b, l.lb), A = l.a === d ? nye.find(t => this._i(t, ...P)) : l.a, B = l.b === d ? nye.find(t => this._i(t, ...Q)) : l.b; if (A !== undefined && B !== undefined) this.join({ type: 'tau', a: P, b: Q, A, B, lengde: l.lengde }); } else { const n = nye.find(t => this._b(t, ...p)), o = er(l.a === d ? l.b : l.a); if (n) this.join({ type: l.type, x: p[0], y: p[1], ting: o ? [n, o] : [n] }); }
+        const P = this._ver(l.a, l.la), Q = this._ver(l.b, l.lb), A = l.a === d ? nye.find(t => this._i(t, ...P)) : l.a, B = l.b === d ? nye.find(t => this._i(t, ...Q)) : l.b; if (A !== undefined && B !== undefined) this.join({ type: 'tau', a: P, b: Q, A, B, lengde: l.lengde, k: l.k }); } else { const n = nye.find(t => this._b(t, ...p)), o = er(l.a === d ? l.b : l.a); if (n) { const m = this.join({ type: l.type, x: p[0], y: p[1], ting: o ? (l.a === d ? [n, o] : [o, n]) : [n], fart: l.fart, maks: l.maks }); if (m && l.fart) m._t = l._t; } }
     }
     for (const o of this.ting) if (o.dyn) o.pb.setAwake(true); return nye;
   }
@@ -155,16 +163,23 @@ export class World {
       if (q) { q.t += h; const e = Math.min(1, q.t / .6, Math.max(0, (q.sek - q.t) / .8)); q.ax = q.t >= 0 ? e * q.a * (this.g || 9.81) * Math.sin(6.2832 * q.f * q.t) : 0; this.pw.setGravity(V(-q.ax * S, -this.g * S)); }
       for (const p of this.ting) if (p.type === 'presse') this._presse(p, h);
       for (const t of this.ting) if (t.dyn) { const v = t.pb.getLinearVelocity(); t._fx = v.x; t._fy = v.y; t._fo = t.pb.getAngularVelocity(); }
+      for (const l of this.ledd) if (l.fart) { l._t = (l._t || 0) + h; l.pj.setMotorSpeed(-l.fart * Math.min(1, l._t / .7)); l.a.pb.setAwake(true); l.b?.pb?.setAwake(true); } else if (l.k) this._fjaer(l); // motoren starter mykt
       this.pw.step(h, vi, pi); this._samle(sam, h); for (const t of this.ting) if (t.mykt) { const v = t.pb.getLinearVelocity(), m = .117 * Math.sqrt(this.bredde) * S; t._my0 ??= t.y; if (t.alder > 1 || t.pb.getPosition().y / S < t._my0 - .08 * this.bredde) t.mykt = false; else if (v.y < -m) t.pb.setLinearVelocity(V(v.x, -m)); } // loddet settes ned, det slippes ikke
-      for (const l of this.ledd) { const f = l.pj.getReactionForce(1 / h); l._x += f.x / S / DELSTEG; l._y += f.y / S / DELSTEG; if (l.type === 'feste') l._m += l.pj.getReactionTorque(1 / h) / S / S / DELSTEG; }
+      for (const l of this.ledd) { const f = l.pj.getReactionForce(1 / h); l._x += f.x / S / DELSTEG; l._y += f.y / S / DELSTEG; if (l.type === 'feste') l._m += l.pj.getReactionTorque(1 / h) / S / S / DELSTEG; else if (l.fart) l._m += l.pj.getMotorTorque(1 / h) / S / S / DELSTEG; }
       if (this.grip) { const f = this.grip.j.getReactionForce(1 / h); this.grip._x += f.x / S / DELSTEG; this.grip._y += f.y / S / DELSTEG; }
     }
     if (q) { q.x = -(q.ax || 0) / (6.2832 * q.f) ** 2; if (q.t >= q.sek) { this.skjelv = null; this.pw.setGravity(V(0, -this.g * S)); } }
     this.tid += dt; for (const t of this.ting) if (t.dyn) { const p = t.pb.getPosition(); t.x = p.x / S; t.y = p.y / S; t.a = t.pb.getAngle(); if (t.alder !== undefined) t.alder += dt; }
     if (this.grip) { const g = this.grip; [g.x, g.y] = this._ver(g.t, g.l); g.fx = g._x; g.fy = g._y; g.F = Math.hypot(g.fx, g.fy); }
+    for (const p of this.penner) { const q = this._ver(p.t, p.l), s = p.sti, l = s[s.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > this.bredde * 1.5e-3) { s.push(q); if (s.length > 5000) s.splice(0, 1000); } }
     this._krefter(sam, dt); this._slag(); this._spenning(dt); this._brudd();
     for (const t of [...this.ting]) if (t.dyn && (t.y < this.bunn || Math.abs(t.x) > 3 * this.bredde)) { this.hendelser.push({ type: 'ut', ting: t }); this._ut(t); }
   }
+  // Fjæra: planck vil ha svingetall, vi vil ha N/m. Den tenker seg en masse langs fjæra, så svingetallet settes ut fra den hver gang.
+  _fjaer(l) {
+    const S = this.S, p = this._naa(l.a, l.la), q = this._naa(l.b, l.lb), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1e-9, ux = dx / L, uy = dy / L, im = (t, r) => { if (!t?.dyn) return 0; const b = t.pb, I = b.getInertia(), c = b.getPosition(), k = (r[0] * S - c.x) * uy - (r[1] * S - c.y) * ux; return 1 / b.getMass() + (I ? k * k / I : 0); }, w = im(l.a, p) + im(l.b, q); if (!(w > 0)) return; const m = 1 / w; l.pj.setFrequency(Math.sqrt(l.k / m) / 6.283185307); l.pj.setDampingRatio(Math.min(.9, .035)); for (const t of [l.a, l.b]) if (t?.dyn) t.pb.setAwake(true); l._u = [ux, uy];
+  }
+  _naa(t, l) { if (!t) return [l[0], l[1]]; const p = t.pb.getPosition(), a = t.pb.getAngle(), c = Math.cos(a), s = Math.sin(a); return [p.x / this.S + c * l[0] - s * l[1], p.y / this.S + s * l[0] + c * l[1]]; }
   refresh() { // spenningen etter en endring i pause: bruk kreftene fra sist, og la formen ordne seg
     this._spenning(.2, true);
   }
@@ -216,22 +231,22 @@ export class World {
   _krefter(sam, dt) {
     const kon = []; for (const L of sam.values()) for (const e of L) { const n = Math.max(1, this._delsteg - e.hopp); e.fn /= n; e.ft /= n; if (e.fn > 0) kon.push(e); }
     for (const l of this.ledd) {
-      if (l.type === 'tau') { const p = this._ver(l.a, l.la), q = this._ver(l.b, l.lb); l.p = p; l.q = q; const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (p[0] - q[0]) / L, ny = (p[1] - q[1]) / L, F = Math.hypot(l._x, l._y); l._k = { slag: 'tau', a: l.a, b: l.b, x: p[0], y: p[1], x2: q[0], y2: q[1], nx, ny, fn: F, w: this.boltR }; if (F > 0) kon.push(l._k); }
-      else { [l.x, l.y] = this._ver(l.a, l.la); l._k = { slag: l.type, a: l.a, b: l.b, x: l.x, y: l.y, nx: 0, ny: 0, fx: l._x, fy: l._y, m: l._m, w: this.boltR * (l.type === 'feste' ? 1.9 : 1) }; kon.push(l._k); }
+      if (l.type === 'tau') { const p = this._ver(l.a, l.la), q = this._ver(l.b, l.lb); l.p = p; l.q = q; const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (p[0] - q[0]) / L, ny = (p[1] - q[1]) / L, F = l.k ? l._x * -nx + l._y * -ny > 0 ? -Math.hypot(l._x, l._y) : Math.hypot(l._x, l._y) : Math.hypot(l._x, l._y); l._k = { slag: 'tau', ...(l.k && { fjaer: true }), a: l.a, b: l.b, x: p[0], y: p[1], x2: q[0], y2: q[1], nx, ny, fn: F, w: this.boltR }; if (F > 0 || (l.k && F)) kon.push(l._k); }
+      else { [l.x, l.y] = this._ver(l.a, l.la); l._k = { slag: l.type, a: l.a, b: l.b, x: l.x, y: l.y, nx: 0, ny: 0, fx: l._x, fy: l._y, m: l._m, ...(l.fart && { motor: true }), w: this.boltR * (l.type === 'feste' ? 1.9 : l.fart ? 1.5 : 1) }; kon.push(l._k); }
     }
     this.fordelt = this.elastisk === false ? 0 : fordel(kon, this);
     for (const l of this.ledd) if (l.type === 'tau') l.F = l._k.fn; else { l.fx = l._k.fx; l.fy = l._k.fy; l.m = l._k.m; }
     this._last = kon; this._gjorLaster(kon);
   }
   _gjorLaster(kon) {
-    for (const t of this.ting) if (t.fem) t.laster = []; const legg = (t, p, fx, fy, w, inni, m, mot) => { if (!t?.fem || !(Math.hypot(fx, fy) + Math.abs(m || 0) > 0)) return; const q = this._lok(t, p), c = Math.cos(-t.a), s = Math.sin(-t.a); t.laster.push({ x: q[0], y: q[1], fx: c * fx - s * fy, fy: s * fx + c * fy, w, inni, m, mot: mot === LOS ? null : mot?.dyn ? mot.id : 0 }); };
+    for (const t of this.ting) if (t.fem) t.laster = []; const legg = (t, p, fx, fy, w, inni, m, mot, motor) => { if (!t?.fem || !(Math.hypot(fx, fy) + Math.abs(m || 0) > 0)) return; const q = this._lok(t, p), c = Math.cos(-t.a), s = Math.sin(-t.a); t.laster.push({ x: q[0], y: q[1], fx: c * fx - s * fy, fy: s * fx + c * fy, w, inni, m, mot: mot === LOS ? null : mot?.dyn ? mot.id : 0, ...(motor && { motor: true }) }); };
     this.kontakter = []; const par = new Map(); for (const e of kon) if (e.slag === 'k') { const g = par.get(e.c); g ? g.push(e) : par.set(e.c, [e]); this.kontakter.push({ x: e.x, y: e.y, fx: e.nx * e.fn - e.ny * e.ft, fy: e.ny * e.fn + e.nx * e.ft, a: e.a, b: e.b }); }
     for (const g of par.values()) {
       let P = g; if (g.length === 2) { // flate mot flate: trykket fordeles lineært, som under et fundament
         const [p, q] = g, F = p.fn + q.fn, T = p.ft + q.ft, d = Math.hypot(q.x - p.x, q.y - p.y); if (F > 0 && d > this.lapp * 1.5) { const ux = (q.x - p.x) / d, uy = (q.y - p.y) / d, e = q.fn / F * d; let a = 0, b = d, qa, qb; if (e < d / 3) { b = Math.max(3 * e, this.lapp); qa = 2; qb = 0; } else if (e > 2 * d / 3) { a = d - Math.max(3 * (d - e), this.lapp); qa = 0; qb = 2; } else { qa = 4 - 6 * e / d; qb = 6 * e / d - 2; } const n = Math.min(24, Math.max(2, Math.ceil((b - a) / this.lapp))); P = []; let sm = 0; for (let i = 0; i < n; i++) { const s = (i + .5) / n, r = (qa + (qb - qa) * s) / n; sm += r; P.push({ ...p, x: p.x + ux * (a + (b - a) * s), y: p.y + uy * (a + (b - a) * s), r }); } for (const o of P) { o.fn = F * o.r / sm; o.ft = T * o.r / sm; } } }
       for (const e of P) { const fx = e.nx * e.fn - e.ny * e.ft, fy = e.ny * e.fn + e.nx * e.ft; legg(e.b, [e.x, e.y], fx, fy, e.w, undefined, undefined, e.a); legg(e.a, [e.x, e.y], -fx, -fy, e.w, undefined, undefined, e.b); }
     }
-    for (const e of kon) if (e.slag === 'tau') { legg(e.a, [e.x, e.y], -e.nx * e.fn, -e.ny * e.fn, e.w, true, undefined, LOS); legg(e.b, [e.x2, e.y2], e.nx * e.fn, e.ny * e.fn, e.w, true, undefined, LOS); } else if (e.slag !== 'k') { legg(e.b, [e.x, e.y], e.fx, e.fy, e.w, true, e.m, e.a); legg(e.a, [e.x, e.y], -e.fx, -e.fy, e.w, true, -e.m, e.b); }
+    for (const e of kon) if (e.slag === 'tau') { legg(e.a, [e.x, e.y], -e.nx * e.fn, -e.ny * e.fn, e.w, true, undefined, LOS); legg(e.b, [e.x2, e.y2], e.nx * e.fn, e.ny * e.fn, e.w, true, undefined, LOS); } else if (e.slag !== 'k') { legg(e.b, [e.x, e.y], e.fx, e.fy, e.w, true, e.m, e.a, e.motor); legg(e.a, [e.x, e.y], -e.fx, -e.fy, e.w, true, -e.m, e.b, e.motor); }
     if (this.grip) legg(this.grip.t, [this.grip.x, this.grip.y], this.grip.fx, this.grip.fy, this.boltR, true, undefined, LOS);
     for (const t of this.ting) if (t.fem) t.kraft = Math.max((t.kraft || 0) * .97, sum(t.laster) / 2); // kraften gjennom tingen, husker toppen litt
   }
@@ -282,11 +297,11 @@ export class World {
   }
   // Hva holder tingen igjen når den vil ut til siden? a står i ro, og b kan ikke gå på tvers av linja mellom dem.
   _holdere(t) {
-    const L = t.laster; if (!L || L.length < 2 || t.bbox < 9 * t.fem.tykk) return null; let F = 0; for (const l of L) F = Math.max(F, Math.hypot(l.fx, l.fy)); if (!(F > 0)) return null; if (this.fri) { const s = this._svaifot(t); if (s) return { a: s.a, b: s.b, F, innspent: false, svai: true }; } const st = L.filter(l => Math.hypot(l.fx, l.fy) > .12 * F), fjernest = P => { let a = null, b = null, d = 0; for (const p of P) for (const q of P) { const e = Math.hypot(q.x - p.x, q.y - p.y); if (e > d) { d = e; a = p; b = q; } } return a && d > .04 * t.bbox ? { a, b } : null; };
+    const L = t.laster; if (!L || L.length < 2 || t.tann || t.bbox < 9 * t.fem.tykk) return null; let F = 0; for (const l of L) F = Math.max(F, Math.hypot(l.fx, l.fy)); if (!(F > 0)) return null; if (this.fri) { const s = this._svaifot(t); if (s) return { a: s.a, b: s.b, F, innspent: false, svai: true }; } const st = L.filter(l => Math.hypot(l.fx, l.fy) > .12 * F), fjernest = P => { let a = null, b = null, d = 0; for (const p of P) for (const q of P) { const e = Math.hypot(q.x - p.x, q.y - p.y); if (e > d) { d = e; a = p; b = q; } } return a && d > .04 * t.bbox ? { a, b } : null; };
     // To bolter i noe som står fast, holder den helt
     const bolter = fjernest(L.filter(l => l.inni && l.mot === 0)); if (bolter) return { ...bolter, F, innspent: false };
     let a = null, b = null, best = 0; for (const p of st) for (const q of st) { const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), tr = Math.min(p.fx * dx + p.fy * dy, -q.fx * dx - q.fy * dy); if (tr > .3 * d * Math.max(Math.hypot(p.fx, p.fy), Math.hypot(q.fx, q.fy)) && d > best) { best = d; a = p; b = q; } } // et par som virkelig trykker mot hverandre
-    const fe = st.find(l => l.m !== undefined && Math.abs(l.m) > 0); if (a && best >= t.bbox * .35) { const innspent = !!fe && st.every(l => l === fe || Math.hypot(l.x - fe.x, l.y - fe.y) > t.bbox * .2) && !st.some(l => l !== fe && l.inni); if (innspent) return { a: fe, b: a === fe ? b : a, F, innspent }; if (a.mot && !b.mot) [a, b] = [b, a]; return { a, b, F, innspent: false }; }
+    const fe = st.find(l => !l.motor && l.m !== undefined && Math.abs(l.m) > 0); if (a && best >= t.bbox * .35) { const innspent = !!fe && st.every(l => l === fe || Math.hypot(l.x - fe.x, l.y - fe.y) > t.bbox * .2) && !st.some(l => l !== fe && l.inni); if (innspent) return { a: fe, b: a === fe ? b : a, F, innspent }; if (a.mot && !b.mot) [a, b] = [b, a]; return { a, b, F, innspent: false }; }
     // Ellers: de to ytterste stedene den hviler på noe som står fast
     const o = fjernest(st.filter(l => l.mot === 0)) || fjernest(st); if (!o) return null; if (o.a.mot && !o.b.mot) [o.a, o.b] = [o.b, o.a]; return { ...o, F, innspent: false };
   }
@@ -359,13 +374,13 @@ export class World {
   // ---------- lagre ----------
   save() {
     const r = v => +v.toPrecision(7), R = f => f.map(q => q.map(p => [r(p[0]), r(p[1])])), T = [], L = [];
-    for (const t of this.ting) { const o = { id: t.id, type: t.type, x: r(t.x), y: r(t.y), a: r(t.a) }; if (t.laast) o.laast = 1; if (t.merke) o.merke = t.merke; if (t.type === 'del') T.push({ ...o, lokal: 1, mat: t.mat.id, ...(t.t !== this.t && { t: t.t }), ...(t.uknuselig && { uknuselig: 1 }), ...(t.aare && { aare: t.aare.map(r) }), flate: R(t.flate) }); else if (t.type === 'fast') T.push({ ...o, lokal: 1, ...(t.mu !== undefined && { mu: t.mu }), flate: R(t.flate) }); else if (t.type === 'lodd' || t.type === 'kule') T.push({ ...o, lokal: 1, kg: t.kg, str: r(t.str), ...(t.sprett && { sprett: t.sprett }) }); else if (t.type === 'presse') T.push({ id: t.id, type: 'presse', x: r(t.spiss[0]), y: r(t.spiss[1]), bredde: r(t.bredde), rate: t.rate, maks: t.maks, retning: t.retning, ...(o.laast && { laast: 1 }), ...(o.merke && { merke: o.merke }) }); else if (t.type === 'kasse') T.push({ id: t.id, type: 'bil', x: r(t.x), y: r(t.y - t.str * (.2 + .15 * .55)), kg: t.bilkg, fart: t.fart, str: r(t.str), ...(o.laast && { laast: 1 }), ...(o.merke && { merke: o.merke }) }); }
-    for (const l of this.ledd) L.push(l.type === 'tau' ? { type: 'tau', ai: l.a?.id || 0, bi: l.b?.id || 0, la: l.la.map(r), lb: l.lb.map(r), lengde: r(l.lengde), ...(l.laast && { laast: 1 }) } : { type: l.type, x: r(l.x), y: r(l.y), ai: l.a.id, bi: l.b?.id || 0, ...(l.laast && { laast: 1 }) });
-    return { v: 1, bredde: this.bredde, g: this.g, t: this.t, mat: this.mat, ...(this.bolt !== 1 && { bolt: this.bolt }), ...(this.vist !== 1 && { vist: this.vist }), ...(this.fri && { fri: 1 }), ...(this.skjelvplan && { skjelv: this.skjelvplan }), ting: T, ledd: L };
+    for (const t of this.ting) { const o = { id: t.id, type: t.type, x: r(t.x), y: r(t.y), a: r(t.a) }; if (t.laast) o.laast = 1; if (t.merke) o.merke = t.merke; if (t.type === 'del') T.push({ ...o, lokal: 1, mat: t.mat.id, ...(t.t !== this.t && { t: t.t }), ...(t.uknuselig && { uknuselig: 1 }), ...(t.tann && { tann: t.tann }), ...(t.aare && { aare: t.aare.map(r) }), flate: R(t.flate) }); else if (t.type === 'fast') T.push({ ...o, lokal: 1, ...(t.mu !== undefined && { mu: t.mu }), flate: R(t.flate) }); else if (t.type === 'lodd' || t.type === 'kule') T.push({ ...o, lokal: 1, kg: t.kg, str: r(t.str), ...(t.sprett && { sprett: t.sprett }) }); else if (t.type === 'presse') T.push({ id: t.id, type: 'presse', x: r(t.spiss[0]), y: r(t.spiss[1]), bredde: r(t.bredde), rate: t.rate, maks: t.maks, retning: t.retning, ...(o.laast && { laast: 1 }), ...(o.merke && { merke: o.merke }) }); else if (t.type === 'kasse') T.push({ id: t.id, type: 'bil', x: r(t.x), y: r(t.y - t.str * (.2 + .15 * .55)), kg: t.bilkg, fart: t.fart, str: r(t.str), ...(o.laast && { laast: 1 }), ...(o.merke && { merke: o.merke }) }); }
+    for (const l of this.ledd) L.push(l.type === 'tau' ? { type: 'tau', ai: l.a?.id || 0, bi: l.b?.id || 0, la: l.la.map(r), lb: l.lb.map(r), lengde: r(l.lengde), ...(l.k && { k: r(l.k) }), ...(l.laast && { laast: 1 }) } : { type: l.type, x: r(l.x), y: r(l.y), ai: l.a.id, bi: l.b?.id || 0, ...(l.fart && { fart: r(l.fart), maks: r(l.maks) }), ...(l.laast && { laast: 1 }) });
+    return { v: 1, bredde: this.bredde, g: this.g, t: this.t, mat: this.mat, ...(this.bolt !== 1 && { bolt: this.bolt }), ...(this.vist !== 1 && { vist: this.vist }), ...(this.fri && { fri: 1 }), ...(this.utenpaa && { utenpaa: 1 }), ...(this.penner.length && { penner: this.penner.map(p => ({ ti: p.t.id, l: p.l.map(r) })) }), ...(this.skjelvplan && { skjelv: this.skjelvplan }), ting: T, ledd: L };
   }
   static load(j) {
-    const w = new World({ bredde: j.bredde, g: j.g, t: j.t, mat: j.mat, bolt: j.bolt, vist: j.vist, fri: j.fri }); if (j.skjelv) { w.skjelvplan = j.skjelv; w.skjelv = { ...j.skjelv, t: -(j.skjelv.om || 0) }; } for (const o of j.ting || []) { const t = w.add(o); if (t) { if (o.laast) t.laast = 1; if (o.merke) t.merke = o.merke; if (o.uknuselig) t.uknuselig = 1; } }
-    for (const o of j.ledd || []) { let q = o; const id = i => w.ting.find(t => t.id === i); if (o.ai !== undefined) { if (o.type === 'tau') { q = { type: 'tau', lengde: o.lengde, a: w._ver(id(o.ai), o.la), b: w._ver(id(o.bi), o.lb), A: id(o.ai) || null, B: id(o.bi) || null }; } else { const T = [id(o.ai), id(o.bi)].filter(Boolean); if (!T.length) continue; q = { ...o, id: undefined, ting: T }; } } const l = w.join(q); if (l && o.laast) l.laast = 1; } return w;
+    const w = new World({ bredde: j.bredde, g: j.g, t: j.t, mat: j.mat, bolt: j.bolt, vist: j.vist, fri: j.fri, utenpaa: j.utenpaa }); if (j.skjelv) { w.skjelvplan = j.skjelv; w.skjelv = { ...j.skjelv, t: -(j.skjelv.om || 0) }; } for (const o of j.ting || []) { const t = w.add(o); if (t) { if (o.laast) t.laast = 1; if (o.merke) t.merke = o.merke; if (o.uknuselig) t.uknuselig = 1; } }
+    for (const o of j.ledd || []) { let q = o; const id = i => w.ting.find(t => t.id === i); if (o.ai !== undefined) { if (o.type === 'tau') { q = { type: 'tau', lengde: o.lengde, k: o.k, a: w._ver(id(o.ai), o.la), b: w._ver(id(o.bi), o.lb), A: id(o.ai) || null, B: id(o.bi) || null }; } else { const T = [id(o.ai), id(o.bi)].filter(Boolean); if (!T.length) continue; q = { ...o, id: undefined, ting: T }; } } const l = w.join(q); if (l && o.laast) l.laast = 1; } for (const p of j.penner || []) { const t = w.ting.find(t => t.id === p.ti); if (t) w.penner.push({ id: w._id++, t, l: [...p.l], sti: [] }); } return w;
   }
 }
 

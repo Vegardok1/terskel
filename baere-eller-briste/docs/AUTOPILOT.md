@@ -38,15 +38,16 @@ Dette stiller Claude seg selv hver gang en runde er ferdig. Promptet får lov ti
 
 ---
 
-## Planen fra 25. desember
+## Planen fra 25. desember kl. 13:30
 
-Sett med friske øyne: Fysikken og utseendet er sterkt. Det svake var at appen bare svarte på det du tegnet, og sjelden viste deg noe du ikke visste fantes. Og det du laget, ble værende på skjermen.
+Vegi: «Legge til noen flere ting for å lage ting i designdelen. Nytenkende ting og gøye ting. Gå for det du liker.» Fire arbeidsøkter: 13:28, 18:36, 23:44 og 04:52.
 
-1. **Heng den, snu den.** Kjettingen til Gaudí med speil under. En kjetting kan bare dra, så speilbildet kan bare trykke. Sammenlign med en rund bue, som ryker. *(gjort i runde 9)*
-2. **Plakat.** Det du har bygget, eller en sprekk midt i farta, som et ark til veggen med dine egne ord. *(gjort i runde 9)*
-3. **Regn: to ordentlige eksamensoppgaver til.** Brakett med skråstag (stavkrefter og knekking) og bue med tre ledd. *(gjort i runde 9)*
-4. **Svai.** Et bord uten skråstag svaier over ende lenge før beina knekker hver for seg. På benken holdes lasten fortsatt på plass sidelengs, men nå regner appen ut når den ville svaiet, sier fra og viser bevegelsen. I oppdraget «Bordet» skjer det på ordentlig (`World({ fri: 1 })`). *(gjort i runde 10)*
-5. **Reisen etter de første oppdragene.** Hva er grunnen til å komme tilbake i morgen for en som har klart alt? Dagens finnes. Rekordene fra «Til den ryker» synes nå på oppdragskartet. *(begynt)*
+1. **Verkstedet (2.1).** Bue, fri form, fagverk, skrift, rund av, mønster, speil, tastede mål. Navnet ditt som bru. *(gjort)*
+2. **Maskiner (2.2).** Motor, fjær, tannhjul, penn. Strandbeist, pumpejekk, katapult. Oppdragene «Katapulten» og «For svak motor». *(gjort)*
+3. **En dommer som aldri har sett den**, med særlig blikk på om de nye verktøyene er til å forstå uten forklaring, og på telefon.
+4. **Neste nye ideer**, valgt etter dommeren. Kandidater: finn formen selv (appen avler fram et bedre bein eller en bedre bru mens du ser på), vind mot tårn, en hammer som smir, et kappløp mellom to løsninger, lenke i stedet for kode når man deler.
+
+Tidligere plan (Heng den, plakat, Regn, svai, rekorder) er gjort i runde 9 og 10.
 
 ## Logg
 
@@ -62,5 +63,7 @@ Sett med friske øyne: Fysikken og utseendet er sterkt. Det svake var at appen b
 | 8 | 25.12 kl. 04–05 | Femte dommer: slanke deler knakk ikke ut når de var tegnet sammen med noe annet. En brakett med tynt skråstag holdt 306 kg der håndregning gir 60–110. En rett strek ga tre stjerner i «Søyla» | **Knekking i hvert stag:** egenverdiproblemet K·x = −λ·Kσ·x løses med Lanczos for hele formen (`fem.knekkform`), så skråstag, bein og søyler finnes likt. Staget bøyer seg synlig, ryker på midten, og resten av rammen står igjen med et gap. Ny fasit: stag i brakett. «Søyla» er 70 cm høy, og bare en ekte mast får tre stjerner. Loddet hopper ikke i «Se igjen». Hint ligger ikke over det de peker på. Årene i treet snur ikke når man sager. Tilbake-knappen går til oppdragene. Klang roser først når det er fortjent | Ikke dømt på nytt ennå |
 | 9 | 25.12 kl. 05 | Appen svarte bare på det du tegnet. Den viste deg sjelden noe du ikke visste fantes, og det du laget, ble værende på skjermen | **Heng den, snu den:** kjettinglinja løst eksakt med lodd (`src/heng.js`, 0,001 % fra formelen), speil, og en ekte bue i betong, is eller glass som bare trykker (0,6 MPa trykk, under 0,01 strekk). En rund bue med samme lodd ryker i fire ledd. **Plakat:** A4 i 300 punkter per tomme, mørk eller lys, også fra «Se igjen» (`src/plakat.js`). To nye regneoppgaver, kontrollert mot verdenen. Fargene følger spenningen og ikke styrken, så betong i trykk ikke blir blek | Sjette dommer (26 min): 9, 9, **9**, 8, forståelig 7, stabilt 9. Ingenting alvorlig |
 | 10 | 25.12 kl. 05–06 | Dommeren: «Til den ryker» ga 94 kg for et bord som i virkeligheten svaier over ende ved 13. Et verktøy man klikket på to ganger, byttet type i det stille. Frihånd stoppet et hår over gulvet | **Svai** regnet ut (2,4 % fra håndboka), vist som bevegelse og nevnt i «Til den ryker». Nytt oppdrag: «Bordet», der ingen holder lasten på plass. Frihånd går helt fram til gulv og lodd. Klikk bytter ikke verktøy. Tau like utenfor ruta flyttes inn. Plakatens utsnitt kan flyttes og zoomes. Forklaringen ligger ved siden av bruddet. Kjettingbuen sier fra når den sprekker og likevel står | Ikke dømt på nytt ennå |
+| 11 | 25.12 kl. 13:30–14:10 | Verktøyene til å lage ting var de samme fire som på julaften: strek, frihånd, boks og sirkel | **Verkstedet:** bue som retter seg selv (`lag.js`), fri form, fem slags fagverk, skrift som blir til stoff, runde hjørner (8 % fra Petersons kurve), mønster med fem slags hull der «Som bein» følger spenningen fra sist, speil, og mål du kan taste mens du drar. Verktøy som låses opp i oppdragene. «Navnet ditt som bru». Svaret avhenger ikke lenger av hvor rask maskinen er | Ikke dømt ennå |
+| 12 | 25.12 kl. 14:00–15 | Ingenting kunne gå av seg selv | **Maskiner:** fjær (et tau som også dytter, 0,2 % fra 2π√(m/k)), motor (en bolt som vrir), tannhjul med evolventtenner som smetter i inngrep, penn. Strandbeistet til Theo Jansen går på 40 deler. Pumpejekk og katapult. To oppdrag: «Katapulten» (stjerner i joule) og «For svak motor» | Ikke dømt ennå |
 
-**Neste omstart:** ingen er planlagt. Planen over er gjort. Skriv «fortsett» for en ny runde.
+**Neste omstart:** 18:36, 23:44 og 04:52 (lagt inn som planlagte oppgaver).

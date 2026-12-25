@@ -32,6 +32,10 @@ w.add({ type: 'presse', x, y, bredde, rate, maks, retning })  // presser med en 
 w.join({ type: 'bolt', x, y })                            // hengsler de to øverste tingene i punktet, eller tingen til veggen bak
 w.join({ type: 'feste', x, y })                           // som bolt, men kan ikke rotere
 w.join({ type: 'tau', a: [x, y], b: [x, y] })              // tar bare strekk
+w.join({ type: 'tau', a, b, k: 900, lengde })              // ei fjær: et tau som også kan dytte. k i N/m, lengde er den slappe lengden
+w.join({ type: 'bolt', x, y, fart: 2, maks: 40 })          // en motor: en bolt som går rundt med fart rad/s (positiv: mot klokka) og drar med høyst maks Nm
+w.penn(x, y)                                              // en penn på en ting. w.penner = [{ id, t, l, sti: [[x, y] …] }]
+w.settUtenpaa(true)                                       // delene går utenpå hverandre og støter ikke sammen (tannhjul griper likevel). World({ utenpaa: 1 })
 w.step(dt)                                                // gå dt sekunder fram (kall med ≤ 1/30)
 w.refresh()                                               // regn spenninger på nytt uten å gå fram (etter redigering i pause)
 w.edit(del, [flate, …])                                   // bytt formen til én eller flere nye (i verdenskoordinater), fart og ledd følger med
@@ -133,3 +137,13 @@ C.tips(oppdrag, w) → tekst
 
 ## `src/plakat.js`
 `plakat(app, { tema, overskrift, skala, verden, utsnitt })` gir et lerret på 827 × 1169 ganger skala. `fakta(app)` gir tallene og forslaget til overskrift.
+
+## `src/lag.js`, `src/formverk.js`, `src/bokstaver.js`
+`lag.js` er ren geometri: `finnBue(punkter)` gjør en frihåndsstrek til en perfekt sirkelbue eller ring, `fagverk(x0, y0, x1, y1, w, type, felt)` gir staver og knuter, `skrift(tekst, h, FONT, { sammen })` gir bokstaver som flater, `rundHjorne/rundInntil/rundAlle` runder hjørner (tangerer kantene, også kurver), `monster(flate, { type, rute, stoff, last, spar })` gir hullene i et mønster, `tannhjul(z, m, f)` gir evolventtenner og `inngrep(a, b)` vinkelen hjulet må stå i. En del med `tann: { z, m, f }` er et tannhjul: det er smurt og griper i andre hjul også når delene går utenpå hverandre.
+`formverk.js` er verktøyene for alt dette. Hvert har `ned, flytt, opp, tegn` og låner magneten av `Verktoy`. `bokstaver.js` er omrisset av Schibsted Grotesk (SIL OFL), laget med fontTools, og hentes først når den trengs.
+
+## `src/maskiner.js`
+`strandbeist({ par, gaar, kg })`, `pumpejekk()` og `katapult()` gir ferdige verdener. `jansen(v, side)` gir punktene i beinet til Theo Jansen for vinkelen v på veiva.
+
+## Oppdrag med maskiner
+Målene `{ type: 'loft', merke, y }` (noe skal over en strek) og `{ type: 'kurv', merke, x0, x1, y1 }` (noe skal bli liggende mellom to vegger). `poeng: 'energi'` gir stjerner etter hvor mange joule fjærene er spent med. I oppdragene låses fagverk, rund av og mønster opp når man har klart det samme for hånd (`LAAST` i `app.js`).

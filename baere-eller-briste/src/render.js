@@ -197,6 +197,9 @@ void main() {
   else if (t == 4) { float s = vB.w; vec2 q = p / vA.zw; float d = max(max(-q.y - .72, q.y * .55 + abs(q.x + s * .35) * .92 - .52), abs(q.x) - .92); lag(u, vC.rgb * (1.15 - .35 * q.y), vC.a * clamp(.5 - d * min(vA.z, vA.w) * uPx.y, 0., 1.)); }
   else if (t == 5) { vec2 h = vA.zw - 5.; float d = rb(p, h, 4.5); lag(u, vec3(0.), .42 * (1. - smoothstep(-2., 5., d - 0.))); lag(u, vec3(.0085, .0082, .0078), dk(d)); lag(u, vec3(.42, .43, .45) * (.35 + .65 * smoothstep(-h.y, h.y, p.y)), dk(abs(d + .8) - .55)); }
   else if (t == 6) { float R = vA.z * .70, d = length(p); lag(u, vec3(0.), .4 * (1. - smoothstep(R * .8, R * 1.4, d))); float ly = dot(normalize(p + 1e-5), vec2(-.555, .832)), q = (d - R * .68) / (R * .32); lag(u, ME * (.36 + .5 * ly * q + .35 * max(0., 1. - q * q)) , dk(abs(d - R * .68) - R * .32)); lag(u, vec3(.01), dk(d - R * .36)); }
+  else if (t == 8) { // motor: et mørkt hus med en gul pil som går rundt den veien den drar
+    float R = vA.z * .80, d = length(p), dir = vB.w, th = atan(p.y * dir, p.x), a = mod(th + 6.2832, 6.2832); lag(u, vec3(0.), .55 * (1. - smoothstep(R * .85, R * 1.25, d))); vec2 w = vri(p) / R; float ly = dot(normalize(w + 1e-5), vec2(-.555, .832)); vec3 c = vec3(.050, .052, .057) * (1. + .6 * dot(w, vec2(-.3, .7))); c += vec3(.30) * max(ly, 0.) * smoothstep(-2.4, -.6, d - R); c *= 1. - .6 * step(.965, cos(6. * th)) * smoothstep(R * .86, R * .90, d); lag(u, c, dk(d - R));
+    float hode = 4.75, q = clamp((hode - a) / .62, 0., 1.), br = R * (a > hode - .62 ? .24 * q : .085), i = step(.5, a) * step(a, hode); lag(u, mix(vec3(1., .445, .012), vec3(.62, .28, .0), L * .5), i * dk(abs(d - R * .70) - br)); skrue(u, p, R * .40, .13); }
   else { float d = length(p), R = vA.z; lag(u, vC.rgb, vC.a * ned(.35, 1.3, abs(d - R * .72))); lag(u, vC.rgb, vC.a * dk(d - 2.6)); lag(u, vC.rgb, vC.a * .13 * dk(d - R * .72)); }
   if (u.a < .002) discard; vec3 c = u.rgb / u.a; if (uLys.w > .5) c = mix(c, dot(c, LUM) * NA * 2., L * .8); ut = vec4(tilSrgb(c) * u.a, u.a);
 }`],
@@ -211,6 +214,7 @@ void main() {
     float y = v * h, H = h - 1.2, x = y / H, kant = clamp((H - abs(y)) * uPx.y + .5, 0., 1.), sk = .34 * ned(H * .7, h, abs(y)); if (abs(x) > 1.) { ut = vec4(0., 0., 0., sk); return; } float per = H * 1.9, f = fract((s + asin(clamp(x, -.98, .98)) * H * .62) / per), b = sqrt(max(0., 1. - pow(2. * f - 1., 2.))), fib = texture(uStoy, vec2((s * .35 + y * .6) / 64., (y - s * .5) / 24.)).g - .5;
     vec3 c = vC.rgb * (.30 + .80 * b) * (.42 + .58 * sqrt(max(0., 1. - x * x)) - .22 * x) * (1. + .35 * fib); c *= mix(.85, 1.05, uLys.z); ut = vec4(tilSrgb(c) * kant, max(kant, sk)); return; }
   if (t == 1) { float a = exp(-v * v * 7.) * .85, k = ned(.6 / h, 1.9 / h, abs(v)); vec3 c = mix(vC.rgb, vec3(1., .97, .9), k); a = max(a * a * .8, k) * vC.a; ut = vec4(tilSrgb(c) * a, a * mix(.25, 1., uLys.z)); return; } // sprekken lyser
+  if (t == 4) { float x = v * h / (h - .8), k = clamp((h - .8 - abs(v) * h) * uPx.y + .5, 0., 1.); vec3 c = vC.rgb * (.20 + .85 * sqrt(max(0., 1. - x * x))) + vec3(1., .97, .92) * .55 * vC.a * ned(.0, .42, abs(x + .36)); ut = vec4(tilSrgb(c) * k, k); return; } // fjærtråd av stål
   float a = vC.a * clamp((h - .5 - abs(v) * h) * uPx.y + .5, 0., 1.); if (t == 3) a *= step(.42, fract(s / 9.)); ut = vec4(tilSrgb(vC.rgb) * a, a);
 }`],
 
@@ -322,6 +326,12 @@ export class Render {
   _strek(p, h, type, fr, k) {
     let L = 0, forrige = null; for (let i = 0; i < p.length; i++) { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * h / k, ny = (b[0] - a[0]) / l * h / k; if (i) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) * k; const f = typeof fr === 'function' ? fr(i / (p.length - 1)) : fr, v = s => [p[i][0] + nx * s, p[i][1] + ny * s, L, s, f[0], f[1], f[2], f[3], type, h], n = [v(-1), v(1)]; if (forrige) for (const q of [forrige[0], forrige[1], n[0], n[0], forrige[1], n[1]]) this._legg('strek', q); forrige = n; }
   }
+  // En skruefjær sett fra siden: baksiden av vindingene først, så forsiden. Vindingene kommer nærmere hverandre når den klemmes
+  _spiral(p, q, l, B, k, r) {
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1e-9, ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L, L0 = l.lengde || L, R = Math.min(B * .017, L0 * .16), n = Math.max(4, Math.min(16, Math.round(L0 * .8 / (B * .0135)))), e = Math.min(L * .5, L0 * .1), P = (s, y) => [p[0] + ux * s - uy * y, p[1] + uy * s + ux * y], h = klem(B * .0021 * k, 1.5, 4.5), lys = [.62, .60, .56, .9], bak = [.17, .165, .155, .12], m = 6;
+    this._strek([P(0, 0), P(e, 0)], h, 4, lys, k); this._strek([P(L - e, 0), P(L, 0)], h, 4, lys, k); const S = i => e + (L - 2 * e) * i / n; for (const [fra, f] of [[1, bak], [0, lys]]) for (let i = 0; i < n; i++) { const a = []; for (let j = 0; j <= m; j++) { const t = (fra + j / m) / 2, y = R * Math.cos(6.283185 * t); a.push(P(S(i + t), i === 0 && !fra && j === 0 ? 0 : i === n - 1 && fra && j === m ? 0 : y)); } this._strek(a, h, 4, f, k); }
+    const v = Math.atan2(uy, ux); for (const e of [p, q]) this._merke(e[0], e[1], r * .92, r * .92, v, 6);
+  }
   // Tekst midt på (x, y), høyde h i meter, vridd a. gravert: ellers trykt med fargen fr.
   _skriv(tekst, x, y, h, a, fr) {
     const T = this._tegnsett(), c = Math.cos(a), s = Math.sin(a), n = [...tekst], B = n.length * T.adv * h, e = 1.6 / T.S; let q = -B / 2 + T.adv * h / 2; // e: hvor dypt sporet ser ut, i tegnhøyder
@@ -399,10 +409,10 @@ export class Render {
   _smaating(w, view, o, varsel, { lys, L, tid, bredde }) {
     const k = view.k, r = klem(bredde * .0115 * k * (w.bolt || 1), w.bolt < 1 ? 2.4 : 5.5, 22); this.T2 = this.dyn.tekst.n;
     for (const l of w.ledd) if (l.type === 'tau' && l.p) {
-      const p = forflytt(l.a, ...l.p), q = forflytt(l.b, ...l.q), d = Math.hypot(q[0] - p[0], q[1] - p[1]), slakk = Math.max(0, (l.lengde || d) - d), sag = slakk > d * 1e-3 ? Math.sqrt(.375 * slakk * (d + slakk)) : 0, n = sag ? 26 : 1, st = l.F / (l.F + (w.handkraft || 1800) * .35), P = []; for (let i = 0; i <= n; i++) { const t = i / n; P.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - 4 * sag * t * (1 - t)]); }
+      const p = forflytt(l.a, ...l.p), q = forflytt(l.b, ...l.q), d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l.k) { this._spiral(p, q, l, bredde, k, r); continue; } const slakk = Math.max(0, (l.lengde || d) - d), sag = slakk > d * 1e-3 ? Math.sqrt(.375 * slakk * (d + slakk)) : 0, n = sag ? 26 : 1, st = l.F / (l.F + (w.handkraft || 1800) * .35), P = []; for (let i = 0; i <= n; i++) { const t = i / n; P.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - 4 * sag * t * (1 - t)]); }
       this._strek(P, klem(bredde * .0036 * k, 2.1, 6) * (1 - .12 * st) + 1.2, 0, [.36 + .56 * st, .30 - .02 * st, .205 - .17 * st, 1], k); const v = Math.atan2(q[1] - p[1], q[0] - p[0]); for (const e of [p, q]) this._merke(e[0], e[1], r * .92, r * .92, v, 6);
     }
-    for (const l of w.ledd) if (l.type !== 'tau') { const p = forflytt(l.a, l.x, l.y); l.type === 'feste' ? this._merke(p[0], p[1], r * 1.75, r * 1.75, l.b ? l.a.a : 0, 2) : this._merke(p[0], p[1], r * 1.4, r * 1.4, (l.a?.a || 0) + .7, 1); }
+    for (const l of w.ledd) if (l.type !== 'tau') { const p = forflytt(l.a, l.x, l.y); l.type === 'feste' ? this._merke(p[0], p[1], r * 1.75, r * 1.75, l.b ? l.a.a : 0, 2) : this._merke(p[0], p[1], r * 1.4, r * 1.4, (l.a?.a || 0) + .7, 1); if (l.fart) this._merke(p[0], p[1], r * 2.5, r * 2.5, l.a?.a || 0, 8, [1, 1, 1, 1], Math.sign(l.fart)); }
     for (const t of w.ting) if (t.type === 'presse' && (t.F > 0 || t.tilstand === 'last')) { // avlesning på stanga
       const s = kraft(t.F), d = t.retning || [0, -1], h = 2 * Math.abs(t.flate[0][0][1]) || 0, hT = klem(bredde * .0135 * k, 11, 17), bT = s.length * this._tegn.adv * hT, av = h * .5 + ((Math.abs(d[0]) > .5 ? bT / 2 : hT * .8) + 16) / k, x = t.x - d[0] * av, y = t.y - d[1] * av; this._merke(x, y, bT / 2 + 14, hT * .82 + 5, 0, 5); this._skriv(s, x, y, hT / k, 0, [1, .445, .012, 1]);
     }

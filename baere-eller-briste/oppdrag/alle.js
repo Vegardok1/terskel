@@ -1,5 +1,7 @@
 // Oppdragene. Hvert har én ny idé. Alt er i meter, kilo og newton, y peker opp.
 // losning er kjørt i test/oppdrag.mjs. Den erstatter start når det finnes en.
+import { tannhjul, inngrep } from '../src/lag.js';
+import { translate } from '../src/geom.js';
 import { boks, mange, skive, strek, planke, samle, uten, passe, hull } from './form.js';
 
 const fast = flate => ({ type: 'fast', flate }), del = (flate, o) => ({ type: 'del', flate, ...o }), bolt = (x, y) => ({ type: 'bolt', x, y }), feste = (x, y) => ({ type: 'feste', x, y }), tau = (a, b) => ({ type: 'tau', a, b });
@@ -25,6 +27,10 @@ const krok = (rygg, spiss, r = .0365, hals = .011) => {
   for (let i = 0; i <= 28; i++) { const s = i / 28, a = Math.PI * (.6 + 1.12 * s), b = i < 3 ? rygg * .8 : rygg * Math.sin(Math.PI * Math.min(1, .28 + s * .6)) ** 1.2 + spiss * s; inn.push([r * Math.cos(a), r * Math.sin(a)]); ut.push([(r + b) * Math.cos(a), (r + b) * Math.sin(a)]); }
   return samle([[...ut, ...inn.reverse()]], boks(-hals, .09, hals, .21), mange([-hals, .1], [-.045, .04], [-.0125, .035], [-.004, .05], [hals, .075], [hals, .1]));
 };
+// Løftet: det lille hjulet på motoren, og det store som løser det
+const hjul = o => translate(tannhjul(o.z, o.m, o.f), o.x, o.y), LH = { x: -.16, y: .42, z: 10, m: 1.2 * .0092, f: Math.PI / 2 }, LS = { x: 0, y: .42 + Math.sqrt((15 * LH.m) ** 2 - .16 ** 2), z: 20, m: LH.m }; LS.f = inngrep(LH, LS);
+// Katapulten: midten av armen, og der kula ligger
+const KV = Math.atan2(.29, .55), KC = Math.cos(KV), KS = Math.sin(KV), KP = (l, h) => [-1 + l * KC - h * KS, .42 + l * KS + h * KC], KA = [-1, .42, ...KP(-.53, .0635)], katapultarm = mange(KP(-.62, -.025), KP(.3, -.025), KP(.3, .025), KP(-.5, .025), KP(-.585, .025), KP(-.585, .1), KP(-.62, .1));
 const juvV = mange([-17, -7], [-9, -7], [-9, -.9], [-10, -.9], [-10, 0], [-17, 0]), juvH = mange([17, -7], [17, 0], [10.7, 0], [10, -.12], [10, -.9], [9, -.9], [9, -7]);
 // Dekke, trekanter og en strekkstav under
 const fagverk = (b, dybde, felt, dekke) => {
@@ -203,6 +209,21 @@ export const OPPDRAG = [
     losning: { ting: [del(fagverk(.45, 3.5, 6, .7))], ledd: [] } },
 
   // ==================== 7 ====================
+  // ==================== Maskiner ====================
+  { id: 'katapulten', navn: 'Katapulten', kapittel: 'Maskiner', seier: 'Rett i kurven.', poeng: 'energi', tekst: 'Kast kula over muren og ned i kurven, med ei fjær fra armen til bakken.',
+    hint: ['Velg Fjær under Fest, og «Trekker». Dra den fra den korte enden av armen og ned i bakken.', 'Jo lengre fjær, jo mer energi. Streken fra forrige kast ligger igjen, så du kan sikte.', 'Fester du den lenger ut på armen, drar den bedre i starten.'],
+    laer: 'Energien i ei fjær er ½·k·x², så dobbelt så langt trekk gir fire ganger så mye.',
+    scene: { bredde: 3.4, g: 9.81, t: .04, mat: 'gran', ting: [fast(boks(-1.7, -.2, 1.7, 0)), fast(mange([KA[0] - .12, 0], [KA[0] + .12, 0], [KA[0] + .035, KA[1] + .03], [KA[0] - .035, KA[1] + .03])), fast(boks(.3, 0, .4, .6)), fast(boks(KA[0] - .62, 0, KA[0] - .5, .1)), fast(boks(1.08, 0, 1.12, .3)), fast(boks(1.6, 0, 1.66, .62)), del(katapultarm, { merke: 'arm', navn: 'Armen' }), { type: 'kule', x: KA[2], y: KA[3], kg: 8, str: .036, merke: 'kule', navn: 'Kula' }], ledd: [bolt(KA[0], KA[1])] },
+    mat: ['gran'], maksKg: null, verktoy: ['fjaer', 'tau'], sone: [-1.65, 0, .25, 1.4], start: null, mal: [{ type: 'kurv', merke: 'kule', x0: 1.12, x1: 1.6, y1: .3 }], stjerner: [236, 208],
+    losning: { ting: [], ledd: [{ type: 'tau', a: [KA[0] + .18 * KC, KA[1] + .18 * KS], b: [-.74, 0], k: 6200, lengde: Math.hypot(KA[0] + .18 * KC + .74, KA[1] + .18 * KS) / 2 }] } },
+
+  { id: 'loftet', navn: 'For svak motor', kapittel: 'Maskiner', seier: 'Opp går det.', tekst: 'Motoren orker ikke å løfte loddet alene. Sett et større tannhjul inntil, og heng loddet i det med et tau.',
+    hint: ['Velg Tannhjul under Tegn, og dra det ut inntil det lille. Det smetter på plass av seg selv.', 'Jo flere tenner, jo sterkere drar det, og jo saktere går det.', 'Fest tauet nær akselen. Langt ute blir armen for lang, og da stopper det.'],
+    laer: 'Et hjul med dobbelt så mange tenner drar dobbelt så hardt og går halvparten så fort, så arbeidet blir det samme.',
+    scene: { bredde: 1.2, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.6, -.08, .6, 0)), del(hjul(LH), { merke: 'motor', navn: 'Motoren', tann: LH }), lodd(0, .002, 15, .045)], ledd: [{ type: 'bolt', x: LH.x, y: LH.y, fart: 2, maks: 3.4 }] },
+    mat: ['akryl'], maksKg: null, verktoy: ['tannhjul', 'tau', 'kutt'], sone: [-.5, .1, .5, .85], start: null, mal: [{ type: 'loft', merke: 'lodd', y: .102 }, { type: 'hel' }], stjerner: [.55, .37],
+    losning: { ting: [del(hjul(LS), { tann: LS })], ledd: [bolt(LS.x, LS.y), tau([LS.x, LS.y - .037], [0, .083])] } },
+
   { id: 'stemden', navn: 'Stem den', kapittel: 'Klang', seier: 'Stemt.', tekst: 'Glasstaven klinger for høyt. Sag i den til den gir A4, tonen et orkester stemmer etter.',
     hint: ['Tonen følger med mens du sager. Prøv én strek på midten av undersiden, og se hvor nåla går.', 'Stoff på midten gjør den stiv. Tar du bort noe der, blir tonen dypere.', 'Ble den for dyp? Kapp litt av endene. Der er stoffet bare vekt, så uten det går tonen opp igjen.'],
     laer: 'Stoffet på midten gjør staven stiv og tonen høy, mens stoffet i endene bare er vekt, og slik stemmes stavene i et klokkespill.',

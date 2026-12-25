@@ -15,12 +15,12 @@ export { dagens } from '../oppdrag/dagens.js';
 
 // Tar med det som er låst, og så det som er ditt: start, losning, eller noe du har lagret ({ ting, ledd }).
 export function bygg(o, egne = o.start) {
-  const laas = l => (l || []).map(t => ({ ...t, laast: 1 })), w = World.load({ ...o.scene, ting: laas(o.scene.ting), ledd: laas(o.scene.ledd) });
+  const laas = l => (l || []).map(t => ({ ...t, laast: 1 })), w = World.load({ ...o.scene, ting: laas(o.scene.ting), ledd: laas(o.scene.ledd) }); for (const m of o.mal) if (m.type === 'kurv') for (const t of w.ting) if (t.merke === m.merke) w.penner.push({ id: w._id++, t, l: [0, 0], sti: [] }); // sporet etter forrige kast er siktet
   if (egne) {
     for (const t of egne.ting || []) { const n = w.add({ mat: o.mat?.[0], ...t }); if (n) { if (t.merke) n.merke = t.merke; if (t.uknuselig) n.uknuselig = 1; } }
     const id = i => w.ting.find(t => t.id === i);
     for (const l of egne.ledd || []) {
-      if (l.ai === undefined) w.join(l); else if (l.type === 'tau') w.join({ type: 'tau', lengde: l.lengde, a: w._ver(id(l.ai), l.la), b: w._ver(id(l.bi), l.lb) }); // lagret av w.save()
+      if (l.ai === undefined) w.join(l); else if (l.type === 'tau') w.join({ type: 'tau', lengde: l.lengde, k: l.k, a: w._ver(id(l.ai), l.la), b: w._ver(id(l.bi), l.lb) }); // lagret av w.save()
       else { const T = [id(l.ai), id(l.bi)].filter(Boolean); if (T.length) w.join({ ...l, id: undefined, ting: T }); }
     }
   }
@@ -30,7 +30,7 @@ export function bygg(o, egne = o.start) {
 // Alt som skal synes på en liten skjerm: [x0, y0, x1, y1] i meter.
 export function ramme(o) {
   const b = [Infinity, Infinity, -Infinity, -Infinity], B = o.scene.bredde, ta = (x0, y0, x1, y1) => { b[0] = Math.min(b[0], x0); b[1] = Math.min(b[1], y0); b[2] = Math.max(b[2], x1); b[3] = Math.max(b[3], y1); };
-  if (o.sone) ta(...o.sone); for (const m of o.mal) if (m.type === 'brudd') ta(m.x - m.r, m.y - m.r, m.x + m.r, m.y + m.r);
+  if (o.sone) ta(...o.sone); for (const m of o.mal) if (m.type === 'loft') ta(0, m.y, 0, m.y); for (const m of o.mal) if (m.type === 'brudd') ta(m.x - m.r, m.y - m.r, m.x + m.r, m.y + m.r);
   for (const t of [...o.scene.ting, ...(o.start?.ting || [])]) {
     if (!t.flate) { const r = t.type === 'bil' ? (t.str || B * .15) * .5 : t.str || B * .05; ta(t.x - r, t.y - r * .4, t.x + r, t.y + r * 2); continue; }
     const q = G.bounds(t.flate), [dx, dy] = t.lokal ? [t.x, t.y] : [0, 0]; if (t.type === 'del') ta(q[0] + dx, q[1] + dy, q[2] + dx, q[3] + dy); else ta(q[0] + dx, q[3] + dy - B * .06, q[2] + dx, q[3] + dy); // av det som står fast, holder det å se toppen
@@ -59,15 +59,15 @@ export function leddfeil(o, w, bare = w.ledd) {
   const flater = [...o.scene.ting, ...(o.losning?.ting || [])].filter(t => t.flate).map(t => (t.lokal ? G.transform(t.flate, t.x, t.y, t.a || 0) : t.flate)), treff = p => flater.filter(f => G.inside(f, ...p)).length;
   if ((o.losning?.ledd || []).some(l => ender(l).some(p => (l.type === 'tau' ? !treff(p) && !o.scene.ting.some(t => !t.flate && Math.hypot(t.x - p[0], t.y - p[1]) < .15 * B) : l.bi === undefined ? treff(p) < 2 : !l.bi) && !naer(p) && !kjent(p)))) return null;
   for (const l of bare) {
-    if (l.laast) continue; const E = l.type === 'tau' ? [[l.a, w._ver(l.a, l.la)], [l.b, w._ver(l.b, l.lb)]] : [[l.a, w._ver(l.a, l.la)], [l.b, w._ver(l.a, l.la)]];
-    for (const [t, p] of E) { if (kjent(p)) continue; if (t && TUNG.has(t.type)) return `${NAVN[t.type] || 'Hjulet'} har ikke krok. Fest i noe du har laget.`; if (!t && !naer(p)) return l.type === 'tau' ? 'Tauet henger i løse lufta. Fest det i noe.' : 'En bolt sitter i løse lufta. Den må nær noe som står fast.'; }
+    if (l.laast || (l.type !== 'tau' && l.a?.tann && !l.b)) continue; /* et tannhjul har akselen med seg */ const E = l.type === 'tau' ? [[l.a, w._ver(l.a, l.la)], [l.b, w._ver(l.b, l.lb)]] : [[l.a, w._ver(l.a, l.la)], [l.b, w._ver(l.a, l.la)]];
+    for (const [t, p] of E) { if (kjent(p)) continue; if (t && TUNG.has(t.type) && !o.mal.some(m => m.type === 'loft' && m.merke === t.merke)) return `${NAVN[t.type] || 'Hjulet'} har ikke krok. Fest i noe du har laget.`; if (!t && !naer(p)) return l.type === 'tau' ? 'Tauet henger i løse lufta. Fest det i noe.' : 'En bolt sitter i løse lufta. Den må nær noe som står fast.'; }
   }
   return null;
 }
 
 export class Runde {
   constructor(o, w) {
-    Object.assign(this, { o, w, tid: 0, brudd: [], svar: null, kg: w.masse(), B: w.bredde }); this._sett = new Set(); this._laaste = new WeakSet(); this._ledd = new WeakSet();
+    Object.assign(this, { o, w, tid: 0, brudd: [], svar: null, kg: w.masse(), B: w.bredde }); this._sett = new Set(); this._laaste = new WeakSet(); this._ledd = new WeakSet(); this.energi = 0;
     // Lytt der bruddene skjer. Da spiller det ingen rolle hvem som tømmer w.drain(), eller når.
     const lytter = e => this._nyttBrudd(e); if (w._bruddlyttere) w._bruddlyttere = [lytter]; else { w._bruddlyttere = [lytter]; const brist = w.brist; w.brist = function (...a) { const e = brist.apply(this, a); if (e) for (const f of this._bruddlyttere) f(e); return e; }; }
     this.mal = o.mal.map(m => ({ m, ting: m.merke ? this._finn(m.merke) : [], ok: false, del: 0 }));
@@ -75,7 +75,7 @@ export class Runde {
     for (const q of this.mal) { q.y0 = q.ting.map(t => t.y); q.x0 = q.ting[0]?.x ?? 0; q.best = 0; q.sist = 0; }
   }
   // Det stjernene måles i: vekta, eller hvor mange cent tonen bommer
-  _av() { const q = this.mal.find(q => q.m.type === 'tone'); return q ? Math.abs(q.av ?? 1e9) : this.kg; }
+  _av() { const q = this.mal.find(q => q.m.type === 'tone'); return q ? Math.abs(q.av ?? 1e9) : this.o.poeng === 'energi' ? this.energi : this.kg; }
   _finn(merke) {
     const t = this.w.ting.filter(t => t.merke === merke); if (t.length) return t; // lagrede presser og biler kan ha mistet merket: finn dem på type og plass
     return this.o.scene.ting.filter(s => s.merke === merke).map(s => this.w.ting.filter(t => t.type === (s.type === 'bil' ? 'kasse' : s.type === 'lodd' && s.form === 'kule' ? 'kule' : s.type) && !t.merke).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0]).filter(Boolean);
@@ -85,7 +85,7 @@ export class Runde {
   step(dt) {
     if (this.svar && this.svar.status !== 'gar') return this.svar; const { w, o } = this; this.tid += dt;
     for (const h of w.hendelser) if (h.type === 'brudd') this._nyttBrudd(h);
-    this.nye = this.brudd.slice(this._lest || 0); this._lest = this.brudd.length; const delmal = [], nyeLedd = w.ledd.filter(l => !this._ledd.has(l)); let hvorfor = nyeLedd.length ? leddfeil(o, w, nyeLedd) : null; for (const l of nyeLedd) this._ledd.add(l);
+    this.nye = this.brudd.slice(this._lest || 0); this._lest = this.brudd.length; const delmal = [], nyeLedd = w.ledd.filter(l => !this._ledd.has(l)); let hvorfor = nyeLedd.length ? leddfeil(o, w, nyeLedd) : null; for (const l of nyeLedd) { this._ledd.add(l); if (l.k && !l.laast) { const p = w._ver(l.a, l.la), q = w._ver(l.b, l.lb); this.energi += this._e0?.has(l.id) ? 0 : .5 * l.k * (Math.hypot(p[0] - q[0], p[1] - q[1]) - l.lengde) ** 2; } }
     if (!this.brudd.length) this.kg = w.masse(); // du kan skjære mens det står, men splinter teller ikke som spart
     for (const q of this.mal) { const r = this['_' + q.m.type](q, dt); q.ok = r.ok; q.del = r.ok ? 1 : Math.max(0, Math.min(.99, r.del ?? 0)); if (r.feil && !hvorfor) hvorfor = r.feil; delmal.push({ tekst: r.tekst, ok: r.ok, verdi: r.verdi ?? '' }); }
     const tung = o.maksKg && this.kg > o.maksKg * 1.001, resten = this.mal.every(q => q.ok || q.m.type === 'under'), alt = this.mal.every(q => q.ok);
@@ -110,6 +110,17 @@ export class Runde {
     const vei = m.x - x0, gatt = (t.x - x0) / (vei || 1), borte = !this.w.ting.includes(t), fall = y0[0] - t.y; q.naadd ||= !borte && gatt >= 1; if (gatt > q.best + .005) { q.best = gatt; q.sist = this.tid; }
     const feil = q.naadd ? null : borte || fall > (t.type === 'kasse' ? .15 : .7) * this.B ? `${this._navn(t)} falt.` : this.tid - q.sist > 4 ? `${this._navn(t)} står fast.` : null;
     return { tekst, ok: q.naadd, verdi: Math.round(Math.max(0, Math.min(1, q.best)) * 100) + ' %', del: q.best, feil };
+  }
+  // Noe skal opp over en strek. Står det stille for lenge, var kraften for liten
+  _loft(q) {
+    const { m, y0 } = q, t = this._lever(q, 0), tekst = `${t ? this._navn(t) : 'Loddet'} kommer over streken`; if (!t) return { tekst, ok: false, feil: 'Det som skulle opp, er borte.' }; const topp = t.y + (t.str ? 0 : 0), d = (topp - y0[0]) / (m.y - y0[0] || 1); if (d > q.best + .01) { q.best = d; q.sist = this.tid; } q.naadd ||= d >= 1;
+    return { tekst, ok: q.naadd, verdi: Math.round(Math.max(0, Math.min(1, q.best)) * 100) + ' %', del: q.best, feil: q.naadd ? null : topp < y0[0] - .1 * this.B ? `${this._navn(t)} falt.` : this.tid - q.sist > 5 ? (q.best < .03 ? `${this._navn(t)} rørte seg nesten ikke.` : 'Det stoppet opp på veien.') : null };
+  }
+  // Noe skal lande og bli liggende mellom to vegger
+  _kurv(q, dt) {
+    const { m } = q, t = q.ting[0], tekst = `${t ? this._navn(t) : 'Kula'} havner i kurven`; if (!t || !this.w.ting.includes(t)) return { tekst, ok: false, feil: 'Kula forsvant ut av bildet.' };
+    const v = t.pb.getLinearVelocity(), S = this.w.S, fart = Math.hypot(v.x, v.y) / S, inni = t.x > m.x0 && t.x < m.x1 && t.y < m.y1, flyttet = Math.hypot(t.x - q.x0, t.y - q.y0[0]) > .12 * this.B; q.ute ||= flyttet; q.ro = q.ute && inni && fart < .12 * this.B ? (q.ro || 0) + dt : 0; q.stille = fart < .01 * this.B ? (q.stille || 0) + dt : 0; const naermest = t.x < m.x0 ? m.x0 - t.x : t.x > m.x1 ? t.x - m.x1 : 0; q.best = Math.max(q.best, q.ute ? Math.max(0, 1 - Math.hypot(naermest, Math.max(0, t.y - m.y1)) / this.B) : 0);
+    const cm = d => (d < 1 ? Math.round(d * 100) + ' cm' : komma(d, 1) + ' m'); return { tekst, ok: q.ro > .5, verdi: '', del: q.best, feil: inni ? null : q.ute && q.stille > 1 ? (naermest ? `Den bommet med ${cm(naermest)}. ${t.x < m.x0 ? 'Den må lenger.' : 'Den gikk for langt.'}` : 'Den ble liggende oppå noe.') : !q.ute && this.tid > 5 ? 'Kula ble liggende der den var.' : t.x > m.x1 + .6 * this.B ? 'Den gikk altfor langt.' : null };
   }
   // Tonen: hva klinger det i når du banker på? Enten en bestemt tone (hz), eller hvor mange ganger grunntonen den neste er (forhold).
   _tone(q) {
@@ -139,7 +150,7 @@ export class Runde {
 // ---------- kontroll av oppdrag, også de som andre har laget ----------
 // Gir null når alt er i orden, ellers en feilmelding på norsk. Skal tåle hva som helst uten å kaste noe.
 const TAK = { punkter: 4000, ring: 600, hull: 40, ting: 80, ledd: 120, mal: 6, tegn: 400000 };
-const VERKTOY = ['strek', 'frihand', 'boks', 'sirkel', 'kutt', 'bolt', 'feste', 'tau'];
+const VERKTOY = ['strek', 'frihand', 'boks', 'sirkel', 'kutt', 'bolt', 'feste', 'tau', 'fjaer', 'motor', 'tannhjul'];
 class Feil extends Error {}
 const nei = t => { throw new Feil(t); };
 const obj = (v, hva) => (v && typeof v === 'object' && !Array.isArray(v) ? v : nei(`${hva} mangler eller er ødelagt.`));
@@ -167,7 +178,7 @@ function _sjekk(o) {
   for (const m of o.mal) {
     obj(m, 'Et mål'); const peker = (...typer) => { ord(m.merke, 24, 'Merket på et mål'); if (!typer.includes(merker.get(m.merke))) nei('Et mål peker på noe som ikke finnes.'); };
     if (m.type === 'hold') { peker('lodd', 'del', 'bil'); tall(m.sek, .1, 30, 'Tida'); ekte++; } else if (m.type === 'fram') { peker('bil', 'lodd'); tall(m.x, -L, L, 'Målstreken'); ekte++; } else if (m.type === 'last') { peker('presse'); tall(m.N, 1e-6, 1e12, 'Kraften'); const p = s.ting.find(t => t.merke === m.merke); if (p && p.maks !== undefined && p.maks < m.N) nei('Pressa er for svak til målet.'); ekte++; }
-    else if (m.type === 'brudd') { punkt([m.x, m.y], L, 'Ringen'); tall(m.r, B * .005, B, 'Ringen'); ekte++; } else if (m.type === 'tone') { peker('del'); if (m.forhold !== undefined) tall(m.forhold, 1.1, 20, 'Forholdet'); else tall(m.hz, 8, 20000, 'Tonen'); tall(m.cent, 1, 400, 'Slingringen'); ekte++; } else if (m.type === 'under') tall(m.kg, 1e-6, 1e8, 'Vektmålet'); else if (m.type !== 'hel') nei('Et mål er av en type som ikke finnes.');
+    else if (m.type === 'brudd') { punkt([m.x, m.y], L, 'Ringen'); tall(m.r, B * .005, B, 'Ringen'); ekte++; } else if (m.type === 'tone') { peker('del'); if (m.forhold !== undefined) tall(m.forhold, 1.1, 20, 'Forholdet'); else tall(m.hz, 8, 20000, 'Tonen'); tall(m.cent, 1, 400, 'Slingringen'); ekte++; } else if (m.type === 'loft') { peker('lodd', 'del'); tall(m.y, -L, L, 'Streken'); ekte++; } else if (m.type === 'kurv') { peker('lodd'); tall(m.x0, -L, L, 'Kurven'); tall(m.x1, m.x0 + B * .01, L, 'Kurven'); tall(m.y1, -L, L, 'Kurven'); ekte++; } else if (m.type === 'under') tall(m.kg, 1e-6, 1e8, 'Vektmålet'); else if (m.type !== 'hel') nei('Et mål er av en type som ikke finnes.');
   }
   if (!ekte) nei('Oppdraget må ha noe som skal skje.');
   if (o.stjerner != null) { if (liste(o.stjerner, 2, 'Stjerner').length !== 2) nei('Stjernene er ødelagt.'); o.stjerner.forEach(v => tall(v, 0, 1e8, 'Stjernene')); if (o.stjerner[1] > o.stjerner[0]) nei('Tre stjerner må være vanskeligere enn to.'); }
@@ -190,7 +201,7 @@ function _sjekk(o) {
   }
   function ledd(l, hva) {
     for (const j of liste(l, TAK.ledd, hva)) {
-      obj(j, hva); if (j.lengde !== undefined) tall(j.lengde, 0, L * 3, 'Et tau'); for (const k of ['ai', 'bi']) if (j[k] !== undefined) tall(j[k], 0, 1e9, 'Et ledd');
+      obj(j, hva); if (j.lengde !== undefined) tall(j.lengde, 0, L * 3, 'Et tau'); if (j.k !== undefined) tall(j.k, 1e-6, 1e13, 'En fjær'); if (j.fart !== undefined) tall(j.fart, -60, 60, 'En motor'); if (j.maks !== undefined) tall(j.maks, 0, 1e13, 'En motor'); for (const k of ['ai', 'bi']) if (j[k] !== undefined) tall(j[k], 0, 1e9, 'Et ledd');
       if (j.type === 'tau') { if (j.ai !== undefined || j.bi !== undefined) { punkt(j.la, L * 2, 'Et tau'); punkt(j.lb, L * 2, 'Et tau'); } else { punkt(j.a, L, 'Et tau'); punkt(j.b, L, 'Et tau'); } } else if (j.type === 'bolt' || j.type === 'feste') punkt([j.x, j.y], L, 'En bolt'); else nei('Et ledd er av en type som ikke finnes.');
     }
   }

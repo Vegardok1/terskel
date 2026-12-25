@@ -4,7 +4,9 @@ Tegn hva som helst. Slipp det. Se kreftene inni som farger, og finn ut om det b�
 
 Fargene er de samme som ingeniører får når de legger klar plast mellom to polarisasjonsfiltre: svart betyr at stoffet ikke gjør noe, og tette striper betyr at det snart ryker. Skjær bort det svarte, og se hvor lett du kan få det.
 
-- **24 oppdrag** og ett nytt hver dag
+- **26 oppdrag** og ett nytt hver dag
+- **Verktøy som lager for deg:** tegn en skjev bue og få en perfekt, dra ut et helt fagverk, skriv et ord som blir til en bru, rund av skarpe hjørner, og fyll en del med bikube, svamp eller et mønster som er tettest der det trengs mest, som inni et bein
+- **Maskiner:** motorer, fjærer og tannhjul med ekte tannform, og en penn som tegner veien et punkt går. Et strandbeist på 40 deler går av seg selv, med spenningen i hvert ledd regnet ut mens det går
 - **Fri benk** fra lommestørrelse til bru på 60 meter, åtte materialer, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
 - **Farger mens du skjærer:** formen regnes på nytt med lasten fra sist, så du ser med en gang hva som bærer nå
@@ -40,6 +42,10 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Svai: to bein uten skråstag | 2,4 % |
 | Kjettinglinja mot cosh | 0,001 % |
 | Tonen i en fri stav, en ring og en innspent stav | 0,1 %, 0,1 % og 3 % |
+| Fjær: svingetid, forlengelse og kraft | 0,2 % |
+| Motor: fart, og momentet i akselen | under 0,1 % |
+| Tannhjul: utveksling og moment (`node test/maskin.mjs`) | 0,1 % og under 5 % (friksjon) |
+| Spenningen i et rundt hjørne mot Petersons kurve | 8 % |
 | Bruddseighet ved sprekk | under 13 % |
 | Energi ved spissen av en voksende sprekk (trepunktsbøying) | under 3 % |
 | Fargene mens du skjærer mot fargene når du slipper | 1–2 % |
@@ -54,6 +60,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | `src/fem.js`, `mesh.js`, `world.js`, `fordel.js` | fysikken |
 | `src/gjensyn.js` | bruddet i sakte film: opptak, sprekk og kamera |
 | `src/tone.js`, `heng.js`, `plakat.js` | toner, kjettingen i speilet, plakaten |
+| `src/lag.js`, `formverk.js`, `maskiner.js` | formene verktøyene lager, og maskinene |
 | `src/render.js`, `optics.js`, `lines.js` | tegningen (WebGL2) |
 | `src/app.js`, `tools.js`, `ui.js` | appen |
 | `src/missions.js`, `oppdrag/` | oppdragene |

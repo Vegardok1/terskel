@@ -16,7 +16,7 @@ export function fordel(kon, w) {
   const par = new Map(), finn = t => { let r = t; while (par.get(r) !== r) r = par.get(r); while (par.get(t) !== r) { const n = par.get(t); par.set(t, r); t = n; } return r; }, dyn = t => t && t.dyn;
   for (const k of kon) { for (const t of [k.a, k.b]) if (dyn(t) && !par.has(t)) par.set(t, t); if (dyn(k.a) && dyn(k.b)) par.set(finn(k.a), finn(k.b)); }
   const oy = new Map(); for (const k of kon) { const t = dyn(k.a) ? k.a : dyn(k.b) ? k.b : null; if (!t) continue; const r = finn(t); (oy.get(r) || oy.set(r, []).get(r)).push(k); }
-  let n = 0; for (const [r, ks] of oy) { const ting = [...par.keys()].filter(t => finn(t) === r); if (ks.length <= 44 && ting.length <= 16 && ting.some(t => t.fem) && en(ks, ting, w)) n++; } return n;
+  let n = 0; for (const [r, ks] of oy) { const ting = [...par.keys()].filter(t => finn(t) === r); if (ks.length <= 44 && ting.length <= 16 && ting.some(t => t.fem) && !ting.some(t => t.tann) /* hjul som går rundt, er sjelden holdt på mer enn én måte */ && en(ks, ting, w)) n++; } return n;
 }
 
 function en(ks, ting, w) {
@@ -36,22 +36,25 @@ function en(ks, ting, w) {
   if (!cnt || !(sum > 0)) return false; const sc = cnt / sum; for (let i = 0; i < m * m; i++) C[i] *= sc; for (let i = 0; i < m; i++) C[i * m + i] += 3e-4 + (raw[i].dx * raw[i].k.nx + raw[i].dy * raw[i].k.ny ? 0 : 3e-4);
   const rhs0 = new Float64Array(3 * nb); for (let i = 0; i < 3 * nb; i++) for (let j = 0; j < m; j++) rhs0[i] += A[i * m + j] * raw[j].v;
   // Aktivt sett: 0 av, 1 sitter, 2/3 glir i hver sin retning
-  const st = ks.map(k => (k.slag === 'k' || k.slag === 'tau') ? (k.fn > 0 ? 1 : 0) : 1), lam = new Float64Array(m); let good = false;
+  // En fjær trekker med en kraft som er gitt av hvor lang den er. Den er med som last, men ikke som noe ukjent
+  const gitt = raw.map((r, j) => (r.k.fjaer ? j : -1)).filter(j => j >= 0);
+  const st = ks.map(k => k.fjaer ? 0 : (k.slag === 'k' || k.slag === 'tau') ? (k.fn > 0 ? 1 : 0) : 1), lam = new Float64Array(m); let good = false;
   for (let it = 0; it < 9; it++) {
     const P = [], R = [], myk = []; ks.forEach((k, i) => { const r = k._r; if (!st[i]) return; if (k.slag === 'k') { if (st[i] === 1) { P.push([[r, 1]], [[r + 1, 1]]); R.push(r, r + 1); } else { myk.push(P.length + 1); P.push([[r, 1], [r + 1, st[i] === 2 ? k.mu : -k.mu]], [[r + 1, 1]]); R.push(r, r + 1); } } else { const c = k.slag === 'tau' ? 1 : k.slag === 'feste' ? 3 : 2; for (let q = 0; q < c; q++) { P.push([[r + q, 1]]); R.push(r + q); } } });
     const z = P.length, N = z + 3 * nb, K = new Float64Array(N * N), b = new Float64Array(N); if (!z) return false;
     for (let i = 0; i < z; i++) { for (let j = 0; j < z; j++) { let q = 0; for (const [c, v] of P[j]) q += C[R[i] * m + c] * v; K[i * N + j] = q; } for (let e = 0; e < 3 * nb; e++) K[i * N + z + e] = A[e * m + R[i]]; }
     for (const i of myk) K[i * N + i] += 3000; // den som glir, kan så vidt gi etter, ellers går ikke likevekten alltid opp
     for (let e = 0; e < 3 * nb; e++) { for (let j = 0; j < z; j++) { let q = 0; for (const [c, v] of P[j]) q += A[e * m + c] * v; K[(z + e) * N + j] = q; } K[(z + e) * N + z + e] = -1e-9; b[z + e] = rhs0[e]; }
-    if (!lu(K, b, N)) return false; lam.fill(0); for (let j = 0; j < z; j++) for (const [c, v] of P[j]) lam[c] += b[j] * v;
+    for (const j of gitt) { for (let i = 0; i < z; i++) b[i] -= C[R[i] * m + j] * raw[j].v; for (let e = 0; e < 3 * nb; e++) b[z + e] -= A[e * m + j] * raw[j].v; }
+    if (!lu(K, b, N)) return false; lam.fill(0); for (const j of gitt) lam[j] = raw[j].v; for (let j = 0; j < z; j++) for (const [c, v] of P[j]) lam[c] += b[j] * v;
     let ch = false, big = 0; for (let j = 0; j < m; j++) big = Math.max(big, Math.abs(lam[j]));
-    ks.forEach((k, i) => { const r = k._r; if (k.slag !== 'k' && k.slag !== 'tau') return; if (st[i] && lam[r] < -1e-6 * big) { st[i] = 0; ch = true; return; } if (!st[i]) { let g = 0; for (let j = 0; j < m; j++) g += C[r * m + j] * lam[j]; for (let e = 0; e < 3 * nb; e++) g += A[e * m + r] * b[z + e]; if (g < -1e-6 * big && it < 6) { st[i] = 1; ch = true; } return; } if (k.slag === 'k' && st[i] > 1 && it < 6 && Math.abs(lam[r + 1]) < k.mu * lam[r] * .97) { st[i] = 1; ch = true; return; } /* den trengte ikke gli likevel */ if (k.slag === 'k' && st[i] === 1 && Math.abs(lam[r + 1]) > k.mu * lam[r] * 1.0001 + 1e-9 * big) { st[i] = lam[r + 1] > 0 ? 2 : 3; ch = true; } });
+    ks.forEach((k, i) => { const r = k._r; if (k.fjaer || (k.slag !== 'k' && k.slag !== 'tau')) return; if (st[i] && lam[r] < -1e-6 * big) { st[i] = 0; ch = true; return; } if (!st[i]) { let g = 0; for (let j = 0; j < m; j++) g += C[r * m + j] * lam[j]; for (let e = 0; e < 3 * nb; e++) g += A[e * m + r] * b[z + e]; if (g < -1e-6 * big && it < 6) { st[i] = 1; ch = true; } return; } if (k.slag === 'k' && st[i] > 1 && it < 6 && Math.abs(lam[r + 1]) < k.mu * lam[r] * .97) { st[i] = 1; ch = true; return; } /* den trengte ikke gli likevel */ if (k.slag === 'k' && st[i] === 1 && Math.abs(lam[r + 1]) > k.mu * lam[r] * 1.0001 + 1e-9 * big) { st[i] = lam[r + 1] > 0 ? 2 : 3; ch = true; } });
     if (!ch) { good = true; break; }
   }
   if (!good) return false;
   // Sjekk at likevekten faktisk holder før noe tas i bruk
   let e2 = 0, r2 = 0; for (let i = 0; i < 3 * nb; i++) { let q = -rhs0[i]; for (let j = 0; j < m; j++) q += A[i * m + j] * lam[j]; e2 += q * q; r2 += rhs0[i] ** 2; } let tot = 0; for (let j = 0; j < m; j++) tot += lam[j] ** 2; if (!(e2 <= 1e-6 * (r2 + tot * 1e-2))) return false;
-  for (const k of ks) { const r = k._r; if (k.slag === 'k') { k.fn = Math.max(0, lam[r]); k.ft = lam[r + 1]; } else if (k.slag === 'tau') k.fn = Math.max(0, lam[r]); else { k.fx = lam[r]; k.fy = lam[r + 1]; if (k.slag === 'feste') k.m = lam[r + 2]; } }
+  for (const k of ks) { const r = k._r; if (k.slag === 'k') { k.fn = Math.max(0, lam[r]); k.ft = lam[r + 1]; } else if (k.fjaer) continue; else if (k.slag === 'tau') k.fn = Math.max(0, lam[r]); else { k.fx = lam[r]; k.fy = lam[r + 1]; if (k.slag === 'feste') k.m = lam[r + 2]; } }
   return true;
 }
 const dyn_ = t => t && t.dyn, proxy = () => ({});

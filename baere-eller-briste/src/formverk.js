@@ -2,7 +2,8 @@
 // Hvert verktøy har ned, flytt, opp og tegn, og låner magneten og målene av Verktoy (v). Geometrien ligger i lag.js.
 import * as G from './geom.js';
 import * as L from './lag.js';
-import { lengde, grader, vekt, prosent } from './tall.js';
+import { lengde, grader, vekt, prosent, tall, kraft } from './tall.js';
+export const stivhet = k => (k < 950 ? `${tall(k, 2)}\u00a0N/m` : k < 9.5e5 ? `${tall(k / 1e3, 2)}\u00a0N/mm` : `${tall(k / 1e6, 2)}\u00a0kN/mm`);
 
 let FONT = null, henter = null; export const hentFont = () => FONT ? Promise.resolve(FONT) : (henter ||= import('./bokstaver.js').then(m => { if (globalThis.app) globalThis.app.font = m.BOKSTAVER; return (FONT = m.BOKSTAVER); }));
 const X = (v, p) => v.app.sk(p[0], p[1]);
@@ -56,6 +57,39 @@ export const NYE = {
     F(v) { const { a, b, app } = v; return Math.min(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * v.k < 12 ? null : L.fagverk(a.x, a.y, b.x, b.y, v.br, app.fagtype, app.felt); },
     opp(v) { const F = this.F(v); return F ? [L.fagverkflate(F, v.w.tol)] : null; },
     tegn(v, x, T) { const { a, b } = v, m = v.snapp || v.svev; if (!a) { if (m) pil({ app: v.app, k: v.k, br: 0 }, x, T, m, m.slag); return; } const F = this.F(v), [p, q] = [X(v, [a.x, a.y]), X(v, [b.x, b.y])]; x.setLineDash([2, 5]); x.strokeStyle = T.dempet; x.lineWidth = 1; x.strokeRect(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])); x.setLineDash([]); if (!F) return; const l = F.staver.reduce((s, [c, d]) => s + Math.hypot(c[0] - d[0], c[1] - d[1]), 0); visForm(v, x, T, F.staver.map(s => G.stroke(s, v.br, v.w.tol)[0]), l * v.br * .97, [`${lengde(Math.abs(b.x - a.x))} × ${lengde(Math.abs(b.y - a.y))}`, `${F.n} felt`], F.staver); },
+  },
+  // Dra ut fra midten. Hjulet får tenner som passer til alle andre hjul, og smetter på plass når det kommer inntil et annet
+  tannhjul: {
+    modul: v => v.w.bredde * .0092, ned(v, p) { v.a = v.magnet(p); v.b = { ...v.a, r: 0 }; return true; }, flytt(v, p) { v.b = { x: p.x, y: p.y, r: Math.hypot(p.x - v.a.x, p.y - v.a.y) }; },
+    hjul(v, a = v.a, r = v.b?.r || 0) {
+      const m = this.modul(v), z = Math.max(9, Math.min(72, Math.round(2 * Math.max(r, m * 8) / m))), o = { x: a.x, y: a.y, z, m, f: Math.PI / 2 }; let best = null; for (const t of v.w.ting) { if (!t.tann || Math.abs(t.tann.m - m) > m * .01) continue; const d = (z + t.tann.z) * m / 2, dx = a.x - t.x, dy = a.y - t.y, l = Math.hypot(dx, dy) || 1e-9, e = Math.abs(l - d); if (e < (best?.e ?? Math.max(m * 2.2, 14 / v.k))) best = { t, e, d, dx: dx / l, dy: dy / l }; }
+      if (best) { const { t, d } = best; o.x = t.x + best.dx * d; o.y = t.y + best.dy * d; o.f = L.inngrep({ x: t.x, y: t.y, z: t.tann.z, f: t.tann.f + t.a }, o); o.med = t; } return o;
+    },
+    opp(v) { v.app.byggTannhjul(this.hjul(v)); return null; },
+    tegn(v, x, T) { const m = v.a || v.snapp || v.svev; if (!m || (!v.a && v.app.modus !== 'bygger')) return; const o = this.hjul(v, m, v.a ? v.b.r : 0), f = G.translate(L.tannhjul(o.z, o.m, o.f), o.x, o.y); visForm(v, x, T, [f], G.area(f), [`${o.z} tenner`, o.med ? `${tall(o.z / o.med.tann.z, 2)} : 1` : `Ø ${lengde(o.z * o.m)}`]); if (o.med) { x.strokeStyle = T.na; x.lineWidth = 1; x.setLineDash([9, 4, 2, 4]); x.beginPath(); x.moveTo(...X(v, [o.med.x, o.med.y])); x.lineTo(...X(v, [o.x, o.y])); x.stroke(); x.setLineDash([]); } },
+  },
+  // En bolt som går rundt av seg selv
+  motor: {
+    ned(v, p) { v.a = v.b = this._pkt(v, p); return true; }, flytt(v, p) { v.a = v.b = this._pkt(v, p); },
+    _pkt(v, p) { const r = (p.beroring ? 26 : 15) / v.k; let b = null, bd = r; for (const l of v.w.ledd) if (l.type === 'bolt' && !l.laast) { const d = Math.hypot(l.x - p.x, l.y - p.y); if (d < bd) { bd = d; b = l; } } return b ? { x: b.x, y: b.y, ledd: b, slag: 'hjorne' } : v.magnet(p); },
+    opp(v) { const { a, app } = v; if (a.ledd) app.endreLedd(a.ledd, { fart: app.motorfart }); else app.ledd({ type: 'bolt', x: a.x, y: a.y, fart: app.motorfart }); return null; },
+    tegn(v, x, T) {
+      const s = v.svev, q = v.a || (s ? this._pkt(v, s) : null); if (!q) return; const [u, w] = X(v, [q.x, q.y]), mot = v.app.motorfart > 0, kan = q.ledd || v.w.ting.some(t => t.type === 'del' && v.w._b(t, q.x, q.y)), f = kan ? T.na : T.dempet; ring(x, u, w, 11, f, 2); x.lineWidth = 3; x.beginPath(); x.arc(u, w, 18, -.4, 4.1); x.stroke();
+      const e = mot ? -.4 : 4.1, d = mot ? -1 : 1, ex = u + 18 * Math.cos(e), ey = w + 18 * Math.sin(e), tx = -Math.sin(e) * d, ty = Math.cos(e) * d; x.fillStyle = f; x.beginPath(); x.moveTo(ex + tx * 9, ey + ty * 9); x.lineTo(ex + Math.cos(e) * 6, ey + Math.sin(e) * 6); x.lineTo(ex - Math.cos(e) * 6, ey - Math.sin(e) * 6); x.closePath(); x.fill();
+      v.app.lapp({ sx: u + 10, sy: w, beroring: q.beroring }, [!kan ? 'Motoren må sitte i en del' : q.ledd ? (q.ledd.fart ? 'Ny fart' : 'Bolten blir motor') : 'Motor'], !kan, true);
+    },
+  },
+  // Trykker når den klemmes og drar når den strekkes
+  fjaer: {
+    ned(v, p) { v.a = v.magnet(p); v.b = { ...v.a }; return true; }, flytt(v, p) { v.b = v.magnet(p, v.a); },
+    opp(v) { const { a, b, app } = v; if (Math.hypot(b.x - a.x, b.y - a.y) * v.k > 14) { const S = app.speiler ? app.speilX : null, k = app.fjaerk(), lengde = Math.hypot(b.x - a.x, b.y - a.y) * app.spenn; app.ledd({ type: 'tau', a: [a.x, a.y], b: [b.x, b.y], k, lengde }, S !== null && Math.abs(a.x - S) + Math.abs(b.x - S) > 1e-6 ? { type: 'tau', a: [2 * S - a.x, a.y], b: [2 * S - b.x, b.y], k, lengde } : null); } return null; },
+    tegn(v, x, T) { const { a, b } = v, m = v.snapp || v.svev; if (!a) { if (m) pil({ app: v.app, k: v.k, br: 0 }, x, T, m, m.slag); return; } const p = X(v, [a.x, a.y]), q = X(v, [b.x, b.y]), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / l, uy = (q[1] - p[1]) / l, R = Math.min(9, l * .16), n = Math.max(3, Math.min(16, Math.round(l / 13))); x.strokeStyle = T.na; x.lineWidth = 2; x.beginPath(); x.moveTo(...p); for (let i = 0; i <= n * 8; i++) { const t = i / n / 8, y = R * Math.sin(t * n * 6.283), s = l * (.1 + .8 * t); x.lineTo(p[0] + ux * s - uy * y, p[1] + uy * s + ux * y); } x.lineTo(...q); x.stroke(); const D = Math.hypot(b.x - a.x, b.y - a.y), k = v.app.fjaerk(), e = D * (1 - v.app.spenn), F = k * Math.abs(e); v.app.lapp(v.p, [lengde(D), ...(e ? [`${e > 0 ? 'trekker' : 'dytter'} ${kraft(F)}`, `${tall(.5 * k * e * e)}\u00a0J`] : [stivhet(k)]), ...v.arm(a.y > b.y ? a : b)]); },
+  },
+  // Tegner veien et punkt går
+  penn: {
+    _finn(v, p) { const r = (p.beroring ? 22 : 11) / v.k; return v.w.penner.find(q => { const s = v.w._ver(q.t, q.l); return Math.hypot(s[0] - p.x, s[1] - p.y) < r; }); },
+    ned(v, p) { v.a = p; v.b = p; return true; }, flytt(v, p) { v.b = p; }, opp(v, p) { v.app.settPenn(p, this._finn(v, p)); return null; },
+    tegn(v, x, T) { const p = v.a ? v.p : v.svev; if (!p) return; const g = this._finn(v, p), t = v.w.pick(p.x, p.y), kan = g || (t?.dyn && t.type !== 'presse'); ring(x, p.sx, p.sy, 6, kan ? T.na : T.dempet, 2); v.app.lapp(p, [g ? 'Ta bort pennen' : kan ? 'Penn' : 'Sett den på noe som rører seg'], false, !v.a); },
   },
   // Ord som blir til stoff
   skriv: {

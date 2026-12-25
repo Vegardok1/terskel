@@ -47,6 +47,17 @@ export function fagverk(x0, y0, x1, y1, w, type = 'trekant', antall = 0) {
 // Alt i ett stykke, med litt ekstra stoff i knutene der stavene møtes i spisse vinkler
 export function fagverkflate(F, tol) { const c = [...F.staver.map(s => G.stroke(s, F.w, tol)[0]), ...F.knuter.map(k => G.circle(k[0], k[1], F.w * .78, 26))]; return G.union(c[0], c.slice(1), tol).reduce((a, b) => (G.area(b) > G.area(a) ? b : a)); }
 
+// ---------- tannhjul ----------
+// Evolventtenner med 20° trykkvinkel, som i ekte girkasser: kraften mellom to hjul går langs samme linje hele tiden, og hjulene går jevnt.
+// z tenner, modul m (delingsdiameteren er z·m), f er vinkelen til midten av den første tannen. klaring er hvor mye som skal være ledig mellom tennene, i moduler.
+export function tannhjul(z, m, f = 0, { klaring = .05, hull = true } = {}) {
+  const r = z * m / 2, a0 = PI / 9, rb = r * Math.cos(a0), ra = r + m, rf = Math.max(r - 1.25 * m, m), inv = a => Math.tan(a) - a, halv = PI / 2 / z - klaring / z + inv(a0), th = q => halv - inv(Math.acos(Math.min(1, rb / q))), rs = Math.max(rb, rf + m * .22), n = 6, ut = [], P = (q, v) => ut.push([q * Math.cos(v), q * Math.sin(v)]);
+  for (let i = 0; i < z; i++) { const c = f + 2 * PI * i / z, b = Math.min(th(rs) + .16 * m / rs, PI / z * .98); P(rf, c - b); for (let k = 0; k < n; k++) { const q = rs + (ra - rs) * k / (n - 1); P(q, c - th(q)); } for (let k = n - 1; k >= 0; k--) { const q = rs + (ra - rs) * k / (n - 1); P(q, c + th(q)); } P(rf, c + b); }
+  const F = [ut], R = rf * .62; if (hull && z >= 18) { const k = z >= 40 ? 6 : 5, h = Math.min((rf - 2.2 * m - rf * .26) / 2 * .86, PI * R / k * .66); if (h > m * .7) for (let i = 0; i < k; i++) F.push(G.circle(R * Math.cos(f + (i + .5) * 2 * PI / k), R * Math.sin(f + (i + .5) * 2 * PI / k), h, 30)[0].reverse()); } return F;
+}
+// Hvordan det andre hjulet må stå for å gå inn i det første: b er tannhjulet i (x, y) med z tenner, og a alt står der. Gir vinkelen f til b.
+export function inngrep(a, b) { const v = Math.atan2(b.y - a.y, b.x - a.x), u = (v - a.f) * a.z / 2 / PI, brok = u - Math.floor(u); return v + PI + (brok - .5) * 2 * PI / b.z * 1; }
+
 // ---------- bokstaver ----------
 // Teksten som flater, med underkanten i y = 0 og venstre kant i x = 0. h: høyden på store bokstaver.
 // sammen: bokstavene rykkes inntil hverandre og prikker får en liten hals, så hele ordet er ett stykke.
