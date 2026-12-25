@@ -148,6 +148,8 @@ class App {
   }
   regnSvar(q, tekst) { const O = this.regnO, v = O.m.lesSvar(tekst); q.svart = tekst; const for_ = q.rett; q.rett = v === null ? null : O.m.riktig(q, v); q.tips = q.rett === false ? O.m.tips(q, v) : ''; if (q.rett && !for_) { this.lyd.klikk('stjerne'); if (!q.vist && !q.bom) { const n = (this.framgang.regn?.n || 0) + 1; this.framgang = { ...this.framgang, regn: { n } }; this.trygt(() => this.L.sett('framgang', this.framgang)); } } else if (q.rett === false) { q.bom = true; this.lyd.klikk('feil'); } this.ui.visRegn(O); this.ui.regnB?.querySelectorAll('.deler > li')[O.sporsmal.indexOf(q)]?.scrollIntoView({ block: 'nearest' }); }
   regnSlipp() { const O = this.regnO; if (!O) return; O.slapp = true; O.t0 = null; if (O.diagram) { this.diagramId = this.S.w.ting.find(t => t.type === 'del')?.id; this._dplass = true; this.tilpass(); } else this.krefter = O.type === 'tau'; if (this.modus !== 'gar') this.slipp(); this.ui.visRegn(O); }
+  // Hvor sterke fargene blir: forskjellen på største og minste spenning, målt mot strekkfastheten. De aller høyeste toppene teller ikke
+  _lysmaks(t) { if (!t?.fem || !t._s) return 0; const n = performance.now(); if (this._lm?.t === t && n - this._lm.n < 220) return this._lm.v; const f = t.fem, S = t._s, ref = t.mat.fy || t.mat.ft, L = [], d = Math.max(1, Math.floor(f.n / 300)); for (let i = 0; i < f.n; i += d) L.push(Math.hypot(S[3 * i] - S[3 * i + 1], 2 * S[3 * i + 2])); L.sort((a, b) => a - b); this._lm = { t, n, v: (L[Math.floor(L.length * .95)] || 0) / ref }; return this._lm.v; }
   // Et bord uten skråstag: si fra at det ville svaiet i virkeligheten, én gang per slipp
   _svaiSjekk(w) {
     if (this.side !== 'benk' || this.regnO || this.gaudi || w.tid < 1.5 || w.tid > 4 || this._svaiFor === w || this.S.sprekker.length || w.skjelv) return; this._svaiFor = w; this.svaiVed = null; let v = null; for (const t of w.ting) if (t.type === 'del') { try { const r = w.svai(t); if (r && r.mu > (this.ryker ? .02 : 1) && (!v || r.mu > v.r.mu)) v = { t, r }; } catch { /* bare et råd */ } } if (!v) return; this.svaiVed = v.r.kg / v.r.mu; if (this.ryker || !this.ui.kort.hidden) return;
@@ -183,7 +185,7 @@ class App {
   _folsomhet(dt) {
     if (this.o.visning !== 'lys' || this.folsom === false) { this.o.styrke = 1; return; } let m = this._mest; if (!m && this.modus === 'bygger') { let b = null; for (const t of this.S.w.ting) if (t.fem && t._pm > (b?._pm || 0)) b = t; m = b && { t: { maks: b._pm, mat: b.mat } }; } if (!m || !(m.t.maks > .0006)) return; // samme farge mens du skjærer som når du slipper
    
-    const lys = Math.max(m.t.maks, Math.abs(m.sig) / (m.t.mat.fy || m.t.mat.ft)) /* betong tåler mye trykk, men fargene følger spenningen, ikke styrken */, maal = klem((1.3 + 1.3 * Math.min(1, lys / .3)) / (lys * m.t.mat.orden), 1, 20), s = this.o.styrke || 1, n = s * (maal / s) ** (1 - Math.exp(-dt / (maal < s ? .25 : .7))); if (Math.abs(n / s - 1) > 2e-4) { this.o.styrke = Math.abs(n / maal - 1) < .004 ? maal : n; this.rordBilde(80); }
+    const lys = Math.max(m.t.maks, this._lysmaks(m.t)) /* betong tåler mye trykk, men fargene følger spenningen, ikke styrken */, maal = klem((1.3 + 1.3 * Math.min(1, lys / .3)) / (lys * m.t.mat.orden), 1, 20), s = this.o.styrke || 1, n = s * (maal / s) ** (1 - Math.exp(-dt / (maal < s ? .25 : .7))); if (Math.abs(n / s - 1) > 2e-4) { this.o.styrke = Math.abs(n / maal - 1) < .004 ? maal : n; this.rordBilde(80); }
   }
   tegn(naa, dt) {
     if (this.gjensyn) { this._tegnGjensyn(dt); return; }
