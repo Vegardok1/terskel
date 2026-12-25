@@ -29,7 +29,9 @@ export function mesh(f, opts = {}) {
     }
     if (L < h * 7) { const v = Math.max(h * .07, L / 18); for (const p of r) src.push([p[0], p[1], v]); }
   }
-  const size = (x, y) => { let s = h; for (const q of src) { const d = Math.abs(x - q[0]) + Math.abs(y - q[1]); if (d < 4 * h) { const e = q[2] + .3 * Math.hypot(x - q[0], y - q[1]); if (e < s) s = e; } } return s; };
+  // Kildene ligger i ruter på 4h, så det går fort også når formen har hundrevis av hull
+  const kr = new Map(), kc = 4 * h, kn = (x, y) => Math.floor(x / kc) * 73856093 + Math.floor(y / kc); for (const q of src) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = kn(q[0] + i * kc, q[1] + j * kc), g = kr.get(k); g ? g.push(q) : kr.set(k, [q]); }
+  const size = (x, y) => { let s = h; const nær = kr.get(kn(x, y)); if (nær) for (const q of nær) { const d = Math.abs(x - q[0]) + Math.abs(y - q[1]); if (d < 4 * h) { const e = q[2] + .3 * Math.hypot(x - q[0], y - q[1]); if (e < s) s = e; } } return s; };
 
   // Randen deles i biter som følger størrelsen
   const X = [], Y = []; let segs = [];

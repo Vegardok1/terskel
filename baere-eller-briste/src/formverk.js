@@ -1,0 +1,99 @@
+// Verktøyene som lager hele former for deg: bue, fri form, fagverk, skrift, runde hjørner og mønster.
+// Hvert verktøy har ned, flytt, opp og tegn, og låner magneten og målene av Verktoy (v). Geometrien ligger i lag.js.
+import * as G from './geom.js';
+import * as L from './lag.js';
+import { lengde, grader, vekt, prosent } from './tall.js';
+
+let FONT = null, henter = null; export const hentFont = () => FONT ? Promise.resolve(FONT) : (henter ||= import('./bokstaver.js').then(m => { if (globalThis.app) globalThis.app.font = m.BOKSTAVER; return (FONT = m.BOKSTAVER); }));
+const X = (v, p) => v.app.sk(p[0], p[1]);
+const vei = (v, x, f) => { for (const r of f) { r.forEach((p, i) => { const q = X(v, p); i ? x.lineTo(...q) : x.moveTo(...q); }); x.closePath(); } };
+// Det som er i ferd med å bli til: fylt med materialet, rødt når det blir for tungt
+function visForm(v, x, T, flater, areal, tekst, midt = []) {
+  const { app } = v, C = app.matfarge(), over = app.overVekt(areal), S = app.speiler && v.v !== 'skriv' ? app.speilX : null, alle = S === null ? flater : [...flater, ...flater.map(f => L.speil(f, S))], A = S === null || flater.some(f => { const b = G.bounds(f); return b[0] < S && b[2] > S; }) ? areal : 2 * areal;
+  x.beginPath(); for (const f of alle) vei(v, x, f); x.fillStyle = over ? T.bruddsvak : C.fyll; x.fill(midt.length ? 'nonzero' : 'evenodd'); if (!midt.length) { x.strokeStyle = over ? T.brudd : C.strek; x.lineWidth = 1.5; x.stroke(); }
+  else { x.setLineDash([9, 4, 2, 4]); x.strokeStyle = over ? T.brudd : C.strek; x.lineWidth = 1; x.beginPath(); for (const [a, b] of midt) { x.moveTo(...X(v, a)); x.lineTo(...X(v, b)); } x.stroke(); x.setLineDash([]); }
+  app.lapp(v.p, [...tekst, vekt(app.vektAv(A))], over); app.anslag = app.vektAv(A);
+}
+function ring(x, u, w, r, farge, h = 1.5) { x.strokeStyle = farge; x.lineWidth = h; x.beginPath(); x.arc(u, w, r, 0, 7); x.stroke(); }
+const pil = (v, x, T, q, slag) => { const [u, w] = X(v, [q.x, q.y]); ring(x, u, w, Math.max(2, v.br * v.k / 2), v.app.matfarge().strek, 1.2); x.strokeStyle = T.na; x.lineWidth = 1.5; x.beginPath(); if (slag === 'hjorne') x.rect(u - 5, w - 5, 10, 10); else { x.moveTo(u - 6, w); x.lineTo(u + 6, w); x.moveTo(u, w - 6); x.lineTo(u, w + 6); } x.stroke(); };
+// Hvor langt kan enden forlenges ned i det den står på, så den ikke blir stående på et hjørne?
+const nedI = (v, p, ux, uy, maks) => { const t = v.w.ting.filter(t => t.type === 'fast'); let e = 0; for (let i = 1; i <= 8; i++) { const s = maks * i / 8, q = [p[0] + ux * s, p[1] + uy * s]; if (!t.some(t => v.w._i(t, ...q))) { if (i > 2 && !e) return 0; if (e) break; } else e = s; } return e; };
+
+export const NYE = {
+  // Tegn omtrent, så blir buen perfekt. Går du helt rundt, blir det en ring.
+  bue: {
+    ned(v, p) { v.a = v.magnet(p); v.b = { ...v.a }; v.pts = [[v.a.x, v.a.y]]; v.B = null; return true; },
+    flytt(v, p) {
+      const l = v.pts[v.pts.length - 1]; if (Math.hypot(p.x - l[0], p.y - l[1]) * v.k > 3) v.pts.push([p.x, p.y]); const P = v.pts; let s = 0; for (let i = 1; i < P.length; i++) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (s * v.k < 14) { v.B = null; return; }
+      const e = v.magnet(p); if (!p.alt && v.app.magnet && Math.abs(e.y - v.a.y) * v.k < 9) e.y = v.a.y; v.b = e; const fra = v.B?.v; v.B = L.finnBue(P, [v.a.x, v.a.y], [e.x, e.y]); if (v.B && fra !== v.B.v && [Math.PI, Math.PI / 2].includes(v.B.v)) v.app.lyd.klikk('tegn');
+    },
+    flate(v) { const B = v.B; if (!B) return null; let f = [0, 0]; if (!B.ring) { const s = B.side, t = a => [-s * -Math.sin(a), -s * Math.cos(a)], a1 = B.a0 + s * B.v, u = t(B.a0), w = t(a1), m = v.br * .9; f = [nedI(v, B.a, u[0], u[1], m), nedI(v, B.b, -w[0], -w[1], m)]; } return L.bueflate(B, v.br, Math.max(v.w.tol * .4, .15 / v.k), f); },
+    opp(v) { const f = this.flate(v); return f ? [f] : null; },
+    tegn(v, x, T) {
+      const { B, a } = v, m = v.snapp || v.svev; if (!a) { if (m) pil(v, x, T, m, m.slag); return; } if (!B) return; const f = this.flate(v), A = B.R * B.v * v.br; if (!f) return; visForm(v, x, T, [f], A, B.ring ? [`Ø ${lengde(2 * B.R)}`] : [`R ${lengde(B.R)}`, grader(B.v)]);
+      const [u, w] = X(v, [B.x, B.y]); x.strokeStyle = T.dempet; x.lineWidth = 1; x.beginPath(); x.moveTo(u - 5, w); x.lineTo(u + 5, w); x.moveTo(u, w - 5); x.lineTo(u, w + 5); if (!B.ring) { x.setLineDash([3, 4]); x.moveTo(...X(v, B.a)); x.lineTo(u, w); x.lineTo(...X(v, B.b)); } x.stroke(); x.setLineDash([]);
+    },
+  },
+  // Trykk punkt for punkt. Formen lukkes når du kommer tilbake til det første.
+  form: {
+    ned(v, p) { v.F ||= []; const l = v.F[v.F.length - 1]; v.a = this._pkt(v, p, l); v.b = v.a; return true; },
+    _pkt(v, p, l) { const f = v.F?.[0], r = (p.beroring ? 22 : 12) / v.k; if (v.F?.length > 2 && Math.hypot(f.x - p.x, f.y - p.y) < r) return { ...f, lukk: true }; return v.magnet(p, l || null); },
+    flytt(v, p) { v.a = v.b = this._pkt(v, p, v.F[v.F.length - 1]); },
+    opp(v) {
+      const { F, a, app } = v, l = F[F.length - 1]; if (a.lukk || (F.length > 2 && l && Math.hypot(l.x - a.x, l.y - a.y) * v.k < 5)) return this.lukk(v); if (l && Math.hypot(l.x - a.x, l.y - a.y) * v.k < 5) return null; F.push({ x: a.x, y: a.y }); app.lyd.klikk('tegn'); app.ui._valg(); return null;
+    },
+    lukk(v) { const F = v.F || []; v.F = null; v.app.ui._valg(); if (F.length < 3) return null; let r = F.map(p => [p.x, p.y]); const deler = G.union([r], [[r]], v.w.tol).filter(f => G.area(f) > (v.w.bredde * .004) ** 2); return deler.length ? deler : null; },
+    angre(v) { if (!v.F?.length) return false; v.F.pop(); if (!v.F.length) v.F = null; v.app.ui._valg(); v.app.rordBilde(); return true; },
+    tegn(v, x, T) {
+      const F = v.F || [], s = v.svev, m = v.a || (s ? this._pkt(v, s, F[F.length - 1]) : null), C = v.app.matfarge(); if (!F.length) { if (m) pil({ ...v, br: 0, k: v.k, app: v.app }, x, T, m, m.slag); return; }
+      const P = [...F.map(p => [p.x, p.y]), ...(m && !m.lukk ? [[m.x, m.y]] : [])], S = v.app.speiler ? v.app.speilX : null; for (const Q of S === null ? [P] : [P, P.map(p => [2 * S - p[0], p[1]])]) { x.beginPath(); Q.forEach((p, i) => (i ? x.lineTo(...X(v, p)) : x.moveTo(...X(v, p)))); x.closePath(); x.fillStyle = C.fyll; x.fill(); x.strokeStyle = C.strek; x.lineWidth = 1.5; x.beginPath(); Q.forEach((p, i) => (i ? x.lineTo(...X(v, p)) : x.moveTo(...X(v, p)))); x.stroke(); }
+      F.forEach((p, i) => { const [u, w] = X(v, [p.x, p.y]); x.fillStyle = T.bak; x.strokeStyle = T.na; x.lineWidth = 1.5; x.beginPath(); i ? x.rect(u - 3.5, w - 3.5, 7, 7) : x.arc(u, w, m?.lukk ? 9 : 5.5, 0, 7); x.fill(); x.stroke(); }); const l = F[F.length - 1], A = P.length > 2 ? Math.abs(G.ringArea(P)) * (S === null ? 1 : 2) : 0; if (m) v.app.lapp(v.a ? v.p : s, m.lukk ? ['Lukk formen', vekt(v.app.vektAv(A))] : [lengde(Math.hypot(m.x - l.x, m.y - l.y)), ...(A ? [vekt(v.app.vektAv(A))] : [])], A && v.app.overVekt(A)); if (A) v.app.anslag = v.app.vektAv(A);
+    },
+  },
+  // Dra ut en ramme, og fagverket fyller den
+  fagverk: {
+    ned(v, p) { v.a = v.magnet(p); v.b = { ...v.a }; return true; }, flytt(v, p) { v.b = v.magnet(p, v.a, 'boks'); },
+    F(v) { const { a, b, app } = v; return Math.min(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * v.k < 12 ? null : L.fagverk(a.x, a.y, b.x, b.y, v.br, app.fagtype, app.felt); },
+    opp(v) { const F = this.F(v); return F ? [L.fagverkflate(F, v.w.tol)] : null; },
+    tegn(v, x, T) { const { a, b } = v, m = v.snapp || v.svev; if (!a) { if (m) pil({ app: v.app, k: v.k, br: 0 }, x, T, m, m.slag); return; } const F = this.F(v), [p, q] = [X(v, [a.x, a.y]), X(v, [b.x, b.y])]; x.setLineDash([2, 5]); x.strokeStyle = T.dempet; x.lineWidth = 1; x.strokeRect(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])); x.setLineDash([]); if (!F) return; const l = F.staver.reduce((s, [c, d]) => s + Math.hypot(c[0] - d[0], c[1] - d[1]), 0); visForm(v, x, T, F.staver.map(s => G.stroke(s, v.br, v.w.tol)[0]), l * v.br * .97, [`${lengde(Math.abs(b.x - a.x))} × ${lengde(Math.abs(b.y - a.y))}`, `${F.n} felt`], F.staver); },
+  },
+  // Ord som blir til stoff
+  skriv: {
+    ned(v, p) { v.a = v.magnet(p); v.b = { ...v.a }; return true; }, flytt(v, p) { v.b = v.magnet(p, v.a, 'boks'); },
+    ord(v) { const { app } = v; if (!FONT) { hentFont().then(() => app.rordBilde()); return null; } const n = app.ord + '|' + app.ordHelt; if (this.n !== n) { this.n = n; try { this.f = L.skrift(app.ord, 1, FONT, { sammen: app.ordHelt }); } catch { this.f = []; } this.b = this.f.length ? this.f.map(G.bounds).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) : null; } return this.b && this; },
+    flater(v, a = v.a, b = v.b) { const O = this.ord(v); if (!O) return null; const W = Math.abs(b.x - a.x), H = Math.abs(b.y - a.y), dra = Math.hypot(W, H) * v.k > 14, B = O.b[2] - O.b[0]; let s = dra ? Math.max(W / B, H / (O.b[3] - O.b[1])) : .55 * v.w.bredde / B; if (!dra) s = Math.min(s, .22 * v.w.bredde); const x = dra ? (b.x >= a.x ? a.x : a.x - B * s) : a.x - B * s / 2, y = dra ? Math.min(a.y, b.y) : a.y; return O.f.map(f => G.translate(G.scale(f, s), x - O.b[0] * s, y - O.b[1] * s)); },
+    opp(v) { const f = this.flater(v); if (!f) v.app.ui.si(v.app.ord.trim() ? 'De tegnene finnes ikke i skriften. Prøv bokstaver og tall.' : 'Skriv noe i feltet først.'); return f; },
+    tegn(v, x, T) { const m = v.a || v.snapp || v.svev; if (!m || (!v.a && v.app.modus !== 'bygger')) return; const f = this.flater(v, m, v.a ? v.b : m); if (!f) return; if (v.a) { const b = f.map(G.bounds); visForm(v, x, T, f, f.reduce((s, q) => s + G.area(q), 0), [lengde(Math.max(...b.map(q => q[2])) - Math.min(...b.map(q => q[0])))]); return; } x.beginPath(); for (const q of f) vei(v, x, q); x.fillStyle = v.app.matfarge().fyll; x.globalAlpha = .6; x.fill('evenodd'); x.globalAlpha = 1; x.strokeStyle = v.app.matfarge().strek; x.lineWidth = 1; x.stroke(); },
+  },
+  // Et hjørne blir rundt. Innvendige hjørner er der ting ryker, så dette er det billigste som finnes av styrke.
+  rund: {
+    _finn(v, p) { const r = (p.beroring ? 34 : 20) / v.k; let best = null, bd = r; for (const t of v.w.ting) { if ((t.type !== 'del' && t.type !== 'fast') || t.laast) continue; const f = this._flate(v, t), b = f.b; if (p.x < b[0] - r || p.x > b[2] + r || p.y < b[1] - r || p.y > b[3] + r) continue; const inni = v.w._i(t, p.x, p.y) ? .27 * Math.min(b[2] - b[0], b[3] - b[1]) : Infinity; /* midt på en liten del betyr alle, også med en bred finger */ for (const h of f.H) { const e = Math.hypot(h.x - p.x, h.y - p.y), d = e * (h.v < 0 ? .75 : 1); if (e < inni && d < bd) { bd = d; best = { t, f: f.f, h }; } } } return best; },
+    _flate(v, t) { const n = `${t.x}|${t.y}|${t.a}`, m = (this.m ||= new WeakMap()); let q = m.get(t); if (!q || q.n !== n || q.fl !== t.flate) { const f = v.w.verdensflate(t); m.set(t, q = { n, fl: t.flate, f, b: G.bounds(f), H: L.hjorner(f) }); } return q; },
+    ned(v, p) { v.a = p; v.H = this._finn(v, p); v.R = null; if (!v.H) { const t = v.w.pick(p.x, p.y); v.H = t && !t.laast && (t.type === 'del' || t.type === 'fast') ? { t, f: this._flate(v, t).f, alle: true } : null; } if (!v.H) { v.a = null; return false; } return true; },
+    flytt(v, p) { const d = Math.hypot(p.sx - v.a.sx, p.sy - v.a.sy); if (d > 7 && !v.H.alle) { v.R = Math.hypot(p.x - v.H.h.x, p.y - v.H.h.y); const s = v.app.rute() / 2; if (v.app.magnet && !p.alt) v.R = Math.max(s, Math.round(v.R / s) * s); } },
+    _ny(v, H = v.H, R = v.R || v.br) { return H.alle ? L.rundAlle(H.f, R, v.w.tol * .4) : L.rundInntil(H.f, H.h, R, v.w.tol * .4); },
+    opp(v) { const o = this._ny(v); if (!o || (v.H.alle && !o.n)) { v.app.lyd.klikk('feil'); v.app.ui.si(v.H.alle ? 'Ingen skarpe hjørner her.' : 'Det er ikke plass til å runde dette hjørnet.'); return null; } v.app.byttForm(v.H.t, [o.flate]); return null; },
+    tegn(v, x, T) {
+      const s = v.a ? null : v.svev, p = v.a ? v.p : s; if (!p) return; const near = v.a ? v.H : this._finn(v, p) || (t => (t && !t.laast && (t.type === 'del' || t.type === 'fast') ? { t, f: this._flate(v, t).f, alle: true } : null))(v.w.pick(p.x, p.y)); if (!near) return;
+      for (const h of this._flate(v, near.t).H) { const [u, w] = X(v, [h.x, h.y]); ring(x, u, w, 4, h.v < 0 ? T.brudd : T.dempet, 1.5); } if (near.alle) { v.app.lapp(p, [`Alle hjørnene, R ${lengde(v.br)}`], false, true); return; }
+      const o = this._ny(v, near); if (!o) { v.app.lapp(p, ['Ikke plass'], true); return; } x.beginPath(); o.bue.forEach((q, i) => (i ? x.lineTo(...X(v, q)) : x.moveTo(...X(v, q)))); x.strokeStyle = T.bak; x.lineWidth = 5; x.stroke(); x.strokeStyle = T.na; x.lineWidth = 2.5; x.stroke(); v.app.lapp(p, [`R ${lengde(o.R)}`, near.h.v < 0 ? 'innvendig' : 'utvendig'], false, !v.a);
+    },
+  },
+  // Hull i et mønster, som inni et 3D-print eller et bein. Randen blir hel, og boltene får beholde stoffet rundt seg.
+  monster: {
+    _under(v, p) { const t = v.w.pick(p.x, p.y, 'del') || v.w.ting.find(t => t.type === 'del' && !t.laast && v.app.helForm(t) && G.inRing(t.flate[0], ...v.w._lok(t, [p.x, p.y]))); return t && !t.laast ? t : null; },
+    ned(v, p) { const t = this._under(v, p); if (!t) return false; v.a = p; v.b = p; v.M = t; return true; }, flytt(v, p) { v.b = p; },
+    hull(v, t) {
+      const { app, w } = v, hel = app.helForm(t) || w.verdensflate(t), n = [t.id, t.x, t.y, t.a, t.areal, app.monster, app.stoff, v.br, app.utgave].join('|'); if (this.n === n) return this.H; this.n = n; const spar = w.ledd.filter(l => l.a === t || l.b === t).map(l => { const p = l.type === 'tau' ? w._ver(t, l.a === t ? l.la : l.lb) : [l.x, l.y]; return { x: p[0], y: p[1], r: w.boltR * 2.1 }; }); for (const l of t._ml || []) { const p = w._ver(t, [l.x, l.y]); spar.push({ x: p[0], y: p[1], r: Math.max(l.w, v.br * .3) }); }
+      let last = null; if (app.monster === 'bein') { last = lastkart(t, w); if (!last) return (this.H = { hel, H: [], uten: true }); } const A = G.area(hel), lag = s => L.monster(hel, { type: app.monster, rute: v.br, stoff: s, last, spar, tol: Math.max(w.tol * .4, v.br * .008) }), andel = H => 1 - H.reduce((s, h) => s + G.area(h), 0) / A; let s = app.stoff, H = lag(s); if (!H.length) return (this.H = { hel, H, trangt: true }); if (H.length > 190) return (this.H = { hel, H: [], mange: H.length }); // skallet rundt teller også med, så veggene blir litt tynnere til summen stemmer
+      for (let i = 0; i < 3; i++) { const d = andel(H) - app.stoff; if (Math.abs(d) < .012) break; const ny = Math.max(.08, Math.min(.9, s - d * 1.05)); if (Math.abs(ny - s) < .004) break; s = ny; const h = lag(s); if (!h.length) break; H = h; } return (this.H = { hel, H, andel: andel(H) });
+    },
+    opp(v) { const t = v.M, { app } = v; if (!app.w.ting.includes(t)) return null; const q = this.hull(v, t); if (q.uten || !q.H.length) { app.lyd.klikk('feil'); app.ui.si(q.mange ? `Det blir ${q.mange} hull, og det er for mange å regne på. Gjør rutene større.` : q.uten ? 'Slipp den med last på først. Da vet mønsteret hvor det trengs mest.' : 'Rutene er for store for denne delen. Gjør dem mindre.', 4500); return null; } app.leggMonster(t, q.hel, q.H); return null; },
+    tegn(v, x, T) { const p = v.a ? v.b : v.svev; if (!p) return; const t = v.a ? v.M : this._under(v, p); if (!t || !v.w.ting.includes(t)) return; const q = this.hull(v, t); x.beginPath(); vei(v, x, q.hel); x.strokeStyle = T.na; x.lineWidth = 1.5; x.stroke(); if (q.H.length) { x.beginPath(); for (const h of q.H) vei(v, x, h); x.fillStyle = T.bruddsvak; x.fill(); x.lineWidth = 1; x.strokeStyle = T.brudd; x.stroke(); } v.app.lapp(p, q.uten ? ['Slipp den med last først'] : q.trangt ? ['For store ruter'] : q.mange ? [`${q.mange} hull. Gjør rutene større`] : [`${prosent(q.andel)} igjen`, vekt(G.area(q.hel) * q.andel * t.t * t.mat.rho)], !!(q.uten || q.trangt || q.mange), !v.a); },
+  },
+};
+// Hvor hardt stoffet jobbet sist, som et tall fra 0 til 1 i hvert punkt. null når den aldri har båret noe.
+export function lastkart(t, w) {
+  const f = t.fem, s = t._s; if (!f || !s) return null; const n = f.n, V = new Float32Array(n); let m = 0; for (let i = 0; i < n; i++) { const a = s[3 * i], b = s[3 * i + 1], c = s[3 * i + 2]; V[i] = Math.sqrt(a * a - a * b + b * b + 3 * c * c); m = Math.max(m, V[i]); } if (!(m > 1e3)) return null;
+  const topp = Float32Array.from(V).sort()[Math.floor(n * .9)] || m; return (x, y) => { const [a, b] = w._lok(t, [x, y]), e = f.sample(V, 1, a, b); if (!e) return .5; return Math.sqrt(Math.min(1, Math.max(0, e[0]) / topp)); };
+}

@@ -57,6 +57,8 @@ export class Bygg {
     }
     if (n) tauplass(w); return { truffet: n, biter: stk };
   }
+  // Bytter formen til en ting som blir værende der den er
+  form(t, flater) { const { w } = this; let n; if (t.type === 'fast') { w.remove(t); this._ut(t.id); n = flater.map(q => { const a = w.add({ type: 'fast', flate: q }); if (a) this._inn(a, { type: 'fast', flate: q }); return a; }).filter(Boolean); } else n = this._bytt(t, flater); tauplass(w); return n; }
   _bytt(t, flater) { const { w } = this, l0 = w._ver(t, [0, 0]), g = { id: t.id, x: l0[0], y: l0[1], a: t.a }, nye = w.edit(t, flater).filter(Boolean); if (nye.length) { const stor = nye.reduce((a, b) => (b.areal > a.areal ? b : a)); for (const k of ['merke', 'navn', 'uknuselig']) if (t[k] && !stor[k]) stor[k] = t[k]; } this._arv(g, nye); this._byttI(g, nye); return nye; }
 
   // ---------- fjerne og flytte ----------

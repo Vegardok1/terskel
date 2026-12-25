@@ -33,6 +33,9 @@ export function konveks(flate, tol) {
   return P.filter(Boolean).map(p => p.map(i => [X(i), Y(i)]));
 }
 
+// Et gitter med mange små hull støter som om hullene var tette. Ingenting stort nok til å bety noe kommer inn der, og da går det fort
+export const utenSmaahull = (f, B) => (f.length > 10 ? f.filter((r, i) => !i || Math.abs(G.ringArea(r)) > (.05 * B) ** 2) : f);
+
 export class World {
   constructor({ bredde = 1.2, g = 9.81, t = .01, mat = 'akryl', bunn = -1.5, bolt = 1, vist = 1, fri = 0 } = {}) {
     Object.assign(this, { bredde, g, t, mat, bunn: bunn * bredde, S: 20 / bredde, tid: 0, ting: [], ledd: [], kontakter: [], hendelser: [], _id: 1, budsjett: 7, forstorr: 1, vist /* demper hvor overdrevet bøyningen vises */, fri: fri ? 1 : 0 /* 1: ingenting holder lasten på plass sidelengs, så rammer kan svaie over ende */, grip: null, uknuselig: false });
@@ -50,7 +53,7 @@ export class World {
       let f = G.clean(o.flate, this.tol * .5); if (!f) return null; if (!o.lokal) { const c = o.type === 'fast' ? [0, 0] : G.centroid(f); if (o.a && o.x !== undefined) f = G.transform(f, 0, 0, 0); t.x = c[0]; t.y = c[1]; f = G.translate(f, -c[0], -c[1]); } else { t.x = o.x; t.y = o.y; }
       t.flate = f; t.areal = G.area(f);
       if (o.type === 'del') { t.mat = materiale(o.mat || this.mat); t.dyn = true; if (Array.isArray(o.aare)) t.aare = o.aare; try { this._femPaa(t); } catch { return null; } t.kg = t.fem.area * t.t * t.mat.rho; }
-      this._kropp(t, o.type === 'del' ? 'dynamic' : 'static', konveks(f, Math.max(this.tol, Math.sqrt(t.areal) * .004)), { friction: t.mat ? t.mat.mu : (t.mu = o.mu) ?? .5, restitution: t.mat ? t.mat.sprett : .1 });
+      this._kropp(t, o.type === 'del' ? 'dynamic' : 'static', konveks(utenSmaahull(f, this.bredde), Math.max(this.tol, Math.sqrt(t.areal) * .004)), { friction: t.mat ? t.mat.mu : (t.mu = o.mu) ?? .5, restitution: t.mat ? t.mat.sprett : .1 });
       if (t.dyn) t.pb.setMassData({ mass: t.kg, center: V(0, 0), I: t.fem.J * t.t * t.mat.rho * S * S });
     } else if (o.type === 'lodd' || o.type === 'kule') {
       const kule = o.type === 'kule' || o.form === 'kule', r = o.str || this.bredde * Math.min(.075, Math.max(.022, .03 * Math.cbrt(o.kg / (this.refKg || (this.refKg = this._refKg()))))); Object.assign(t, { type: kule ? 'kule' : 'lodd', kg: o.kg, dyn: true, str: r, mat: { mu: .5, sprett: .08, lyd: 'metall', navn: 'Lodd' } });
@@ -112,7 +115,7 @@ export class World {
     const S = this.S, i = this.ting.indexOf(d), v = d.pb.getLinearVelocity(), om = d.pb.getAngularVelocity(), ledd = this.ledd.filter(l => l.a === d || l.b === d), nye = []; if (i < 0) return nye;
     for (const f0 of lokale) {
       const f = G.clean(f0, this.tol * .5); if (!f) continue; const c = G.centroid(f), n = { id: this._id++, type: 'del', t: d.t, a: d.a, mat: d.mat, flate: G.translate(f, -c[0], -c[1]), dyn: true, farge: d.farge, ...(d.merke && { merke: d.merke }), ...(d.laast && { laast: 1 }), ...(d.uknuselig && { uknuselig: 1 }), ...(d.mat.id === 'gran' && { aare: d.aare || lengderetning(d.fem.x, d.fem.y, d.fem.m1) }) }; n._p0 = c; [n.x, n.y] = this._ver(d, c); n.areal = G.area(n.flate); if (n.areal < (this.bredde * .009) ** 2) { (d.smuler ||= []).push({ x: n.x, y: n.y, r: Math.sqrt(n.areal) / 2 }); continue; }
-      try { this._femPaa(n); } catch { continue; } n.kg = n.fem.area * n.t * n.mat.rho; this._kropp(n, 'dynamic', konveks(n.flate, Math.max(this.tol, Math.sqrt(n.areal) * .004)), { friction: d.mat.mu, restitution: d.mat.sprett }); n.pb.setMassData({ mass: n.kg, center: V(0, 0), I: n.fem.J * n.t * n.mat.rho * S * S });
+      try { this._femPaa(n); } catch { continue; } n.kg = n.fem.area * n.t * n.mat.rho; this._kropp(n, 'dynamic', konveks(utenSmaahull(n.flate, this.bredde), Math.max(this.tol, Math.sqrt(n.areal) * .004)), { friction: d.mat.mu, restitution: d.mat.sprett }); n.pb.setMassData({ mass: n.kg, center: V(0, 0), I: n.fem.J * n.t * n.mat.rho * S * S });
       const rx = (n.x - d.x) * S, ry = (n.y - d.y) * S; n.pb.setLinearVelocity(V(v.x - om * ry, v.y + om * rx)); n.pb.setAngularVelocity(om); n.vis = { ...d.vis }; n.over = 0;
       const fe = n.fem, od = d.fem; for (let k = 0; k < fe.n; k++) { const e = od.find(fe.x[k] + c[0], fe.y[k] + c[1]); if (e < 0) continue; const { L1, L2, L3 } = od; for (let q = 0; q < 3; q++) { const val = L1 * d.s[3 * od.el[e * 6] + q] + L2 * d.s[3 * od.el[e * 6 + 1] + q] + L3 * d.s[3 * od.el[e * 6 + 2] + q], lav = L1 * d._s[3 * od.el[e * 6] + q] + L2 * d._s[3 * od.el[e * 6 + 1] + q] + L3 * d._s[3 * od.el[e * 6 + 2] + q]; n.s[3 * k + q] = val; n._s[3 * k + q] = lav * .5; } }
       if (d._ml) this._forhand(n, d._ml.map(l => ({ ...l, x: l.x - c[0], y: l.y - c[1] }))); nye.push(n);
@@ -233,9 +236,9 @@ export class World {
     for (const t of this.ting) if (t.fem) t.kraft = Math.max((t.kraft || 0) * .97, sum(t.laster) / 2); // kraften gjennom tingen, husker toppen litt
   }
   _spenning(dt, alt) {
-    const D = this.ting.filter(t => t.fem), t0 = na(), k = Math.min(1, 1 - Math.exp(-dt / .028)); this._tur = (this._tur || 0) + 1;
+    const D = this.ting.filter(t => t.fem), t0 = na(), k = Math.min(1, 1 - Math.exp(-dt / .028)); this._tur = (this._tur || 0) + 1; let regnet = 0;
     for (let q = 0; q < D.length; q++) {
-      const t = D[(q + this._tur) % D.length], vaken = t.pb.isAwake(), ro = (!vaken && t._ro > 40 && !t._ny) || (t._satt > this.tid && !alt); /* mens noe settes ned, venter vi til kreftene er i ro */ if (!ro && (alt || t._ny || na() - t0 < this.budsjett)) {
+      const t = D[(q + this._tur) % D.length], vaken = t.pb.isAwake(), ro = (!vaken && t._ro > 40 && !t._ny) || (t._satt > this.tid && !alt); /* mens noe settes ned, venter vi til kreftene er i ro */ if (!ro && (alt || t._ny || regnet < 5 /* svaret skal ikke avhenge av hvor rask maskinen er */ || na() - t0 < this.budsjett)) { regnet++;
         const om = t.pb.getAngularVelocity(); t.fem.solve(t.laster || [], om * om * t.mat.rho * t.t, t.raa); const it = 1 / t.t, iu = 1 / (t.t * t.mat.E), { u, s } = t.raa; for (let i = 0; i < s.length; i++) s[i] *= it; for (let i = 0; i < u.length; i++) u[i] *= iu; this._knekk(t, dt); t._ny = false; t._klar = true;
       } if (!t._klar || (t._ro > 40 && !vaken)) continue; t._ro = vaken ? 0 : (t._ro || 0) + 1;
       const n = t.fem.n, S = t._s, U = t._u, rs = t.raa.s, ru = t.raa.u, m = t.mat; if (alt && !(t.alder > 0)) { S.set(rs); U.set(ru); }

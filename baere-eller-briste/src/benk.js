@@ -2,6 +2,7 @@
 import { World } from './world.js';
 import * as G from './geom.js';
 import { Heng } from './heng.js';
+import { skrift, monster } from './lag.js';
 
 export const STORRELSER = [
   { id: 'lomme', navn: 'Lommestørrelse', maal: '20 cm', bredde: .2, t: .004, mat: 'akryl', kg: [.5, 1, 2, 5, 10, 20] },
@@ -43,8 +44,20 @@ export function klokkespill() {
   w.add({ type: 'kule', x: -1.2, y: y0, kg: .06, str: .024, sprett: .8 }); return w;
 }
 
+// Et ord som bru: bokstavene i ett stykke mellom to klosser, med et lodd midt oppå
+export function ordbru(ord, FONT, kg = 20) {
+  const w = tomBenk({}), gap = .62; for (const s of [-1, 1]) w.add({ type: 'fast', flate: G.rect(s * (gap / 2 + .06), .07, .12, .14) }).laast = 1;
+  let f = FONT ? skrift(ord, 1, FONT, { sammen: true }) : []; if (!f.length) f = [G.rect(.5, .5, 5, 1)[0]].map(r => [r]); const b = f.map(G.bounds).reduce((a, c) => [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[2]), Math.max(a[3], c[3])]), s = Math.min(.8 / (b[2] - b[0]), .3 / (b[3] - b[1])), x0 = -(b[0] + b[2]) / 2 * s; if ((b[2] - b[0]) * s < gap + .05) return ordbred(w, f, b, gap, kg); f = f.map(q => G.translate(G.scale(q, s), x0, .1402 - b[1] * s));
+  return ordlast(w, f, kg);
+}
+// Korte ord blir ikke brede nok i vanlig høyde. Da strekkes de til de rekker over
+function ordbred(w, f, b, gap, kg) { const sx = (gap + .1) / (b[2] - b[0]), sy = Math.min(sx, .3 / (b[3] - b[1])); return ordlast(w, f.map(q => q.map(r => r.map(p => [(p[0] - (b[0] + b[2]) / 2) * sx, .1402 + (p[1] - b[1]) * sy]))), kg); }
+function ordlast(w, f, kg) { for (const q of f) { const t = w.add({ type: 'del', flate: q, mat: 'akryl' }); if (t) t.merke = 'ordet'; } const r = w.bredde * .05; let topp = .1402; for (let i = -8; i <= 8; i++) for (let y = .5; y > topp; y -= .001) if (w.pick(i / 8 * r, y, 'del')) { topp = y; break; } w.add({ type: 'lodd', x: 0, y: topp + .0015, kg, str: r }); return w; }
+
 export const FORSOK = [
   { id: 'heng', heng: true, navn: 'Heng den, snu den', tekst: 'Heng en kjetting fra taket og se den i speilet. Der blir den en perfekt bue. Gaudí tegnet slik.', ramme: [-4.2, -.3, 4.2, 5.3], lag: () => { const h = new Heng(); h.heng(.5, 1000); return h.bygg(); } },
+  { id: 'navn', navn: 'Navnet ditt som bru', tekst: 'Skriv et ord i feltet. Bokstavene blir til stoff, og loddet står midt oppå. Hvor mye tåler navnet ditt?', ramme: [-.46, -.02, .46, .6], ord: true, lag: F => ordbru('NAVN', F) },
+  { id: 'bein', navn: 'Som et bein', tekst: 'Mønsteret inni er tettest der det trengs mest, slik det er i lårbeinet ditt. Slipp, og se hvilke vegger som jobber.', ramme: [-.5, -.02, .5, .46], lag: () => { const w = tomBenk({}), h = .13, y = .16 + h / 2 + 2e-4, f = G.rect(0, y, .82, h); for (const q of [-1, 1]) w.add({ type: 'fast', flate: G.rect(q * .36, .08, .07, .16) }).laast = 1; const H = monster(f, { type: 'bein', rute: .036, stoff: .32, tol: 3e-4, last: (x, z) => Math.min(1, .12 + 1.05 * Math.max(0, 1 - Math.abs(x) / .36) * Math.abs(z - y) / (h / 2) + .35 * Math.exp(-(((Math.abs(x) - .36) / .07) ** 2)) + .5 * Math.exp(-((x / .06) ** 2))) }); w.add({ type: 'del', flate: [f[0], ...H.map(q => [...q[0]].reverse())], mat: 'akryl' }); w.add({ type: 'lodd', x: 0, y: y + h / 2 + .001, kg: 60 }); return w; } },
   { id: 'bjeller', navn: 'Bjelleklang', tekst: 'En sprettball og glasstaver. Lengden på staven bestemmer tonen. Trykk Slipp, med lyd på.', ramme: [-1.34, .12, 1.38, 1.46], lag: klokkespill },
   { id: 'natur', navn: 'Naturens bru', tekst: 'Vi begynner med en kloss og tar bort alt som ikke bærer. Se hva som blir igjen.', ramme: [-.52, -.02, .52, .56], slank: true, lag: () => { const w = tomBenk({}); for (const q of [-1, 1]) w.add({ type: 'fast', flate: G.rect(q * .4, .05, .07, .1) }).laast = 1; w.add({ type: 'del', flate: G.rect(0, .2151, .87, .23), mat: 'akryl' }); w.add({ type: 'lodd', x: 0, y: .3303, kg: 500 }); return w; } },
   { id: 'gren', navn: 'Naturens hylle', tekst: 'To bolter i veggen og en last ytterst. Er det en gren, et bein eller en vinge?', ramme: [-.5, -.02, .45, .62], slank: true, lag: () => { const w = tomBenk({}); w.add({ type: 'fast', flate: G.rect(-.43, .33, .1, .62) }).laast = 1; w.add({ type: 'del', flate: G.rect(-.05, .3, .66, .36), mat: 'pla' }); for (const y of [.17, .44]) w.join({ type: 'bolt', x: -.345, y }); w.add({ type: 'lodd', x: .235, y: .4801, kg: 60 }); return w; } },
