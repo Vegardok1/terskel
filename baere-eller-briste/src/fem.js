@@ -19,6 +19,7 @@ export class Fem {
     // Randen som kanter [hjørne, midt, hjørne], orientert med materialet til venstre
     const ed = []; for (let e = 0; e < ne; e++) for (let k = 0; k < 3; k++) { const a = tri[e * 3 + k], b = tri[e * 3 + (k + 1) % 3], id = em.get(a < b ? a * N + b : b * N + a); if (cnt[id] === 1) ed.push(pos[a], pos[id], pos[b]); } this.edges = Int32Array.from(ed);
     this.edgeW = new Float64Array(n); this.onEdge = new Uint8Array(n); for (let i = 0; i < ed.length; i += 3) { const [a, c, b] = [ed[i], ed[i + 1], ed[i + 2]], l = Math.hypot(this.x[a] - this.x[b], this.y[a] - this.y[b]); this.edgeW[a] += l / 6; this.edgeW[b] += l / 6; this.edgeW[c] += l * 2 / 3; this.onEdge[a] = this.onEdge[b] = this.onEdge[c] = 1; }
+    this.omkrets = this.edgeW.reduce((p, v) => p + v, 0); // tykk (under): hvor tykt stoffet er i snitt. For en lang stav er det høyden
     this.edgeNodes = Int32Array.from([...Array(n).keys()].filter(i => this.onEdge[i]));
 
     // Skarpe innvendige hjørner. Der er spenningen i teorien uendelig, så det som teller, er bruddseighet: K = k·σ i punktet.
@@ -42,7 +43,7 @@ export class Fem {
       // Massematrisen ganget med 1, x og y (feltene er lineære, så dette er nøyaktig)
       for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const mij = M6[i * 6 + j] * a / 180; m1[v[i]] += mij; mx[v[i]] += mij * x[v[j]]; my[v[i]] += mij * y[v[j]]; }
     }
-    this.area = A; this.cx = Sx / A; this.cy = Sy / A; for (let i = 0; i < n; i++) J += x[i] * mx[i] + y[i] * my[i]; this.J = J - A * (this.cx ** 2 + this.cy ** 2);
+    this.area = A; this.tykk = 2 * A / this.omkrets; this.cx = Sx / A; this.cy = Sy / A; for (let i = 0; i < n; i++) J += x[i] * mx[i] + y[i] * my[i]; this.J = J - A * (this.cx ** 2 + this.cy ** 2);
     // Lås tre bevegelser et sted (belastningen er alltid i balanse, så låsen tar ingen krefter)
     let p0 = 0, p1 = 0, best = -1; for (let i = 0; i < n; i++) { const q = Math.hypot(x[i] - this.cx, y[i] - this.cy); if (q > best) { best = q; p0 = i; } } best = -1; for (let i = 0; i < n; i++) { const q = Math.hypot(x[i] - x[p0], y[i] - y[p0]); if (q > best) { best = q; p1 = i; } }
     const wide = Math.abs(x[p1] - x[p0]) > Math.abs(y[p1] - y[p0]); this.pins = [2 * p0, 2 * p0 + 1, 2 * p1 + (wide ? 1 : 0)]; let big = 0; for (let i = 0; i < 2 * n; i++) big = Math.max(big, K[ptr[i + 1] - 1]); for (const p of this.pins) K[ptr[p + 1] - 1] += big * 1e7;
@@ -70,34 +71,48 @@ export class Fem {
   masse(v, ut) { const { ne, el, G } = this; ut.fill(0); for (let e = 0; e < ne; e++) { const a = G[e * 7 + 6] / 180, o = e * 6; for (let i = 0; i < 6; i++) { let x = 0, y = 0; for (let j = 0; j < 6; j++) { const m = M6[i * 6 + j], k = el[o + j]; x += m * v[2 * k]; y += m * v[2 * k + 1]; } const k = el[o + i]; ut[2 * k] += a * x; ut[2 * k + 1] += a * y; } } return ut; }
   los(f) { solveInPlace(this.K, this.first, this.ptr, 2 * this.n, f); return f; }
 
-  // Knekking. Ett steg i potensmetoden: gitt spenningen s (Pa / E) og en utbøyning x, hvilken utbøyning x' gir trykket når
-  // endene a og b holdes på plass? Forholdet x'/x er lasten delt på knekklasten. innspent: a kan heller ikke rotere, og b er fri.
-  // fot: andre punkter som står på det samme som a eller b. Der holder friksjonen, så de kan ikke gli ut til siden.
-  // Står foten på det samme som a (fast), kan den heller ikke synke eller løfte seg.
-  knekk(s, x, a, b, innspent, fot) {
-    const { n, el, G, ne, f, m1 } = this; f.fill(0); const dN = this._dN || (this._dN = new Float64Array(12));
+  // Knekking: K·x = −λ·Kσ·x. Trykk gjør formen mykere sidelengs, og ved λ = 1 har den ingen stivhet igjen.
+  // Gitt spenningen s (Pa / E) finnes den utbøyningen som er nærmest å gi etter, og mu = last / knekklast. Det gjelder like mye en
+  // hel søyle som ett skråstag inni et fagverk. a holdes i ro, b kan ikke gå på tvers av linja fra a.
+  // innspent: a kan heller ikke rotere, og b er fri. fot: andre punkter som står på det samme som a eller b. Der holder friksjonen,
+  // så de kan ikke gli. Står foten på det samme som a (fast), kan den heller ikke synke eller løfte seg.
+  // start: forrige svar { x, kx }, eller bare en gjetning { x }. m: hvor mange løsninger det får koste (Lanczos i energien til K).
+  knekkform(s, a, b, { innspent = false, fot = [], start = null, m = 12 } = {}) {
+    const N = 2 * this.n, L = Math.hypot(b.x - a.x, b.y - a.y), V = [], KV = [], H = [], g = this._g1 || (this._g1 = new Float64Array(N)), prikk = (p, q) => { let r = 0; for (let i = 0; i < N; i++) r += p[i] * q[i]; return r; };
+    const ta = (v, kv) => { for (let o = 0; o < 2; o++) for (let i = 0; i < V.length; i++) { const c = prikk(V[i], kv), p = V[i], q = KV[i]; if (c) for (let k = 0; k < N; k++) { v[k] -= c * p[k]; kv[k] -= c * q[k]; } } const e = prikk(v, kv); if (!(e > 1e-24 * (this._e0 || 0)) || !Number.isFinite(e)) return false; const l = 1 / Math.sqrt(e); for (let k = 0; k < N; k++) { v[k] *= l; kv[k] *= l; } V.push(v); KV.push(kv); return true; };
+    this._e0 = 0; if (start?.kx) { if (!ta(Float64Array.from(start.x), Float64Array.from(start.kx))) return null; } else { const y = this._trykk(s, start.x, new Float64Array(N)), kv = this._holdt(y, a, b, innspent, fot); if (!ta(y, kv)) return null; }
+    for (let j = 0; ; j++) { this._trykk(s, V[j], g); for (let i = 0; i <= j; i++) (H[i] ||= [])[j] = (H[j] ||= [])[i] = prikk(V[i], g); if (j + 1 >= m) break; const y = Float64Array.from(g), kv = this._holdt(y, a, b, innspent, fot); this._e0 = Math.max(this._e0, prikk(y, kv)); if (!ta(y, kv)) break; }
+    const { d, Q } = egen(H); let q = 0; for (let i = 1; i < d.length; i++) if (d[i] > d[q]) q = i; const x = new Float64Array(N), kx = new Float64Array(N); for (let i = 0; i < V.length; i++) { const c = Q[i][q]; for (let k = 0; k < N; k++) { x[k] += c * V[i][k]; kx[k] += c * KV[i][k]; } }
+    let topp = 0, stor = 0; for (let i = 0; i < this.n; i++) { const r = Math.hypot(x[2 * i], x[2 * i + 1]); if (r > stor) { stor = r; topp = i; } } if (!(stor > 0)) return null; for (let k = 0; k < N; k++) { x[k] /= stor; kx[k] /= stor; } return { mu: d[q], x, kx, topp, L };
+  }
+  // Kreftene et trykk gir når formen bøyer seg som x: f = −Kσ·x
+  _trykk(s, x, f) {
+    const { el, G, ne } = this; f.fill(0); const dN = this._dN || (this._dN = new Float64Array(12));
     for (let e = 0; e < ne; e++) {
       const o = e * 7, q = e * 6, w = G[o + 6] / 3;
       for (let g = 0; g < 3; g++) { shape(dN, g === 1 ? 0 : .5, g === 2 ? 0 : .5, g === 0 ? 0 : .5, G[o], G[o + 1], G[o + 2], G[o + 3], G[o + 4], G[o + 5]); const v = el[q + 3 + g], xx = s[3 * v], yy = s[3 * v + 1], xy = s[3 * v + 2]; let ax = 0, ay = 0, bx = 0, by = 0; for (let i = 0; i < 6; i++) { const k = el[q + i], dx = dN[2 * i], dy = dN[2 * i + 1]; ax += dx * x[2 * k]; ay += dy * x[2 * k]; bx += dx * x[2 * k + 1]; by += dy * x[2 * k + 1]; } const hx = w * (xx * ax + xy * ay), hy = w * (xy * ax + yy * ay), jx = w * (xx * bx + xy * by), jy = w * (xy * bx + yy * by); for (let i = 0; i < 6; i++) { const k = el[q + i]; f[2 * k] -= dN[2 * i] * hx + dN[2 * i + 1] * hy; f[2 * k + 1] -= dN[2 * i] * jx + dN[2 * i + 1] * jy; } }
-    }
-    let Fx = 0, Fy = 0, M = 0; for (let i = 0; i < n; i++) { Fx += f[2 * i]; Fy += f[2 * i + 1]; M += (this.x[i] - a.x) * f[2 * i + 1] - (this.y[i] - a.y) * f[2 * i]; } const L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2, L = Math.sqrt(L2), nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L;
+    } return f;
+  }
+  // Løs K·y = f når a, b og føttene holder igjen. f blir til y. Gir kreftene i balanse, altså K·y.
+  _holdt(f, a, b, innspent, fot) {
+    const { n } = this; let Fx = 0, Fy = 0, M = 0; for (let i = 0; i < n; i++) { Fx += f[2 * i]; Fy += f[2 * i + 1]; M += (this.x[i] - a.x) * f[2 * i + 1] - (this.y[i] - a.y) * f[2 * i]; } const L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2, L = Math.sqrt(L2), nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L;
     if (innspent) this.spread({ ...a, fx: -Fx, fy: -Fy, m: -M, inni: true }, f); else { const R = -M / L; this.spread({ ...b, fx: R * nx, fy: R * ny }, f); this.spread({ ...a, fx: -Fx - R * nx, fy: -Fy - R * ny }, f); }
-    solveInPlace(this.K, this.first, this.ptr, 2 * n, f);
+    const kv = Float64Array.from(f); solveInPlace(this.K, this.first, this.ptr, 2 * n, f);
     // Legg formen tilbake så endene (eller den innspente enden) står stille
     const ia = this._naermest(a), ib = this._naermest(b); let r; if (innspent) { let t = 0, c = 0; for (let i = 0; i < n; i++) { const d = (this.x[i] - a.x) ** 2 + (this.y[i] - a.y) ** 2; if (d < (a.w * 1.2) ** 2 + (this.h * .8) ** 2) { t += (this.x[i] - this.x[ia]) * (f[2 * i + 1] - f[2 * ia + 1]) - (this.y[i] - this.y[ia]) * (f[2 * i] - f[2 * ia]); c += (this.x[i] - this.x[ia]) ** 2 + (this.y[i] - this.y[ia]) ** 2; } } r = c ? t / c : 0; } else r = ((f[2 * ib] - f[2 * ia]) * nx + (f[2 * ib + 1] - f[2 * ia + 1]) * ny) / Math.hypot(this.x[ib] - this.x[ia], this.y[ib] - this.y[ia]);
-    const ux = f[2 * ia], uy = f[2 * ia + 1]; let xy = 0, xx = 0, yy = 0; for (let i = 0; i < n; i++) { const px = f[2 * i] - ux + r * (this.y[i] - this.y[ia]), py = f[2 * i + 1] - uy - r * (this.x[i] - this.x[ia]); xy += m1[i] * (px * x[2 * i] + py * x[2 * i + 1]); xx += m1[i] * (x[2 * i] ** 2 + x[2 * i + 1] ** 2); yy += m1[i] * (px * px + py * py); f[2 * i] = px; f[2 * i + 1] = py; }
-    if (!innspent && fot?.length) { const H = this._hold(a, b, fot, nx, ny, L, ia, ib), m = H.z.length, w = H.i.map(([i, ux, uy]) => f[2 * i] * ux + f[2 * i + 1] * uy), l = losLiten(H.G, w); for (let j = 0; j < m; j++) if (Number.isFinite(l[j])) { const z = H.z[j]; for (let i = 0; i < 2 * n; i++) f[i] -= l[j] * z[i]; } xy = yy = 0; for (let i = 0; i < n; i++) { const px = f[2 * i], py = f[2 * i + 1]; xy += m1[i] * (px * x[2 * i] + py * x[2 * i + 1]); yy += m1[i] * (px * px + py * py); } }
-    const mu = xx > 0 ? xy / xx : 0; let maks = 0; for (let i = 0; i < n; i++) maks = Math.max(maks, Math.hypot(f[2 * i], f[2 * i + 1])); if (maks > 0) for (let i = 0; i < 2 * n; i++) x[i] = f[i] / maks; return { mu, lik: yy > 0 ? Math.abs(xy) / Math.sqrt(xx * yy) : 0, nx, ny, L };
+    const ux = f[2 * ia], uy = f[2 * ia + 1]; for (let i = 0; i < n; i++) { f[2 * i] += r * (this.y[i] - this.y[ia]) - ux; f[2 * i + 1] += -r * (this.x[i] - this.x[ia]) - uy; }
+    if (!innspent && fot?.length) { const H = this._hold(a, b, fot, nx, ny, L, ia, ib), w = H.i.map(([i, ux, uy]) => f[2 * i] * ux + f[2 * i + 1] * uy), l = losLiten(H.G, w); for (let j = 0; j < H.z.length; j++) if (Number.isFinite(l[j])) { const z = H.z[j], k = H.k[j]; for (let i = 0; i < 2 * n; i++) { f[i] -= l[j] * z[i]; kv[i] -= l[j] * k[i]; } } }
+    return kv;
   }
   // Hvor mye formen gir seg når en fot dyttes med kraft 1, sidelengs eller langs, og a og b holder igjen
   _hold(a, b, fot, nx, ny, L, ia, ib) {
-    const I = fot.map(p => this._naermest(p)), key = ia + ',' + ib + ':' + I.join(); if (this._hk?.key === key) return this._hk; const n = this.n, z = [], ut = [], ex = ny, ey = -nx;
+    const I = fot.map(p => this._naermest(p)), key = ia + ',' + ib + ':' + I.join(); if (this._hk?.key === key) return this._hk; const n = this.n, z = [], kz = [], ut = [], ex = ny, ey = -nx;
     const D = Math.hypot(this.x[ib] - this.x[ia], this.y[ib] - this.y[ia]), last = (p, w, fx, fy, v) => this.spread({ x: p.x, y: p.y, w, fx, fy }, v), los = (p, i, ux, uy, bn, an, ae) => {
-      const v = new Float64Array(2 * n); last(p, a.w, ux, uy, v); last(b, b.w, bn * nx, bn * ny, v); last(a, a.w, an * nx + ae * ex, an * ny + ae * ey, v); solveInPlace(this.K, this.first, this.ptr, 2 * n, v);
+      const v = new Float64Array(2 * n); last(p, a.w, ux, uy, v); last(b, b.w, bn * nx, bn * ny, v); last(a, a.w, an * nx + ae * ex, an * ny + ae * ey, v); kz.push(Float64Array.from(v)); solveInPlace(this.K, this.first, this.ptr, 2 * n, v);
       const r = ((v[2 * ib] - v[2 * ia]) * nx + (v[2 * ib + 1] - v[2 * ia + 1]) * ny) / D, x0 = v[2 * ia], y0 = v[2 * ia + 1]; for (let k = 0; k < n; k++) { v[2 * k] += r * (this.y[k] - this.y[ia]) - x0; v[2 * k + 1] += -r * (this.x[k] - this.x[ia]) - y0; } z.push(v); ut.push([i, ux, uy]);
     };
     for (let j = 0; j < fot.length; j++) { if (I[j] === ia || I[j] === ib || I.indexOf(I[j]) < j) continue; const p = fot[j], dx = p.x - a.x, dy = p.y - a.y, q = (dx * ex + dy * ey) / L, d = (dx * nx + dy * ny) / L; los(p, I[j], nx, ny, -q, q - 1, 0); if (p.fast) los(p, I[j], ex, ey, d, -d, -1); }
-    return (this._hk = { key, z, i: ut, G: ut.map(([i, ux, uy]) => z.map(v => v[2 * i] * ux + v[2 * i + 1] * uy)) });
+    return (this._hk = { key, z, k: kz, i: ut, G: ut.map(([i, ux, uy]) => z.map(v => v[2 * i] * ux + v[2 * i + 1] * uy)) });
   }
   _naermest(p) { let b = 0, bd = Infinity; for (let i = 0; i < this.n; i++) { const d = (this.x[i] - p.x) ** 2 + (this.y[i] - p.y) ** 2; if (d < bd) { bd = d; b = i; } } return b; }
 
@@ -172,4 +187,12 @@ function solveInPlace(K, first, ptr, n, b) {
 // Hovedspenninger: [størst, minst, vinkelen til den største]
 export function principal(xx, yy, xy) { const c = (xx + yy) / 2, r = Math.hypot((xx - yy) / 2, xy); return [c + r, c - r, .5 * Math.atan2(2 * xy, xx - yy)]; }
 export const vonMises = (xx, yy, xy) => Math.sqrt(xx * xx - xx * yy + yy * yy + 3 * xy * xy);
+// Retningen formen er lengst i, som [cos, sin]. Trefibrene går den veien
+export function lengderetning(x, y, w) { let W = 0, X = 0, Y = 0, a = 0, b = 0, c = 0; for (let i = 0; i < x.length; i++) { const q = w ? w[i] : 1; W += q; X += q * x[i]; Y += q * y[i]; } X /= W; Y /= W; for (let i = 0; i < x.length; i++) { const q = w ? w[i] : 1, p = x[i] - X, r = y[i] - Y; a += q * p * p; b += q * r * r; c += q * p * r; } const v = Math.hypot(a - b, 2 * c) > .25 * (a + b) ? .5 * Math.atan2(2 * c, a - b) : 0; return [Math.cos(v), Math.sin(v)]; }
+// Egenverdiene til en liten, symmetrisk matrise (Jacobi)
+function egen(H) {
+  const n = H.length, M = H.map(r => Array.from(r)), Q = M.map((_, i) => M.map((_, j) => +(i === j)));
+  for (let s = 0; s < 40; s++) { let av = 0, di = 0; for (let i = 0; i < n; i++) { di += M[i][i] ** 2; for (let j = 0; j < i; j++) av += M[i][j] ** 2; } if (av <= 1e-22 * di) break; for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) { const g = M[p][q]; if (!g) continue; const t = (M[q][q] - M[p][p]) / (2 * g), h = (t < 0 ? -1 : 1) / (Math.abs(t) + Math.hypot(1, t)), c = 1 / Math.hypot(1, h), z = h * c; for (let k = 0; k < n; k++) { const u = M[k][p], w = M[k][q]; M[k][p] = c * u - z * w; M[k][q] = z * u + c * w; } for (let k = 0; k < n; k++) { const u = M[p][k], w = M[q][k]; M[p][k] = c * u - z * w; M[q][k] = z * u + c * w; } for (let k = 0; k < n; k++) { const u = Q[k][p], w = Q[k][q]; Q[k][p] = c * u - z * w; Q[k][q] = z * u + c * w; } } }
+  return { d: M.map((r, i) => r[i]), Q };
+}
 function losLiten(G, w) { const n = w.length, A = G.map((r, i) => [...r, w[i]]); for (let i = 0; i < n; i++) { let p = i; for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k; [A[i], A[p]] = [A[p], A[i]]; for (let k = 0; k < n; k++) if (k !== i) { const m = A[k][i] / A[i][i]; for (let j = i; j <= n; j++) A[k][j] -= m * A[i][j]; } } return A.map((r, i) => r[n] / r[i]); }

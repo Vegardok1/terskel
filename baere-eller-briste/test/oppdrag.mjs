@@ -23,7 +23,7 @@ const NAIV = {
   'firkanten': { 'tau den gale veien': [O('firkanten').start.ting, [...ledd('firkanten'), { type: 'tau', a: [.2, .02], b: [-.17, .4] }]] },
   'hengebrua': { 'full tykkelse, men uten tau': [del(boks(-1.72, .02, 1.72, .14))] },
   'steinbrua': { 'rett bjelke': [del(boks(-2.4, 0, 2.4, .3))], 'tykk, rett bjelke': [del(passe(samle(boks(-2.4, 0, 2.4, .3), boks(-1.99, -.3, 1.99, .1)), O('steinbrua').sone, O('steinbrua').scene.ting[0].flate, O('steinbrua').scene.ting[1].flate))] },
-  'soyla': { 'for slank': [del(samle(boks(-.01, 0, .01, .42), boks(-.036, .408, .036, .42), boks(-.03, 0, .03, .008)))] },
+  'soyla': { 'for slank': [del(samle(boks(-.0125, 0, .0125, .7), boks(-.036, .688, .036, .7), boks(-.03, 0, .03, .008)))] },
   'kroken': { 'jevntykk og tynn': [[del(samle(boks(-.006, .06, .006, .21), strek(.012, [0, .07], ...Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (.7 + 1.0 * i / 12); return [.043 * Math.cos(a), .043 * Math.sin(a)]; }))))], ledd('kroken')] },
   'pepperkakehuset': { 'tak uten bånd': [del(passe(samle(planke(.02, [-.15, .118], [.008, .21]), planke(.02, [.15, .118], [-.008, .21]), boks(-.029, .197, .029, .21)), O('pepperkakehuset').sone))], 'flat plate': [del(boks(-.13, .12, .13, .155))] },
   'isbrua': { 'for tynn på midten': [del(uten(start('isbrua'), boks(-3.95, -3, 3.95, -.4)))] },

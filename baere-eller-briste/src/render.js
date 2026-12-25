@@ -3,6 +3,7 @@
 import earcut from '../lib/earcut.js';
 import { GLSL, PROVER, RADER, KURVE, NMAX, tabell, skala, slipper, farge, srgb, hexLin } from './optics.js';
 import { utnyttelse } from './materials.js';
+import { lengderetning } from './fem.js';
 import { vekt, kraft, glatting, glatt, forflytt } from './lines.js';
 
 const RUTE = 1024; // bredden på teksturene som holder tallene per punkt
@@ -235,7 +236,6 @@ function kantstripe(seg) {
   }); return { V, I };
 }
 // Retningen formen er lengst i: årene i treverket følger den
-function lengderetning(x, y, w) { let W = 0, X = 0, Y = 0, a = 0, b = 0, c = 0; for (let i = 0; i < x.length; i++) { const q = w ? w[i] : 1; W += q; X += q * x[i]; Y += q * y[i]; } X /= W; Y /= W; for (let i = 0; i < x.length; i++) { const q = w ? w[i] : 1, p = x[i] - X, r = y[i] - Y; a += q * p * p; b += q * r * r; c += q * p * r; } const v = Math.hypot(a - b, 2 * c) > .25 * (a + b) ? .5 * Math.atan2(2 * c, a - b) : 0; return [Math.cos(v), Math.sin(v)]; }
 // Halve bredden av en form i 33 høyder, så et lodd kan lyssettes som noe dreid
 function profil(ring, r) { const o = new Float32Array(33); for (let i = 0; i < 33; i++) { const y = klem((i / 16 - 1) * r, -r * .998, r * .998); let m = 0; for (let j = 0, k = ring.length - 1; j < ring.length; k = j++) { const a = ring[j], b = ring[k]; if ((a[1] > y) !== (b[1] > y)) m = Math.max(m, Math.abs(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]))); } o[i] = m || r * .1; } return o; }
 
@@ -379,7 +379,7 @@ export class Render {
     for (const q of liste) {
       const { t, f } = q; if (t.type === 'del') {
         const m = t.mat, u = bruk(P.del), ref = m.fy || m.ft, s = this._mat(t.farge || m.farge, m.id); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, q.tall.s); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, q.tall.u);
-        gl.uniform4f(u.uPos, q.x, q.y, q.c, q.s); gl.uniform1f(u.uG, t.ganger ?? 1); gl.uniform4f(u.uMat, m.orden / ref, m.klar, SLAG[m.id] ?? 0, 0); gl.uniform4f(u.uGrense, 1 / m.ft, 1 / m.fc, m.fy ? 1 / m.fy : 0, 1 / ref); gl.uniform4f(u.uRot, Math.cos(2 * q.a), Math.sin(2 * q.a), f.aare[0], f.aare[1]); gl.uniform3f(u.uFarge, ...s.f); gl.bindVertexArray(f.fyll.vao); gl.drawElements(gl.TRIANGLES, f.fyll.n, f.fyll.t, 0);
+        gl.uniform4f(u.uPos, q.x, q.y, q.c, q.s); gl.uniform1f(u.uG, t.ganger ?? 1); gl.uniform4f(u.uMat, m.orden / ref, m.klar, SLAG[m.id] ?? 0, 0); gl.uniform4f(u.uGrense, 1 / m.ft, 1 / m.fc, m.fy ? 1 / m.fy : 0, 1 / ref); gl.uniform4f(u.uRot, Math.cos(2 * q.a), Math.sin(2 * q.a), ...(t.aare || f.aare)); gl.uniform3f(u.uFarge, ...s.f); gl.bindVertexArray(f.fyll.vao); gl.drawElements(gl.TRIANGLES, f.fyll.n, f.fyll.t, 0);
         if (!lite) kant(f, q, s.br, 0, s.k, true, null, s.sk); continue;
       }
       if (t.type === 'fast') { fast(f, q, FAST, [hs, klem(10 / (hs * k) * -2 + 3, 0, 1)]); if (!lite) kant(f, q, 4.2, 1, GR); }

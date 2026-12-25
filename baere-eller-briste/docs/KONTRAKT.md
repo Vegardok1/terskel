@@ -44,13 +44,13 @@ w.save() → JSON,  World.load(json) → ny verden
 w.drain() → hendelser siden sist
 ```
 **Ting** (`w.ting`, tegnes i rekkefølge): `{ id, type, flate, x, y, a, mat, t, kg }`. `flate` er i tingens eget koordinatsystem; `x, y, a` er plassering og vinkel. En `del` har i tillegg:
-`fem` (se under), `s` Float32Array [sxx, syy, sxy] per punkt i Pa, `u` Float32Array [ux, uy] per punkt i meter (ekte størrelse), `ganger` (hvor mye bøyningen skal forstørres), `vis: {x, y, a}` (liten ekstra flytting så ting ser ut til å berøre hverandre når de bøyer seg), `bruk` (0–1, hvor nær brudd), `knekk` (last delt på knekklast for slanke ting i trykk: de bøyer synlig ut og gir etter når den når 1, sjekket mot Eulers formel), `rev` (øker når s og u endres).
+`fem` (se under), `s` Float32Array [sxx, syy, sxy] per punkt i Pa, `u` Float32Array [ux, uy] per punkt i meter (ekte størrelse), `ganger` (hvor mye bøyningen skal forstørres), `vis: {x, y, a}` (liten ekstra flytting så ting ser ut til å berøre hverandre når de bøyer seg), `bruk` (0–1, hvor nær brudd), `knekk` (last delt på knekklast for det svakeste staget i trykk, funnet med `fem.knekkform`: de bøyer synlig ut og gir etter når den når 1, sjekket mot Eulers formel), `rev` (øker når s og u endres).
 **Punkt på skjermen:** p = (x_fem + ganger·ux, y_fem + ganger·uy), roter med a + vis.a, flytt med (x + vis.x, y + vis.y).
 **`fem`:** `n` punkter i `x, y`; `el` med seks punktnumre per trekant (tre hjørner 0,1,2, så midten av kant 0–1, 1–2, 2–0), altså fire små trekanter: (0,3,5) (3,1,4) (5,4,2) (3,4,5); `edges` med [hjørne, midt, hjørne] per bit av randen; `ne` trekanter; `h` typisk trekantstørrelse. `fem` byttes ut når formen endres og kan deles av flere like ting: bufre per `fem`, ikke per ting.
 **Bil:** tre ting med `type: 'kasse'` og `type: 'hjul'` (feltet `gruppe` er likt). **Presse:** én ting med `type: 'presse'` og `F` (newton nå), `maks`, `retning`, `bredde`.
 **Ledd** (`w.ledd`): `{ id, type, x, y, a: ting, b: ting|null, fx, fy }`, for tau også `p: [x, y], q: [x, y], F, lengde`.
 **Kontakter** (`w.kontakter`): `[{ x, y, fx, fy, a, b }]`, kraften på `b`.
-**Hendelser:** `{ type: 'brudd', x, y, mat, sti: [[x, y] …], del, biter, grunn: { slag: 'strekk'|'trykk'|'flyt'|'knekking', sigma, grense, x, y, N, V, M, knekk, hakk: bool }, kraft, smuler: [{x, y, r}], stier, laster, stotte: punkter som hviler på noe som står fast, mot: [[ting, punkt] …], traff?, stot? }`, `{ type: 'stot', x, y, F, mat }`, `{ type: 'knirk', x, y, bruk, mat }`, `{ type: 'ut', ting }`.
+**Hendelser:** `{ type: 'brudd', x, y, mat, sti: [[x, y] …], del, biter, grunn: { slag: 'strekk'|'trykk'|'flyt'|'knekking', sigma, grense, x, y, N, V, M, knekk, hakk: bool, lokal?: ett stag i en større form knakk ut }, kraft, smuler: [{x, y, r}], stier, laster, stotte: punkter som hviler på noe som står fast, mot: [[ting, punkt] …], traff?, stot? }`, `{ type: 'stot', x, y, F, mat }`, `{ type: 'knirk', x, y, bruk, mat }`, `{ type: 'ut', ting }`.
 
 ## Se igjen (`src/gjensyn.js`)
 ```js

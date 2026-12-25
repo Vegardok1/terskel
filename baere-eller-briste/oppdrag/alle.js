@@ -123,12 +123,12 @@ export const OPPDRAG = [
     mat: ['betong'], maksKg: 2200, verktoy: BYGG, sone: bueSone, start: null, mal: [hold(3)], stjerner: [1000, 840],
     losning: { ting: [del(passe(samle(planke(.22, [-2.2, -1.06], [.05, .12]), planke(.22, [2.2, -1.06], [-.05, .12]), boks(-.4, .02, .4, .3)), bueSone, klippeV, klippeH))], ledd: [] } },
 
-  { id: 'soyla', navn: 'Søyla', kapittel: 'Dra og dytt', tekst: 'Hold 150 kilo oppe på en slank søyle av akryl. Den knuses ikke, den bøyer seg unna.',
-    hint: ['En tynn stav smetter ut til siden lenge før stoffet gir seg.', 'Lik mengde stoff, bare lenger fra midten, gjør den mye stivere.', 'To bein på 10 mm med skråstag mellom. Slik ser en mast ut.'],
-    laer: 'En slank søyle knekker ut til siden, og den tåler fire ganger så mye når du halverer den frie lengden.',
-    scene: { bredde: .8, g: 9.81, t: .006, mat: 'akryl', ting: [fast(boks(-.4, -.06, .4, 0)), lodd(0, .42, 150, .05)], ledd: [] },
-    mat: ['akryl'], maksKg: .15, verktoy: BYGG, sone: [-.16, 0, .16, .42], start: null, mal: [hold(4), { type: 'hel' }], stjerner: [.095, .077],
-    losning: { ting: [del(samle(boks(-.032, 0, -.024, .42), boks(.024, 0, .032, .42), boks(-.032, 0, .032, .008), boks(-.036, .408, .036, .42), ...[0, 1, 2, 3, 4].map(i => { const s = i % 2 ? -1 : 1; return planke(.007, [s * .028, .008 + i * .08], [-s * .028, .088 + i * .08]); })))], ledd: [] } },
+  { id: 'soyla', navn: 'Søyla', kapittel: 'Dra og dytt', tekst: 'Hold 100 kilo oppe på en høy, slank søyle av akryl. Den knuses ikke, den bøyer seg unna.',
+    hint: ['En tynn stav smetter ut til siden lenge før stoffet gir seg.', 'Lik mengde stoff, bare lenger fra midten, gjør den mye stivere.', 'To bein på 8 mm, 6 cm fra hverandre, et tak på toppen og åtte skråstag i sikksakk mellom. Slik ser en mast ut.'],
+    laer: 'En slank søyle knekker ut til siden, og den tåler fire ganger så mye når skråstagene halverer den frie lengden.',
+    scene: { bredde: .82, g: 9.81, t: .006, mat: 'akryl', ting: [fast(boks(-.4, -.06, .4, 0)), lodd(0, .7, 100, .05)], ledd: [] },
+    mat: ['akryl'], maksKg: .22, verktoy: BYGG, sone: [-.16, 0, .16, .7], start: null, mal: [hold(4), { type: 'hel' }], stjerner: [.17, .14],
+    losning: { ting: [del(samle(boks(-.034, 0, -.026, .7), boks(.026, 0, .034, .7), boks(-.034, .692, .034, .7), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => { const s = i % 2 ? -1 : 1; return planke(.008, [s * .03, .008 + i * .068], [-s * .03, .076 + i * .068]); })))], ledd: [] } },
 
   // ==================== 4 ====================
   { id: 'kroken', verk: 'frihand', navn: 'Kroken', kapittel: 'Små og store ting', tekst: 'Kula på 40 kilo skal henge fra bolten i taket, og røret er i veien på høyre side. Tegn en krok.',
@@ -205,7 +205,7 @@ export const OPPDRAG = [
     losning: { ting: [del(uten(boks(-.3, 0, .3, .034), stembue(.12, .00865)), { merke: 'stav', navn: 'Staven' })], ledd: stavTau(.165, .034, .14) } },
 
   { id: 'marimbaen', navn: 'Marimbaen', kapittel: 'Klang', seier: 'To rene oktaver.', tekst: 'En rett planke skurrer, for den andre tonen er 2,7 ganger grunntonen. Få den til å bli akkurat 4 ganger.',
-    hint: ['Se på den neste søylen i panelet. Den skal ut til fire ganger grunntonen, og det er to oktaver opp.', 'Skjær en bue under midten. Begge tonene synker, men grunntonen synker mest.', 'Buen kan være omtrent halvparten så lang som planken, og to tredeler så dyp som den er høy.'],
+    hint: ['Panelet viser hvor høy overtonen er. Den skal fra 2,7× til 4× grunntonen, og det er to oktaver opp.', 'Skjær en bue under midten. Begge tonene synker, men grunntonen synker mest.', 'Buen kan være omtrent halvparten så lang som planken, og to tredeler så dyp som den er høy.'],
     laer: 'Slik er hver stav på en marimba skåret, og det er buen under som gjør at det låter som et instrument og ikke som en planke.',
     scene: { bredde: .7, g: 9.81, t: .04, mat: 'gran', ting: [fast(boks(-.34, .14, .34, .17))], ledd: [] },
     mat: ['gran'], maksKg: null, verktoy: ['kutt'], sone: null, start: { ting: [del(boks(-.25, 0, .25, .032), { merke: 'stav', navn: 'Planken' })], ledd: stavTau(.165, .032, .14) }, mal: [{ type: 'tone', merke: 'stav', forhold: 4, cent: 60 }], stjerner: [30, 12],

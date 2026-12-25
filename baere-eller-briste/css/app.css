@@ -277,3 +277,6 @@ body:is(.ser, .slanker, .regner, .harSlutt) #tone { visibility: hidden; } .tegne
 @media (min-width: 560px) and (max-height: 480px) { #ryker { bottom: auto; top: calc(var(--topp) + 8px + var(--st)); left: auto; right: 66px; transform: none; padding: 8px 14px; min-width: 0; } #ryker output { font-size: 24px; } }
 #aapning .jul { display: flex; align-items: center; gap: 9px; margin-top: 18px; color: var(--paa2); font-size: 15px; } #aapning .jul:hover { color: var(--paa); } #aapning .jul .ikon { color: var(--na); } @media (max-height: 480px) { #aapning .jul { margin-top: 4px; } }
 @media (max-width: 480px) { #aapning .jul .lang { display: none; } }
+/* Hintet skal ikke ligge over det det peker på */
+@media (max-width: 559px), (max-width: 759px) and (min-height: 481px) { body.toner.harOppdrag:not([data-side=aapning]) #kort:not(.brudd) { top: calc(var(--opph, 121px) + 134px + var(--st)); } }
+@media (min-width: 560px) and (max-height: 480px) { body.toner.harOppdrag:not([data-side=aapning]) #kort:not(.brudd) { left: 50px; right: auto; top: calc(5px + var(--st)); bottom: auto; transform: none; width: calc(100vw - 172px); max-width: none; z-index: 5; } body.toner #valg input[type=range] { width: 74px; min-width: 0; } }
