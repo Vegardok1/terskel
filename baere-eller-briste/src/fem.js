@@ -106,12 +106,12 @@ export class Fem {
   }
   // Hvor mye formen gir seg når en fot dyttes med kraft 1, sidelengs eller langs, og a og b holder igjen
   _hold(a, b, fot, nx, ny, L, ia, ib) {
-    const I = fot.map(p => this._naermest(p)), key = ia + ',' + ib + ':' + I.join(); if (this._hk?.key === key) return this._hk; const n = this.n, z = [], kz = [], ut = [], ex = ny, ey = -nx;
+    const I = fot.map(p => this._naermest(p)), key = ia + ',' + ib + ':' + I.join() + fot.map(p => +!!p.langs).join(''); if (this._hk?.key === key) return this._hk; const n = this.n, z = [], kz = [], ut = [], ex = ny, ey = -nx;
     const D = Math.hypot(this.x[ib] - this.x[ia], this.y[ib] - this.y[ia]), last = (p, w, fx, fy, v) => this.spread({ x: p.x, y: p.y, w, fx, fy }, v), los = (p, i, ux, uy, bn, an, ae) => {
       const v = new Float64Array(2 * n); last(p, a.w, ux, uy, v); last(b, b.w, bn * nx, bn * ny, v); last(a, a.w, an * nx + ae * ex, an * ny + ae * ey, v); kz.push(Float64Array.from(v)); solveInPlace(this.K, this.first, this.ptr, 2 * n, v);
       const r = ((v[2 * ib] - v[2 * ia]) * nx + (v[2 * ib + 1] - v[2 * ia + 1]) * ny) / D, x0 = v[2 * ia], y0 = v[2 * ia + 1]; for (let k = 0; k < n; k++) { v[2 * k] += r * (this.y[k] - this.y[ia]) - x0; v[2 * k + 1] += -r * (this.x[k] - this.x[ia]) - y0; } z.push(v); ut.push([i, ux, uy]);
     };
-    for (let j = 0; j < fot.length; j++) { if (I[j] === ia || I[j] === ib || I.indexOf(I[j]) < j) continue; const p = fot[j], dx = p.x - a.x, dy = p.y - a.y, q = (dx * ex + dy * ey) / L, d = (dx * nx + dy * ny) / L; los(p, I[j], nx, ny, -q, q - 1, 0); if (p.fast) los(p, I[j], ex, ey, d, -d, -1); }
+    for (let j = 0; j < fot.length; j++) { if (fot[j].langs) { los(fot[j], I[j], ex, ey, 0, 0, -1); continue; } /* b kan heller ikke gli langs linja */ if (I[j] === ia || I[j] === ib || I.indexOf(I[j]) < j) continue; const p = fot[j], dx = p.x - a.x, dy = p.y - a.y, q = (dx * ex + dy * ey) / L, d = (dx * nx + dy * ny) / L; los(p, I[j], nx, ny, -q, q - 1, 0); if (p.fast) los(p, I[j], ex, ey, d, -d, -1); }
     return (this._hk = { key, z, k: kz, i: ut, G: ut.map(([i, ux, uy]) => z.map(v => v[2 * i] * ux + v[2 * i + 1] * uy)) });
   }
   _naermest(p) { let b = 0, bd = Infinity; for (let i = 0; i < this.n; i++) { const d = (this.x[i] - p.x) ** 2 + (this.y[i] - p.y) ** 2; if (d < bd) { bd = d; b = i; } } return b; }

@@ -26,11 +26,27 @@ Dette stiller Claude seg selv hver gang en runde er ferdig. Promptet får lov ti
 
 **Lærdom 3:** Tegn løsningen med musa, ikke bare i kode. Koden treffer alltid nøyaktig, og da ser man ikke at små gliper, hakk i skjøtene og skjeve føtter ødelegger for folk.
 
-**6. Stopp i tide.** Høyst seks runder på egen hånd. Stopp før hvis dommeren ikke finner noe alvorlig og alle karakterene er 8 eller mer, eller hvis en runde ikke gjorde appen merkbart bedre. Si fra hva som ble gjort, og hva som er igjen.
+**Lærdom 4:** La dommeren regne noe for hånd som appen aldri er prøvd på. Alle prøvene var grønne, og likevel tålte en brakett tre ganger for mye, fordi ingen hadde sjekket et stag som var tegnet sammen med noe annet.
+
+**Lærdom 5:** Bygg nytt i en egen kopi (`/tmp/utv`) mens testrekka går på den vanlige mappa. Da står ingen av delene og venter på den andre.
+
+**Lærdom 6:** Det beste kommer når en gammel, ekte idé får bli med inn i fysikken som alt er der. Kjettingen til Gaudí tok under en time, fordi knekking, spenning og brudd fantes fra før.
+
+**6. Stopp i tide.** Stopp når dommeren ikke finner noe alvorlig og alle karakterene er 8 eller mer, og den neste ideen bare ville gjort appen større og ikke bedre. Si fra hva som ble gjort, og hva som er igjen.
 
 **Faste rammer:** Ingen deling med andre mennesker, ingen penger, ingen endringer på PC-en, ikke rør andre repoer enn `terskel`, ingen private opplysninger i koden. Ikke påstå at noe er testet hvis det ikke er det.
 
 ---
+
+## Planen fra 25. desember
+
+Sett med friske øyne: Fysikken og utseendet er sterkt. Det svake var at appen bare svarte på det du tegnet, og sjelden viste deg noe du ikke visste fantes. Og det du laget, ble værende på skjermen.
+
+1. **Heng den, snu den.** Kjettingen til Gaudí med speil under. En kjetting kan bare dra, så speilbildet kan bare trykke. Sammenlign med en rund bue, som ryker. *(gjort i runde 9)*
+2. **Plakat.** Det du har bygget, eller en sprekk midt i farta, som et ark til veggen med dine egne ord. *(gjort i runde 9)*
+3. **Regn: to ordentlige eksamensoppgaver til.** Brakett med skråstag (stavkrefter og knekking) og bue med tre ledd. *(gjort i runde 9)*
+4. **Svai.** Et bord uten skråstag svaier over ende lenge før beina knekker hver for seg. På benken holdes lasten fortsatt på plass sidelengs, men nå regner appen ut når den ville svaiet, sier fra og viser bevegelsen. I oppdraget «Bordet» skjer det på ordentlig (`World({ fri: 1 })`). *(gjort i runde 10)*
+5. **Reisen etter de første oppdragene.** Hva er grunnen til å komme tilbake i morgen for en som har klart alt? Dagens finnes. Rekordene fra «Til den ryker» synes nå på oppdragskartet. *(begynt)*
 
 ## Logg
 
@@ -44,5 +60,7 @@ Dette stiller Claude seg selv hver gang en runde er ferdig. Promptet får lov ti
 | 6 | 25.12 kl. 01–03 | Buen i «Uten jern» fløy til værs med 15 tonn, og en knekt søyle ble stående med loddet på toppen. Vannrette streker hoppet ned når man fortsatte fra enden av en annen. Svarfeltet i Regn lå gjemt på telefon | Tynnere kontaktskinn, så noe som passer akkurat mellom to vegger, ikke presses ut. En knekt søyle folder seg og faller. Seier først når loddet står i ro. Bare hint og råd som gjelder oppdraget. Regn får plass på telefon. Ny test som tegner med mus, litt skjevt (`mus.mjs`) | Ikke dømt på nytt ennå |
 | 7 | 25.12 kl. 03–05 | Appen var stum: alt lød likt uansett hva du bygde. Og når oppdraget var klart, var det slutt på spenningen | **Bank på:** alt har sin egen tone, regnet ut fra form, stoff og bolter (`src/tone.js`, 0,1 % fra håndboka), med svingning i sakte film og stemmepanel som følger med mens du sager. Det som blir truffet, klinger i sin tone. «Bjelleklang» for sprettball og glasstaver. To oppdrag: «Stem den» og «Marimbaen». **Til den ryker:** loddene blir tyngre til noe gir seg, og du får vite hvor mange ganger sin egen vekt den tålte. Rettet: en ødelagt delingskode kunne fryse siden | Femte dommer (25 min): 9, 9, 8, nytte 7, forståelig 8, stabilt 9 |
 | 8 | 25.12 kl. 04–05 | Femte dommer: slanke deler knakk ikke ut når de var tegnet sammen med noe annet. En brakett med tynt skråstag holdt 306 kg der håndregning gir 60–110. En rett strek ga tre stjerner i «Søyla» | **Knekking i hvert stag:** egenverdiproblemet K·x = −λ·Kσ·x løses med Lanczos for hele formen (`fem.knekkform`), så skråstag, bein og søyler finnes likt. Staget bøyer seg synlig, ryker på midten, og resten av rammen står igjen med et gap. Ny fasit: stag i brakett. «Søyla» er 70 cm høy, og bare en ekte mast får tre stjerner. Loddet hopper ikke i «Se igjen». Hint ligger ikke over det de peker på. Årene i treet snur ikke når man sager. Tilbake-knappen går til oppdragene. Klang roser først når det er fortjent | Ikke dømt på nytt ennå |
+| 9 | 25.12 kl. 05 | Appen svarte bare på det du tegnet. Den viste deg sjelden noe du ikke visste fantes, og det du laget, ble værende på skjermen | **Heng den, snu den:** kjettinglinja løst eksakt med lodd (`src/heng.js`, 0,001 % fra formelen), speil, og en ekte bue i betong, is eller glass som bare trykker (0,6 MPa trykk, under 0,01 strekk). En rund bue med samme lodd ryker i fire ledd. **Plakat:** A4 i 300 punkter per tomme, mørk eller lys, også fra «Se igjen» (`src/plakat.js`). To nye regneoppgaver, kontrollert mot verdenen. Fargene følger spenningen og ikke styrken, så betong i trykk ikke blir blek | Sjette dommer (26 min): 9, 9, **9**, 8, forståelig 7, stabilt 9. Ingenting alvorlig |
+| 10 | 25.12 kl. 05–06 | Dommeren: «Til den ryker» ga 94 kg for et bord som i virkeligheten svaier over ende ved 13. Et verktøy man klikket på to ganger, byttet type i det stille. Frihånd stoppet et hår over gulvet | **Svai** regnet ut (2,4 % fra håndboka), vist som bevegelse og nevnt i «Til den ryker». Nytt oppdrag: «Bordet», der ingen holder lasten på plass. Frihånd går helt fram til gulv og lodd. Klikk bytter ikke verktøy. Tau like utenfor ruta flyttes inn. Plakatens utsnitt kan flyttes og zoomes. Forklaringen ligger ved siden av bruddet. Kjettingbuen sier fra når den sprekker og likevel står | Ikke dømt på nytt ennå |
 
-**Neste omstart:** 25.12 kl. 05:15. Vegi har bedt om en ny plan da: se på alt med friske øyne, skriv de tre neste tingene øverst i loggen, og bygg videre. Taket på seks runder gjelder ikke fra da.
+**Neste omstart:** ingen er planlagt. Planen over er gjort. Skriv «fortsett» for en ny runde.

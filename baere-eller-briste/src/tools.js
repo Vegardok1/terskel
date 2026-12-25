@@ -53,6 +53,11 @@ export class Verktoy {
   _treffLangs(a, v, L, tol) {
     const ux = Math.cos(v), uy = Math.sin(v); let best = null, bd = tol; for (const { ringer } of this.app.kanter()) for (const { q } of ringer) for (let i = 0; i < q.length; i++) { const p = q[i], c = q[(i + 1) % q.length], dx = c[0] - p[0], dy = c[1] - p[1], n = ux * dy - uy * dx; if (Math.abs(n) < 1e-12) continue; const s = ((p[0] - a.x) * dy - (p[1] - a.y) * dx) / n, t = ((p[0] - a.x) * uy - (p[1] - a.y) * ux) / n; if (t < 0 || t > 1 || s < tol) continue; const d = Math.abs(s - L); if (d < bd) { bd = d; best = s; } } return best;
   }
+  // En frihåndsstrek som slutter like over gulvet eller loddet, går helt fram, i begge ender. Ellers står den på en rund tupp med luft under
+  _naaFram(p) {
+    const P = this.pts, tol = this.br * .6 + 12 / this.k; if (!P || P.length < 3) return; if (Math.hypot(p.x - P[P.length - 1][0], p.y - P[P.length - 1][1]) * this.k > 1) P.push([p.x, p.y]);
+    for (const slutt of [true, false]) { const e = slutt ? P[P.length - 1] : P[0]; let i = null; for (let j = 0, l = 0; j < P.length - 1; j++) { const a = slutt ? P[P.length - 1 - j] : P[j], b = slutt ? P[P.length - 2 - j] : P[j + 1]; l += Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > tol * 1.4) { i = b; break; } } if (!i) return; const L = Math.hypot(e[0] - i[0], e[1] - i[1]); if (L < tol * 1.05) continue; const v = Math.atan2(e[1] - i[1], e[0] - i[0]), s = this._treffLangs({ x: i[0], y: i[1] }, v, L, tol); if (s !== null && s > L) { const q = [i[0] + s * Math.cos(v), i[1] + s * Math.sin(v)]; slutt ? P.push(q) : P.unshift(q); } } const z = P[P.length - 1]; this.p = { ...this.p, x: z[0], y: z[1] };
+  }
   // En vannrett bjelke legger seg helt inntil det den skal hvile på
   hvil(a, b, h, p) {
     if (p.alt || !this.app.magnet || Math.abs(a.y - b.y) * this.k > 1.2) return 0; const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x); let best = 0, bd = 14 / this.k;
@@ -93,7 +98,7 @@ export class Verktoy {
     const { app, v } = this; if (!this.a) return; this.p = p; if (v === 'hand') { this._handOpp(p); this._nullstill(); return; }
     if (v === 'foler') { const kort = Math.hypot(p.sx - this.a.sx, p.sy - this.a.sy) < 8; if (kort) app.settFoler(p.x, p.y); if (p.beroring && !kort) app.foler = null; if (kort) app.foler = null; this._nullstill(); return; }
     if (v === 'visk') { this._sag(true); if (!this.n) { const x = this.pts.length < 3 && app.treffAlt(p); if (x) { app.S.fjern(x.ledd || x.ting); app.endret('kutt'); } else app.S.glem(); } else { app.endret(); app.avkapp(this.idFor); } this._nullstill(); return; }
-    const f = this.form(), a = this.a, b = this.b, dra = Math.hypot(b.x - a.x, b.y - a.y) * this.k; this._nullstill();
+    if (v === 'frihand' && app.magnet && !p.alt) this._naaFram(p); const f = this.form(), a = this.a, b = this.b, dra = Math.hypot(b.x - a.x, b.y - a.y) * this.k; this._nullstill();
     if (TEGNER.has(v)) { if (f && f.areal > 0) { app.byggFlate(f.flate()); if (v === 'strek') this.ender = [...this.ender.slice(-60), { x: f.p[0], y: f.p[1] }, { x: f.q[0], y: f.q[1] }]; } return; }
     if (v === 'snitt') { if (dra > 5) app.kutt([G.beam([a.x, a.y], [b.x, b.y], this._tynn())]); return; }
     if (v === 'hull') { app.kutt([G.circle(a.x, a.y, dra > 6 ? b.r : app.bredde('hull') / 2, 40)]); return; }

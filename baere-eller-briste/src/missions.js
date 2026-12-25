@@ -47,7 +47,7 @@ export const nTekst = F => (F < 10 ? komma(F, 1) + ' N' : F < 1000 ? Math.round(
 
 const NAVN = { lodd: 'Loddet', kule: 'Kula', kasse: 'Lastebilen', del: 'Tingen', presse: 'Pressa' };
 const RYKER = { strekk: 'dratt i stykker', trykk: 'klemt i stykker', flyt: 'bøyd for hardt', knekking: 'for lang og tynn' };
-const RYK = (navn, slag) => (slag === 'knekking' ? 'Noe var så langt og tynt at det bøyde ut til siden og knakk.' : `${navn} ble ${RYKER[slag]}.`);
+const RYK = (navn, slag, svai) => (svai ? 'Den svaiet over ende.' : slag === 'knekking' ? 'Noe var så langt og tynt at det bøyde ut til siden og knakk.' : `${navn} ble ${RYKER[slag]}.`);
 
 // Bolter og tau må sitte i noe. Uten denne kan alt henge fra «veggen bak», og da er ingen oppdrag vanskelige.
 // Godt nok: nær noe som står fast, eller der oppdraget selv har satt et ledd. Lodd og biler har ikke krok.
@@ -121,7 +121,7 @@ export class Runde {
     const { m, ting: [p] } = q, tekst = `Tåler ${nTekst(m.N)} fra pressa`; if (!p) return { tekst, ok: false, feil: 'Pressa finnes ikke.' }; const { w } = this;
     const paa = w.kontakter.filter(k => k.a === p || k.b === p), F = paa.reduce((s, k) => s + ((k.a === p ? k.b : k.a)?.type === 'del' ? Math.hypot(k.fx, k.fy) : 0), 0), treff = F > 0; // det som teller, er kraften som kommer fram
     if (treff && p.F > 0 && !q.fra) q.fra = [p.x, p.y]; const flyttet = q.fra ? Math.hypot(p.x - q.fra[0], p.y - q.fra[1]) / this.B : 0; q.kraft = Math.max(q.kraft || 0, Math.min(p.F, F)); q.full = p.F >= m.N * .999 && F >= m.N * .9 ? (q.full || 0) + dt : 0; q.naadd ||= q.full >= .5; // la siste newton få virke litt
-    const e = q.naadd ? null : this.brudd[0], feil = q.naadd ? null : e ? `Det røk ved ${nTekst(p.brakk ?? p.F)}. ${RYK(e.mat.navn, e.grunn.slag)}` : flyttet > .03 ? 'Det ga etter og flyttet seg.' : p.tilstand === 'ferdig' ? 'Pressa mistet taket.' : paa.length && !treff && p.F > m.N * .05 ? 'Pressa traff ikke det du har laget.' : this.tid > 5 && !(p.F > 0) ? 'Pressa traff ingenting.' : this.tid > 10 + 3 * p.maks / p.rate ? 'Pressa fikk ikke ordentlig tak.' : null;
+    const e = q.naadd ? null : this.brudd[0], feil = q.naadd ? null : e ? `Det røk ved ${nTekst(p.brakk ?? p.F)}. ${RYK(e.mat.navn, e.grunn.slag, e.grunn.svai)}` : flyttet > .03 ? 'Det ga etter og flyttet seg.' : p.tilstand === 'ferdig' ? 'Pressa mistet taket.' : paa.length && !treff && p.F > m.N * .05 ? 'Pressa traff ikke det du har laget.' : this.tid > 5 && !(p.F > 0) ? 'Pressa traff ingenting.' : this.tid > 10 + 3 * p.maks / p.rate ? 'Pressa fikk ikke ordentlig tak.' : null;
     return { tekst, ok: !!q.naadd, verdi: `${nTekst(q.naadd ? m.N : q.kraft)} av ${nTekst(m.N)}`, del: q.kraft / m.N, feil };
   }
   _brudd(q, dt) {
@@ -131,7 +131,7 @@ export class Runde {
   }
   _hel() {
     const lov = this.o.mal.filter(m => m.type === 'brudd'), e = this.brudd.find(e => !e.laastDel && !lov.some(m => Math.hypot(e.x - m.x, e.y - m.y) <= m.r));
-    return { tekst: e ? 'Noe røk' : 'Ingenting ryker', ok: !e, verdi: '', feil: e ? `${RYK(e.mat.navn, e.grunn.slag)}` : null };
+    return { tekst: e ? 'Noe røk' : 'Ingenting ryker', ok: !e, verdi: '', feil: e ? `${RYK(e.mat.navn, e.grunn.slag, e.grunn.svai)}` : null };
   }
   _under({ m }) { return { tekst: `Under ${kgTekst(m.kg)}`, ok: this.kg <= m.kg * 1.0005, verdi: kgTekst(this.kg) }; }
 }

@@ -127,3 +127,9 @@ C.tips(oppdrag, w) → tekst
 
 ## tone.js
 `svingninger(fem, { antall, fast })` gir de laveste svingningene, `[{ lam, u }]` med ω² = lam·E/ρ. `klang(w, t)` gir `{ hz, modi, tau }` for en ting i verdenen og husker svaret til formen eller boltene endrer seg. `slag(t, klang, x, y)` sier hvor sterkt hver deltone svarer på et slag der. `note(hz)` gir `{ navn, cent }` med norske navn (H er hvit, B er svart). Lyden lages av `lyd.klinge(hz, tau, styrker, { okt, niva, pan })`.
+
+## `src/heng.js`
+`kjetting(p, q, L, lam, lodd, n)` gir `{ pkt, H, V, r }`: punktene til en kjetting med lengde L og lam kg/m mellom p og q, med lodd `[[s, kg] …]`. H og V er kreftene i p delt på g, r er hvor langt fra målet den endte (delt på L). `Heng` har tilstanden (`a, b, L, h, lodd: [{u, kg}], mat`), `regn()`, `steg(dt)`, `ned/flytt/opp` for hånda, `bygg({ rund })` som gir en `World` med buen (`merke: 'buen'`), og `tegn(…)`. Speilet ligger i y = 0, taket i y = `TAK`. `World({ vist })` demper hvor overdrevet bøyningen vises. `World({ fri: 1 })` holder ikke lasten på plass sidelengs, så rammer kan svaie over ende (`grunn.svai`). `world.svai(del)` gir `{ mu, x, kg }` for noe som står på flere bein, uten å påvirke noe.
+
+## `src/plakat.js`
+`plakat(app, { tema, overskrift, skala, verden, utsnitt })` gir et lerret på 827 × 1169 ganger skala. `fakta(app)` gir tallene og forslaget til overskrift.

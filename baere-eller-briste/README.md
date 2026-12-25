@@ -4,7 +4,7 @@ Tegn hva som helst. Slipp det. Se kreftene inni som farger, og finn ut om det b�
 
 Fargene er de samme som ingeniører får når de legger klar plast mellom to polarisasjonsfiltre: svart betyr at stoffet ikke gjør noe, og tette striper betyr at det snart ryker. Skjær bort det svarte, og se hvor lett du kan få det.
 
-- **23 oppdrag** og ett nytt hver dag
+- **24 oppdrag** og ett nytt hver dag
 - **Fri benk** fra lommestørrelse til bru på 60 meter, åtte materialer, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
 - **Farger mens du skjærer:** formen regnes på nytt med lasten fra sist, så du ser med en gang hva som bærer nå
@@ -13,9 +13,12 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Regn først:** statikkoppgaver i eksamensstil med a, b og c. Svar, slipp lasten, og se om det stemmer
 - **Diagram:** skjærkraft og moment tegner seg selv under hva som helst, også mens bilen kjører over
 - **Fra bilde:** tegn på papir, ta bilde, og sett tegningen på bordet
+- **Heng den, snu den:** heng en kjetting fra taket, se den i speilet, og snu den til en bue som bare trykker, slik Gaudí gjorde
+- **Plakat:** det du har bygget, eller en sprekk midt i farta, klar til å skrives ut
 - **Bank på:** alt har sin egen tone, regnet ut fra formen, stoffet og boltene. Sag i en stav til den er stemt
 - **Til den ryker:** loddet blir tyngre til noe gir seg, og du får vite hvor mange ganger sin egen vekt det tålte
 - **Knekking i hvert stag:** slanke deler bøyer seg ut til siden, også når de sitter midt inne i et fagverk
+- **Svai:** bygger du et bord uten skråstag, sier appen fra når det ville lagt seg over ende, og viser hvordan
 - **Jordskjelv** fra 0,1 til 1 g
 - **Lag egne oppdrag** og del dem som en kort tekstkode
 - **Eksporter** delen din til 3D-print (STL), laserkutter (SVG) eller CAD (DXF)
@@ -34,12 +37,14 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Stavkraft i fagverk mot snittmetoden | under 1 % |
 | Hull i strukket plate | 5 % |
 | Knekklast mot Euler | 0,1 % med ledd i begge ender, 2 % for innspent søyle, 3 % for to bein under et stivt dekke |
+| Svai: to bein uten skråstag | 2,4 % |
+| Kjettinglinja mot cosh | 0,001 % |
 | Tonen i en fri stav, en ring og en innspent stav | 0,1 %, 0,1 % og 3 % |
 | Bruddseighet ved sprekk | under 13 % |
 | Energi ved spissen av en voksende sprekk (trepunktsbøying) | under 3 % |
 | Fargene mens du skjærer mot fargene når du slipper | 1–2 % |
 
-**Forenklet:** alt er tynne plater i ett plan, lasten på toppen av noe som står i trykk, regnes som holdt på plass sidelengs, bøyningene regnes som små, tre er like sterkt i alle retninger, stål ryker i stedet for å bøye seg varig, og støt er et energianslag, og en sprekk som løper, vises som om alt annet står stille. Bruk den til å lære og prøve ideer, ikke til å godkjenne noe folk skal stå på.
+**Forenklet:** alt er tynne plater i ett plan, lasten på toppen av noe som står i trykk, regnes som holdt på plass sidelengs (appen sier fra når det betyr noe), bøyningene regnes som små, tre er like sterkt i alle retninger, stål ryker i stedet for å bøye seg varig, og støt er et energianslag, og en sprekk som løper, vises som om alt annet står stille. Bruk den til å lære og prøve ideer, ikke til å godkjenne noe folk skal stå på.
 
 ## Bygg videre
 `docs/KONTRAKT.md` sier hva hver del gjør og hvordan de snakker sammen. Et nytt materiale er én linje i `src/materials.js`. Et nytt oppdrag er ett objekt i `oppdrag/alle.js`, og `node test/oppdrag.mjs` sjekker at det kan løses.
@@ -48,6 +53,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 |---|---|
 | `src/fem.js`, `mesh.js`, `world.js`, `fordel.js` | fysikken |
 | `src/gjensyn.js` | bruddet i sakte film: opptak, sprekk og kamera |
+| `src/tone.js`, `heng.js`, `plakat.js` | toner, kjettingen i speilet, plakaten |
 | `src/render.js`, `optics.js`, `lines.js` | tegningen (WebGL2) |
 | `src/app.js`, `tools.js`, `ui.js` | appen |
 | `src/missions.js`, `oppdrag/` | oppdragene |

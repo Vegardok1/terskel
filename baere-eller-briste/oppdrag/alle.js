@@ -124,11 +124,17 @@ export const OPPDRAG = [
     losning: { ting: [del(passe(samle(planke(.22, [-2.2, -1.06], [.05, .12]), planke(.22, [2.2, -1.06], [-.05, .12]), boks(-.4, .02, .4, .3)), bueSone, klippeV, klippeH))], ledd: [] } },
 
   { id: 'soyla', navn: 'Søyla', kapittel: 'Dra og dytt', tekst: 'Hold 100 kilo oppe på en høy, slank søyle av akryl. Den knuses ikke, den bøyer seg unna.',
-    hint: ['En tynn stav smetter ut til siden lenge før stoffet gir seg.', 'Lik mengde stoff, bare lenger fra midten, gjør den mye stivere.', 'To bein på 8 mm, 6 cm fra hverandre, et tak på toppen og åtte skråstag i sikksakk mellom. Slik ser en mast ut.'],
+    hint: ['En tynn stav smetter ut til siden lenge før stoffet gir seg.', 'Lik mengde stoff, bare lenger fra midten, gjør den mye stivere.', 'To rette bein på 8 mm, 6 cm fra hverandre og helt ned til gulvet, et tak på toppen og åtte skråstag i sikksakk mellom. Slik ser en mast ut.'],
     laer: 'En slank søyle knekker ut til siden, og den tåler fire ganger så mye når skråstagene halverer den frie lengden.',
     scene: { bredde: .82, g: 9.81, t: .006, mat: 'akryl', ting: [fast(boks(-.4, -.06, .4, 0)), lodd(0, .7, 100, .05)], ledd: [] },
     mat: ['akryl'], maksKg: .22, verktoy: BYGG, sone: [-.16, 0, .16, .7], start: null, mal: [hold(4), { type: 'hel' }], stjerner: [.17, .14],
     losning: { ting: [del(samle(boks(-.034, 0, -.026, .7), boks(.026, 0, .034, .7), boks(-.034, .692, .034, .7), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => { const s = i % 2 ? -1 : 1; return planke(.008, [s * .03, .008 + i * .068], [-s * .03, .076 + i * .068]); })))], ledd: [] } },
+  { id: 'bordet', navn: 'Bordet', kapittel: 'Dra og dytt', tekst: 'Bordet skal bære 40 kilo, og her holder ingen lasten på plass for deg. Slipp det først, og se hva som skjer.',
+    hint: ['Beina er sterke nok. Se hvilken vei hele bordet går.', 'En firkant kan bli skjev uten at noe blir lengre. En trekant kan ikke det.', 'Ett tynt skråstag på 6 mm, fra en fot til motsatt hjørne under plata, er nok.'],
+    laer: 'En firkant kan bli skjev uten at noe blir lengre, men en trekant kan ikke det, og derfor har stillaser, reoler og kraner skråstag.',
+    scene: { bredde: .8, g: 9.81, t: .01, mat: 'akryl', fri: 1, ting: [fast(boks(-.4, -.06, .4, 0)), lodd(0, .43, 40, .045)], ledd: [] },
+    mat: ['akryl'], maksKg: .45, verktoy: BYGG, sone: [-.24, 0, .24, .43], start: { ting: [del(samle(boks(-.206, 0, -.194, .405), boks(.194, 0, .206, .405), boks(-.23, .4, .23, .43)), { merke: 'bord', navn: 'Bordet' })], ledd: [] }, mal: [hold(4), { type: 'hel' }], stjerner: [.335, .3],
+    losning: { ting: [del(samle(boks(-.206, 0, -.194, .43), boks(.194, 0, .206, .43), boks(-.206, .407, .206, .43), planke(.005, [-.2, .015], [.2, .41])), { merke: 'bord', navn: 'Bordet' })], ledd: [] } },
 
   // ==================== 4 ====================
   { id: 'kroken', verk: 'frihand', navn: 'Kroken', kapittel: 'Små og store ting', tekst: 'Kula på 40 kilo skal henge fra bolten i taket, og røret er i veien på høyre side. Tegn en krok.',
