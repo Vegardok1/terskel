@@ -52,7 +52,7 @@ export function mesh(f, opts = {}) {
   const nearSeg = (x, y) => { const k = key(x, y); let d = Infinity; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const g = sgrid.get(k + i + j * gw); if (g) for (const s of g) { const [a, b] = segs[s]; d = Math.min(d, segDist(x, y, X[a], Y[a], X[b], Y[b])); } } return d; };
   const nearPt = (x, y) => { const k = key(x, y); let d = Infinity; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const g = grid.get(k + i + j * gw); if (g) for (const p of g) d = Math.min(d, Math.hypot(x - X[p], y - Y[p])); } return d; };
   for (let i = 0; i < nb0; i++) put(i);
-  const hs = [h]; let least = h; for (const q of src) least = Math.min(least, q[2]); while (hs[0] > least * 1.25) hs.unshift(Math.max(least, hs[0] / 1.55));
+  const hs = [h]; let least = h; for (const q of src) least = Math.min(least, q[2]); if (!(least > h / 300)) least = h / 300; /* en form som krysser seg selv, ville ellers bedt om uendelig små trekanter */ while (hs[0] > least * 1.25) hs.unshift(Math.max(least, hs[0] / 1.55));
   for (const s of hs) { // fine punkter først
     const dy = s * .866; let row = 0;
     for (let y = y0 + dy * .5; y < y1; y += dy, row++) for (let x = x0 + (row & 1 ? s * .5 : 0); x < x1; x += s) {

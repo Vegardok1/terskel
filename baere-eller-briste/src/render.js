@@ -397,7 +397,7 @@ export class Render {
 
   // Ledd, tau, varsler, brudd og grepet: alt som ligger utenpå
   _smaating(w, view, o, varsel, { lys, L, tid, bredde }) {
-    const k = view.k, r = klem(bredde * .0115 * k, 5.5, 22); this.T2 = this.dyn.tekst.n;
+    const k = view.k, r = klem(bredde * .0115 * k * (w.bolt || 1), w.bolt < 1 ? 2.4 : 5.5, 22); this.T2 = this.dyn.tekst.n;
     for (const l of w.ledd) if (l.type === 'tau' && l.p) {
       const p = forflytt(l.a, ...l.p), q = forflytt(l.b, ...l.q), d = Math.hypot(q[0] - p[0], q[1] - p[1]), slakk = Math.max(0, (l.lengde || d) - d), sag = slakk > d * 1e-3 ? Math.sqrt(.375 * slakk * (d + slakk)) : 0, n = sag ? 26 : 1, st = l.F / (l.F + (w.handkraft || 1800) * .35), P = []; for (let i = 0; i <= n; i++) { const t = i / n; P.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - 4 * sag * t * (1 - t)]); }
       this._strek(P, klem(bredde * .0036 * k, 2.1, 6) * (1 - .12 * st) + 1.2, 0, [.36 + .56 * st, .30 - .02 * st, .205 - .17 * st, 1], k); const v = Math.atan2(q[1] - p[1], q[0] - p[0]); for (const e of [p, q]) this._merke(e[0], e[1], r * .92, r * .92, v, 6);

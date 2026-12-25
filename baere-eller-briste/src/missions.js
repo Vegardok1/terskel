@@ -6,6 +6,7 @@
 //   … spilleren bygger, w.add / w.edit / w.join …
 //   const r = new Runde(oppdrag, w);         // når tyngden slås på
 //   w.step(dt); const s = r.step(dt);        // verdenen først, så runden. Runden flytter ingenting selv, og rører ikke w.drain()
+import { klang, note, cent } from './tone.js';
 import { World } from './world.js';
 import { MATERIALER } from './materials.js';
 import * as G from './geom.js';
@@ -73,6 +74,8 @@ export class Runde {
     if (!o.fall) { for (const q of this.mal) if (q.m.type === 'hold') for (const t of q.ting) if (t.type === 'lodd') t.mykt = true; if (w.ting.some(t => t.mykt)) for (const t of w.ting) if (t.type === 'del' && t.dyn) t.mykt = true; } // alt senkes rolig på plass, så det er vekta som avgjør, ikke fallet
     for (const q of this.mal) { q.y0 = q.ting.map(t => t.y); q.x0 = q.ting[0]?.x ?? 0; q.best = 0; q.sist = 0; }
   }
+  // Det stjernene måles i: vekta, eller hvor mange cent tonen bommer
+  _av() { const q = this.mal.find(q => q.m.type === 'tone'); return q ? Math.abs(q.av ?? 1e9) : this.kg; }
   _finn(merke) {
     const t = this.w.ting.filter(t => t.merke === merke); if (t.length) return t; // lagrede presser og biler kan ha mistet merket: finn dem på type og plass
     return this.o.scene.ting.filter(s => s.merke === merke).map(s => this.w.ting.filter(t => t.type === (s.type === 'bil' ? 'kasse' : s.type === 'lodd' && s.form === 'kule' ? 'kule' : s.type) && !t.merke).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0]).filter(Boolean);
@@ -89,7 +92,7 @@ export class Runde {
     if (!hvorfor && resten && (tung || !alt)) hvorfor = `Det holdt, men det er for tungt: ${kgTekst(this.kg)}.`;
     if (!hvorfor && !alt && this.tid > 90) hvorfor = 'Det skjedde ikke noe mer.';
     const tids = this.mal.filter(q => q.m.type !== 'hel' && q.m.type !== 'under'), framdrift = tids.length ? tids.reduce((s, q) => s + q.del, 0) / tids.length : alt ? 1 : 0;
-    return this.svar = { status: hvorfor ? 'feil' : alt ? 'klart' : 'gar', hvorfor: hvorfor || '', framdrift: hvorfor || !alt ? Math.min(.99, framdrift) : 1, delmal, kg: this.kg, stjerner: alt && !hvorfor ? stjerner(o, this.kg) : 0 };
+    return this.svar = { status: hvorfor ? 'feil' : alt ? 'klart' : 'gar', hvorfor: hvorfor || '', framdrift: hvorfor || !alt ? Math.min(.99, framdrift) : 1, delmal, kg: this.kg, stjerner: alt && !hvorfor ? stjerner(o, this._av()) : 0 };
   }
 
   // Skjærer du i noe mens det står, blir det en ny ting med samme merke. Er den gamle borte uten å ha røket, følger vi den nye.
@@ -107,6 +110,12 @@ export class Runde {
     const vei = m.x - x0, gatt = (t.x - x0) / (vei || 1), borte = !this.w.ting.includes(t), fall = y0[0] - t.y; q.naadd ||= !borte && gatt >= 1; if (gatt > q.best + .005) { q.best = gatt; q.sist = this.tid; }
     const feil = q.naadd ? null : borte || fall > (t.type === 'kasse' ? .15 : .7) * this.B ? `${this._navn(t)} falt.` : this.tid - q.sist > 4 ? `${this._navn(t)} står fast.` : null;
     return { tekst, ok: q.naadd, verdi: Math.round(Math.max(0, Math.min(1, q.best)) * 100) + ' %', del: q.best, feil };
+  }
+  // Tonen: hva klinger det i når du banker på? Enten en bestemt tone (hz), eller hvor mange ganger grunntonen den neste er (forhold).
+  _tone(q) {
+    const { m } = q, t = this._lever(q, 0), tekst = m.forhold ? `Overtonen er ${m.forhold} ganger grunntonen` : `Klinger i ${note(m.hz).navn}`; if (!t?.fem) return { tekst, ok: false, feil: 'Staven er borte.' };
+    if (!q.k) q.k = klang(this.w, t); const h = q.k.hz, av = q.av = m.forhold ? cent(h[1] / h[0], m.forhold) : cent(h[0], m.hz), ok = Math.abs(av) <= m.cent + .5, verdi = m.forhold ? `${komma(h[1] / h[0], 2)} ganger` : `${komma(h[0], h[0] < 100 ? 1 : 0)} Hz`, n = Math.round(Math.abs(av));
+    return { tekst, ok: ok && this.tid >= 1.3, verdi, del: Math.min(1, this.tid / 1.3), feil: !ok && this.tid >= 1.3 ? (m.forhold ? `Overtonen er ${verdi} grunntonen. Den skal ${av < 0 ? 'opp' : 'ned'} til ${m.forhold}.` : `Den klinger i ${verdi}. Det er ${n} cent for ${av > 0 ? 'høyt' : 'lavt'}.`) : null };
   }
   _last(q, dt) {
     const { m, ting: [p] } = q, tekst = `Tåler ${nTekst(m.N)} fra pressa`; if (!p) return { tekst, ok: false, feil: 'Pressa finnes ikke.' }; const { w } = this;
@@ -158,14 +167,14 @@ function _sjekk(o) {
   for (const m of o.mal) {
     obj(m, 'Et mål'); const peker = (...typer) => { ord(m.merke, 24, 'Merket på et mål'); if (!typer.includes(merker.get(m.merke))) nei('Et mål peker på noe som ikke finnes.'); };
     if (m.type === 'hold') { peker('lodd', 'del', 'bil'); tall(m.sek, .1, 30, 'Tida'); ekte++; } else if (m.type === 'fram') { peker('bil', 'lodd'); tall(m.x, -L, L, 'Målstreken'); ekte++; } else if (m.type === 'last') { peker('presse'); tall(m.N, 1e-6, 1e12, 'Kraften'); const p = s.ting.find(t => t.merke === m.merke); if (p && p.maks !== undefined && p.maks < m.N) nei('Pressa er for svak til målet.'); ekte++; }
-    else if (m.type === 'brudd') { punkt([m.x, m.y], L, 'Ringen'); tall(m.r, B * .005, B, 'Ringen'); ekte++; } else if (m.type === 'under') tall(m.kg, 1e-6, 1e8, 'Vektmålet'); else if (m.type !== 'hel') nei('Et mål er av en type som ikke finnes.');
+    else if (m.type === 'brudd') { punkt([m.x, m.y], L, 'Ringen'); tall(m.r, B * .005, B, 'Ringen'); ekte++; } else if (m.type === 'tone') { peker('del'); if (m.forhold !== undefined) tall(m.forhold, 1.1, 20, 'Forholdet'); else tall(m.hz, 8, 20000, 'Tonen'); tall(m.cent, 1, 400, 'Slingringen'); ekte++; } else if (m.type === 'under') tall(m.kg, 1e-6, 1e8, 'Vektmålet'); else if (m.type !== 'hel') nei('Et mål er av en type som ikke finnes.');
   }
   if (!ekte) nei('Oppdraget må ha noe som skal skje.');
   if (o.stjerner != null) { if (liste(o.stjerner, 2, 'Stjerner').length !== 2) nei('Stjernene er ødelagt.'); o.stjerner.forEach(v => tall(v, 0, 1e8, 'Stjernene')); if (o.stjerner[1] > o.stjerner[0]) nei('Tre stjerner må være vanskeligere enn to.'); }
 
   function stoff(m) { if (typeof m !== 'string' || !Object.hasOwn(MATERIALER, m)) nei('Et materiale finnes ikke.'); }
   function flate(f, hva) {
-    let A = 0; liste(f, TAK.hull, hva).forEach((r, i) => { if (liste(r, TAK.ring, hva).length < 3) nei(`${hva} har en form uten nok hjørner.`); tell.p += r.length; if (tell.p > TAK.punkter) nei('Oppdraget har for mange punkter.'); r.forEach(p => punkt(p, L, hva)); if (!i) A = Math.abs(G.ringArea(r)); });
+    let A = 0; liste(f, TAK.hull, hva).forEach((r, i) => { if (liste(r, TAK.ring, hva).length < 3) nei(`${hva} har en form uten nok hjørner.`); tell.p += r.length; if (tell.p > TAK.punkter) nei('Oppdraget har for mange punkter.'); r.forEach(p => punkt(p, L, hva)); if (!i) A = Math.abs(G.ringArea(r)); else if (!r.every(p => G.inside([f[0]], p[0], p[1]) || G.boundaryDist([f[0]], p[0], p[1]) < B * 1e-3)) nei(`${hva} har et hull som stikker utenfor formen.`); });
     if (!(A > (B * .003) ** 2)) nei(`${hva} har en form som er for liten.`);
   }
   function ting(l, hva, merker) {

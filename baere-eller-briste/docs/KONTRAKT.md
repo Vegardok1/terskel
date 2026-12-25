@@ -96,7 +96,8 @@ oppdrag = {
   verktoy: ['strek','frihand','boks','sirkel','kutt','bolt','feste','tau'],
   sone: [x0, y0, x1, y1] | null,                // der du kan tegne
   start: { ting, ledd } | null,                 // ting du får utdelt og kan endre (ikke låst), f.eks. en kloss som skal gjøres lettere
-  mal: [ { type: 'hold', merke, sek }           // tingen med merket må holde seg oppe (ikke falle mer enn 15 % av bredden) i sek sekunder
+  mal: [ { type: 'hold', merke, sek }           // tingen med merket må holde seg oppe (ikke falle mer enn 10 % av bredden) i sek sekunder, og stå i ro
+       | { type: 'tone', merke, hz, cent }        // delen skal klinge i hz, innenfor cent. Eller forhold i stedet for hz: overtonen delt på grunntonen
        | { type: 'fram', merke, x }             // må passere x
        | { type: 'last', merke, N }             // pressa med merket må nå N uten at noe ryker
        | { type: 'brudd', x, y, r }             // noe må ryke innenfor sirkelen, og ikke utenfor
@@ -123,3 +124,6 @@ C.forklar(hendelse, w) → { kort, lang }   // hvorfor brakk den. Virker alltid:
 C.lagOppdrag(onske, framdrift) → oppdrag  // kontrollert med sjekk() og prøvekjørt før det leveres
 C.tips(oppdrag, w) → tekst
 ```
+
+## tone.js
+`svingninger(fem, { antall, fast })` gir de laveste svingningene, `[{ lam, u }]` med ω² = lam·E/ρ. `klang(w, t)` gir `{ hz, modi, tau }` for en ting i verdenen og husker svaret til formen eller boltene endrer seg. `slag(t, klang, x, y)` sier hvor sterkt hver deltone svarer på et slag der. `note(hz)` gir `{ navn, cent }` med norske navn (H er hvit, B er svart). Lyden lages av `lyd.klinge(hz, tau, styrker, { okt, niva, pan })`.

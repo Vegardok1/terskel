@@ -185,6 +185,20 @@ export class Lyd {
     });
   }
 
+  // Tingens egen klang: hver deltone er en dempet svingning med den tonen formen og materialet gir (tone.js). a: hvor sterkt hver svarer.
+  klinge(hz, tau, a, { okt = 0, niva = .6, pan = 0, om = 0, demp = 1 } = {}) {
+    return this._trygt(() => {
+      if (!this._klar() || !hz.length || !(niva > .01)) return false; const c = this.ctx, sr = c.sampleRate, m = 2 ** okt, T = tau.map(t => klem(t * demp / Math.max(1, m), .012, 3.2)), id = [okt, demp, ...hz.map(f => Math.round(f * 4)), ...a.map(v => Math.round(v * 24))].join(); let b = this._klang?.get(id);
+      if (!b) {
+        const d = new Benk(sr, Math.min(5.5, Math.max(...T) * 6 + .05), this.r); hz.forEach((f, i) => { const F = f * m; if (F < 17000 && Math.abs(a[i]) > .01) d.tone(0, F, T[i], a[i], .0004 + .3 / F); }); // myk start, som en klubbe med litt filt
+        const topp = d.v.reduce((q, v) => Math.max(q, Math.abs(v)), 0); d.sus(0, 900, 5200, .0035, .1 * topp); const v = d.ferdig(); b = c.createBuffer(1, v.length, sr); b.getChannelData(0).set(v); (this._klang ||= new Map()).set(id, b); if (this._klang.size > 60) this._klang.delete(this._klang.keys().next().value);
+      }
+      const naa = c.currentTime, S = this.stemmer; for (let i = S.length - 1; i >= 0; i--) if (S[i].slutt <= naa) S.splice(i, 1); if (S.length >= MAKS) { const [q] = S.splice(0, 1); q.g.gain.setTargetAtTime(0, naa, .004); q.src.stop(naa + .03); }
+      const src = c.createBufferSource(), g = c.createGain(), t = naa + klem(tall(om, 0), 0, 1); src.buffer = b; g.gain.value = klem(niva, 0, 1); let ut = src; ut.connect(g); ut = g; if (c.createStereoPanner && pan) { const q = c.createStereoPanner(); q.pan.value = klem(tall(pan, 0), -1, 1); ut.connect(q); ut = q; } ut.connect(this.inn);
+      const q = { src, g, niva, lengde: b.duration, slutt: t + b.duration + .01 }; S.push(q); src.start(t); src.onended = () => { const i = S.indexOf(q); if (i >= 0) S.splice(i, 1); try { ut.disconnect(); } catch { /* alt borte */ } }; return true;
+    });
+  }
+
   // Små lyder i verktøyene. Flere stjerner på rad går oppover.
   klikk(slag) {
     this._trygt(() => {

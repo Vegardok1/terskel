@@ -33,7 +33,17 @@ export function aapning() {
 }
 export const AAPNINGSRAMME = [-.17, 0, .17, .555];
 
+// «Bjelleklang» (James Pierpont, 1857) for sprettball og glasstaver. Plassene er funnet ved å la kula sprette og sette neste stav der den er når
+// neste tone skal komme. Lengden på hver stav gir tonen (tone.js), og boltene sitter der staven likevel står stille. Akryl gir et klakk i pausene.
+// [x, y, helling, lengde, tone]. test/tone.mjs sjekker at kula treffer alle i riktig rekkefølge.
+export const BJELLER = [[-1.206, -0.2632, -0.21, 0.1972, 'E6'], [-1.0009, -0.254, -0.06, 0.1972, 'E6'], [-0.7828, -0.4102, 0.03, 0.1972, 'E6'], [-0.6186, -0.3606, -0.06, 0.18, ''], [-0.4088, -0.5132, 0, 0.1972, 'E6'], [-0.2088, -0.4901, 0, 0.1972, 'E6'], [-0.011, -0.6016, 0, 0.1972, 'E6'], [0.1963, -0.6386, 0, 0.18, ''], [0.3886, -0.684, -0.03, 0.1972, 'E6'], [0.605, -0.7549, 0.03, 0.1806, 'G6'], [0.787, -0.7842, -0.03, 0.2215, 'C6'], [0.9973, -0.8675, 0, 0.209, 'D6'], [1.2146, -0.9284, 0.03, 0.1972, 'E6']];
+export function klokkespill() {
+  const w = new World({ bredde: 2.4, t: .01, mat: 'glass', bolt: .5 }), y0 = 1.3; gulv(w); for (const [x, y, a, l, n] of BJELLER) { const c = Math.cos(a), s = Math.sin(a), h = l / 2, q = l * .2758; w.add({ type: 'del', mat: n ? 'glass' : 'akryl', flate: G.beam([x - c * h, y + y0 - s * h], [x + c * h, y + y0 + s * h], .0095) }); for (const k of [-1, 1]) w.join({ type: 'bolt', x: x + k * c * q, y: y + y0 + k * s * q }); }
+  w.add({ type: 'kule', x: -1.2, y: y0, kg: .06, str: .024, sprett: .8 }); return w;
+}
+
 export const FORSOK = [
+  { id: 'bjeller', navn: 'Bjelleklang', tekst: 'En sprettball og glasstaver. Lengden på staven bestemmer tonen. Trykk Slipp, med lyd på.', ramme: [-1.34, .12, 1.38, 1.46], lag: klokkespill },
   { id: 'natur', navn: 'Naturens bru', tekst: 'Vi begynner med en kloss og tar bort alt som ikke bærer. Se hva som blir igjen.', ramme: [-.52, -.02, .52, .56], slank: true, lag: () => { const w = tomBenk({}); for (const q of [-1, 1]) w.add({ type: 'fast', flate: G.rect(q * .4, .05, .07, .1) }).laast = 1; w.add({ type: 'del', flate: G.rect(0, .2151, .87, .23), mat: 'akryl' }); w.add({ type: 'lodd', x: 0, y: .3303, kg: 500 }); return w; } },
   { id: 'gren', navn: 'Naturens hylle', tekst: 'To bolter i veggen og en last ytterst. Er det en gren, et bein eller en vinge?', ramme: [-.5, -.02, .45, .62], slank: true, lag: () => { const w = tomBenk({}); w.add({ type: 'fast', flate: G.rect(-.43, .33, .1, .62) }).laast = 1; w.add({ type: 'del', flate: G.rect(-.05, .3, .66, .36), mat: 'pla' }); for (const y of [.17, .44]) w.join({ type: 'bolt', x: -.345, y }); w.add({ type: 'lodd', x: .235, y: .4801, kg: 60 }); return w; } },
   { id: 'krok', navn: 'Krok', tekst: 'Dra i loddet. Der kroken krummer mest på innsiden, ryker den.', lag: () => { const w = aapning(); return w; }, ramme: AAPNINGSRAMME },

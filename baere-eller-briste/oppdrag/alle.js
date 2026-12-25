@@ -38,6 +38,10 @@ const hoyt = (b, B, n, t = .7) => { const h = 7.8 / n, X = y => B + (t - B) * y 
 const vegg = x => del(boks(x - .009, 0, x + .009, .12), { mat: 'pepperkake', merke: 'vegg', navn: 'Veggen' });
 const takSone = [-.17, .12, .17, .21];
 
+// Klang: staven henger i to tau, og buen er det man filer bort under
+const stavTau = (x, h, y) => [-1, 1].map(s => tau([s * x, h - .004], [s * x, y + .01]));
+const stembue = (w, d) => { const n = 24, p = []; for (let i = 0; i <= n; i++) { const q = 1 - 2 * i / n; p.push([q * w / 2, d * (1 - q * q)]); } return [[[-w / 2, -.01], [w / 2, -.01], ...p]]; };
+
 export const OPPDRAG = [
   // ==================== 1 ====================
   { id: 'over-gapet', navn: 'Over gapet', kapittel: 'Første strek', tekst: 'Når du slipper, senkes loddet. Tegn noe det kan stå på.',
@@ -191,4 +195,19 @@ export const OPPDRAG = [
     scene: { bredde: 34, g: 9.81, t: .13, mat: 'gran', ting: [fast(juvV), fast(juvH), { type: 'bil', x: -14, y: 0, kg: 40000, fart: 5, str: 5, merke: 'bil', navn: 'Lastebilen' }], ledd: [] },
     mat: ['gran', 'staal'], maksKg: 8000, verktoy: [...BYGG, 'bolt', 'tau'], sone: [-9.9, -5, 9.9, -.06], start: null, mal: [{ type: 'fram', merke: 'bil', x: 12.6 }], stjerner: [3000, 2250],
     losning: { ting: [del(fagverk(.45, 3.5, 6, .7))], ledd: [] } },
+
+  // ==================== 7 ====================
+  { id: 'stemden', navn: 'Stem den', kapittel: 'Klang', seier: 'Stemt.', tekst: 'Glasstaven klinger for høyt. Sag i den til den gir A4, tonen et orkester stemmer etter.',
+    hint: ['Tonen følger med mens du sager. Prøv én strek på midten av undersiden, og se hvor nåla går.', 'Stoff på midten gjør den stiv. Tar du bort noe der, blir tonen dypere.', 'Ble den for dyp? Kapp litt av endene. Der er stoffet bare vekt, så uten det går tonen opp igjen.'],
+    laer: 'Stoffet på midten gjør staven stiv og tonen høy, mens stoffet i endene bare er vekt, og slik stemmes stavene i et klokkespill.',
+    scene: { bredde: .7, g: 9.81, t: .01, mat: 'glass', ting: [fast(boks(-.34, .14, .34, .17))], ledd: [] },
+    mat: ['glass'], maksKg: null, verktoy: ['kutt'], sone: null, start: { ting: [del(boks(-.3, 0, .3, .034), { merke: 'stav', navn: 'Staven' })], ledd: stavTau(.165, .034, .14) }, mal: [{ type: 'tone', merke: 'stav', hz: 440, cent: 40 }], stjerner: [18, 7],
+    losning: { ting: [del(uten(boks(-.3, 0, .3, .034), stembue(.12, .00865)), { merke: 'stav', navn: 'Staven' })], ledd: stavTau(.165, .034, .14) } },
+
+  { id: 'marimbaen', navn: 'Marimbaen', kapittel: 'Klang', seier: 'To rene oktaver.', tekst: 'En rett planke skurrer, for den andre tonen er 2,7 ganger grunntonen. Få den til å bli akkurat 4 ganger.',
+    hint: ['Se på den neste søylen i panelet. Den skal ut til fire ganger grunntonen, og det er to oktaver opp.', 'Skjær en bue under midten. Begge tonene synker, men grunntonen synker mest.', 'Buen kan være omtrent halvparten så lang som planken, og to tredeler så dyp som den er høy.'],
+    laer: 'Slik er hver stav på en marimba skåret, og det er buen under som gjør at det låter som et instrument og ikke som en planke.',
+    scene: { bredde: .7, g: 9.81, t: .04, mat: 'gran', ting: [fast(boks(-.34, .14, .34, .17))], ledd: [] },
+    mat: ['gran'], maksKg: null, verktoy: ['kutt'], sone: null, start: { ting: [del(boks(-.25, 0, .25, .032), { merke: 'stav', navn: 'Planken' })], ledd: stavTau(.165, .032, .14) }, mal: [{ type: 'tone', merke: 'stav', forhold: 4, cent: 60 }], stjerner: [30, 12],
+    losning: { ting: [del(uten(boks(-.25, 0, .25, .032), stembue(.3, .0193)), { merke: 'stav', navn: 'Planken' })], ledd: stavTau(.165, .032, .14) } },
 ];

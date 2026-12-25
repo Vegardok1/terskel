@@ -66,6 +66,10 @@ export class Fem {
     this.stress(f, s); return { u, s };
   }
 
+  // Massematrisen ganger en bevegelse (tetthet 1 per flate), og stivheten baklengs. Brukes av tone.js
+  masse(v, ut) { const { ne, el, G } = this; ut.fill(0); for (let e = 0; e < ne; e++) { const a = G[e * 7 + 6] / 180, o = e * 6; for (let i = 0; i < 6; i++) { let x = 0, y = 0; for (let j = 0; j < 6; j++) { const m = M6[i * 6 + j], k = el[o + j]; x += m * v[2 * k]; y += m * v[2 * k + 1]; } const k = el[o + i]; ut[2 * k] += a * x; ut[2 * k + 1] += a * y; } } return ut; }
+  los(f) { solveInPlace(this.K, this.first, this.ptr, 2 * this.n, f); return f; }
+
   // Knekking. Ett steg i potensmetoden: gitt spenningen s (Pa / E) og en utbøyning x, hvilken utbøyning x' gir trykket når
   // endene a og b holdes på plass? Forholdet x'/x er lasten delt på knekklasten. innspent: a kan heller ikke rotere, og b er fri.
   // fot: andre punkter som står på det samme som a eller b. Der holder friksjonen, så de kan ikke gli ut til siden.
