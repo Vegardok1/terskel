@@ -5,6 +5,8 @@ Tegn hva som helst. Slipp det. Se kreftene inni som farger, og finn ut om det b�
 Fargene er de samme som ingeniører får når de legger klar plast mellom to polarisasjonsfiltre: svart betyr at stoffet ikke gjør noe, og tette striper betyr at det snart ryker. Skjær bort det svarte, og se hvor lett du kan få det.
 
 - **39 oppdrag** og ett nytt hver dag
+- **Berg-og-dal-banen:** tegn en bane i én strek, og kjør den. Fargen på skinna er kraften i setet, og den følger med mens du drar i punktene. Pek på en bøy, og du ser sirkelen som passer i den. «Glatt den ut» flytter på banen til ingen trykkes hardere enn 4,6 g. Stolpene bærer: du velger hvor tykke de er, ser hvor mye av styrken som er brukt, og er de for slanke, knekker den lengste ut og banen raser med toget på. Sju prøver, fra å komme helt fram til en loop uten bøyle.
+- **Stafetten:** ei kule går gjennom en maskin som blir en meter lengre for hver som bygger. Du bygger din meter, sender en melding, og den som får den, ser hele maskinen gå og bygger videre der kula kom ut. Alene kan du bygge annenhver meter med maskinen, som finner på berg-og-dal-baner, ballkanoner, trampoliner, vipper, møller og flipperspill selv. Hele kan lagres som ett bilde
 - **To konkurranser fra virkeligheten:** ei bru av ett kilo spagetti over én meter, der verdensrekorden er 443,58 kilo, og et tårn av 60 gram spagetti med en marshmallow på toppen, der arkitekter og ingeniører har nådd 99 centimeter. Du ser hvor du havner på lista, og kan ta resultatet med deg som tekst
 - **Duell:** to byggherrer, samme brett, like mye å bygge med og 45 sekunder hver. Så blir lasten tyngre, bakken rister, eller det faller kuler på taket, til en av dem mister lasten eller egget. Fem brett: brua, huset over egget, tårnet, lenka og glassbrua, og tre av dem hver gang. Mot en venn på samme skjerm, mot maskinen, som blir flinkere hver gang du slår den, eller mot noen et helt annet sted: det du bygde, blir en kort kode de kan bygge mot
 - **Verktøy som lager for deg:** tegn en skjev bue og få en perfekt, dra ut et helt fagverk, skriv et ord som blir til en bru, rund av skarpe hjørner, og fyll en del med bikube, svamp eller et mønster som er tettest der det trengs mest, som inni et bein
@@ -61,6 +63,8 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Bjelke på tre støtter (statisk ubestemt) | 2 % |
 | Stavkraft i fagverk mot snittmetoden | under 1 % |
 | «Din egen bjelke»: papiret mot bordet, sju bjelker (`node test/egen.mjs`) | under 4 % |
+| Berg-og-dal-banen: farten mot v² = v₀² + 2gh, g-kreftene i en rund loop, og en bakke formet som et kast, som skal være vektløs hele veien. Stolpene mot Euler og flytning (`node test/bane.mjs`) | 0,1 %, 3 % og 0,06 g |
+| Stafetten: farten til ei kule som ruller ned en planke, mot v² = v₀² + 4/3·g·h (`node test/stafett.mjs`) | 2 % |
 | En planke av spagetti ryker ved FL/4 = f·W (`node test/konk.mjs`) | 9 % |
 | Hull i strukket plate | 5 % |
 | Knekklast mot Euler | 0,1 % med ledd i begge ender, 2 % for innspent søyle, 3 % for to bein under et stivt dekke |
@@ -106,6 +110,8 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | `src/lag.js`, `formverk.js`, `maskiner.js` | formene verktøyene lager, og maskinene |
 | `src/render.js`, `optics.js`, `lines.js` | tegningen (WebGL2) |
 | `src/app.js`, `tools.js`, `ui.js` | appen |
+| `src/bane.js`, `src/banespill.js` | berg-og-dal-banen: kurven, turen, glattingen, og bildet av den |
+| `src/stafett.js`, `src/stafettspill.js` | stafetten: bordet, maskinens knep, avspillingen og bildet |
 | `src/konk.js` | konkurransene med spagetti |
 | `src/egenbjelke.js`, `src/egenvis.js` | din egen bjelke, på papiret og på bordet |
 | `src/missions.js`, `oppdrag/` | oppdragene |

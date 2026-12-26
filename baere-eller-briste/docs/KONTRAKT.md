@@ -223,3 +223,21 @@ Med `runde.levende = true` (appen setter det når man har lov til å sage) blir 
 
 ## Krasjtesten på benken
 `FANGERE` i `src/mann.js` er de ferdige delene, tegnet flatt med navet på bakhjulet i null. `app._vogna()` finner vogna ut fra de to hjulboltene, og `app.settFanger(id)` setter på, spoler og kjører. Beste resultat ligger i `innst.krasj`.
+
+## Stafetten (`src/stafett.js`, `src/stafettspill.js`)
+En stafett er `{ id, deler: [{ navn, knep?, inn, ut, ting, ledd }] }`. `inn` og `ut` er kula i porten: `{ y, vx, vy, w }`, og `ut` har også `sek`. Hvert bord er én meter bredt med porten i x = ±0,5. `oppdrag(inn, nr)` lager bordet som et vanlig oppdrag med `stafett: 1`, `fri: 1` (hele veggen er til å feste i) og målet `{ type: 'ut' }`. `ut(q, tid, w)` holder kula i 0,55 s, slipper den med farten sin og leser av når den går ut. Den brukes både av `Runde`, av maskinen og av bildet.
+
+`inngang(u)` klemmer kula til det neste bord tåler. Det som er skrevet ned, er fasit: skiller fysikken seg litt fra maskin til maskin, begynner neste meter likevel likt.
+
+Maskinen: `finn(inn, frø, brukt)` er en generator som prøver knepene i `SLAG` med lett fysikk først og ekte etterpå, og gir `null` mellom hvert forsøk så siden ikke henger. Et nytt knep er én funksjon som får kula og en terning og gir `{ d: [deler], l: [ledd], navn }`, tegnet på et bord som er 1,2 meter.
+
+Det du tegner, får to usynlige fester (`type: 'feste', lite: 1`) av `skruFast`, og `losne` tar dem bort når delen får en bolt, et tau eller en motor.
+
+## Berg-og-dal-banen (`src/bane.js`, `src/banespill.js`)
+En bane er bare knutene: `{ P: [[x, y], …] }` i meter, der de tre første er `STASJON`. `kurve(P)` legger en naturlig kubisk spline gjennom dem og gir `{ x, y, s, th, k }` for hver kvarte meter, så krumningen er sammenhengende. `tur(K)` kjører vogna som en perle på en snor: kjettingen drar til første topp, og derfra bestemmer høyden, rulling og luft farten. Kraften i setet er `cos(th) + v²·k/g`.
+
+`Glatter(P)` flytter knutene med gradienten av en straff for alt over 4,6 g og under −0,9 g, for krapp endring i krumning og for å gå langt fra det du tegnet. Ett `steg()` er noen millisekunder, så det kan vises mens det skjer.
+
+`stolper(K)` setter en stolpe omtrent hver sjuende meter, der det er fritt ned. `belast(K, R, S, D)` fordeler toget og skinna på stolpen foran og den bak gjennom hele turen, og gir hvor mye hver får, hva den tåler (`taaler`: Euler for de lange, flytning for de korte) og når den første gir etter. Så lenge brukeren ikke har rørt tykkelsen, velges den så den verste er høyst 60 % brukt.
+
+`Banespill` står i samme luke som `Heng` (`app.heng`): appen kaller `tegn`, `steg`, `ned`, `flytt`, `opp`, `treff` og `panel`, og lar resten være i fred. `bane: true` skiller dem. Koden er `{ b: [x, y, x, y, …] }` i centimeter.

@@ -7,6 +7,8 @@ import { World } from './world.js';
 import * as G from './geom.js';
 import { stabel } from './stable.js';
 import { Heng } from './heng.js';
+import { kurve, STASJON } from './bane.js';
+import { EKSEMPEL } from './banedata.js';
 import { skrift, monster } from './lag.js';
 import { strandbeist, pumpejekk, katapult, tacoma, virvelgata, vindtunnel, isfjell, vasaskip, pepperskip, skottene, klumsete } from './maskiner.js';
 
@@ -105,6 +107,7 @@ function drage() {
   let f = d, p = R(C / 2, 0); for (let i = 0; i < 22; i++) { const q = [p[0] + .05, p[1] - .004], h = w.add({ type: 'del', flate: G.bit(p, q, .0085), mat: 'isopor' }); w.join({ type: 'bolt', lite: 1, x: p[0], y: p[1], ting: [f, h] }); f = h; p = q; } w.vind = { stoff: 'luft', fart: 5 }; return w;
 }
 export const FORSOK = [
+  { id: 'bane', bane: true, navn: 'Berg-og-dal-banen', tekst: 'Tegn en bane i én strek, og kjør den. Fargen på skinna er kraften i setet.', ramme: [-50, -2, 50, 40], lag: () => { const w = new World({ bredde: 100, t: 1, mat: 'staal' }), K = kurve([...STASJON, ...EKSEMPEL], 1.2); w.add({ type: 'fast', flate: G.rect(0, -1.5, 100, 3) }); w.add({ type: 'del', flate: G.stroke(K.x.map((x, i) => [x, K.y[i]]), 1.5, .05)[0], mat: 'staal' }); return w; } },
   { id: 'krasj', navn: 'Krasjtesten', tekst: 'Sprellemannen ruller rett i veggen, og måleren i brystet sier hvor hardt det var. Bygg en støtfanger foran på bilen, og prøv igjen.', ramme: [-1.3, -.08, 1.3, 1.06], lag: () => krasj(World) },
   { id: 'kjede', navn: 'Kjedereaksjonen', tekst: 'Ei kule setter i gang atten ting etter hverandre. Lag din egen: velter du fem ting eller flere på rad, teller appen dem.', ramme: [-1.22, -.04, 1.24, 1.27], kamera: true, lag: () => kjedereaksjon() },
   { id: 'svev', navn: 'Svev', tekst: 'Tre klosser med hver sin magnet, og ingen av dem rører hverandre. Dytt den øverste ned og slipp, eller sett et tyngre lodd på.', ramme: [-.34, -.02, .34, .56], lag: () => svev() },

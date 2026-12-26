@@ -9,6 +9,7 @@
 import { maal } from './mann.js';
 import { klang, note, cent } from './tone.js';
 import { settMarsh, hoyde } from './konk.js';
+import { ut as stafettut, FRIST } from './stafett.js';
 import { World } from './world.js';
 import { MATERIALER } from './materials.js';
 import * as G from './geom.js';
@@ -57,6 +58,7 @@ const RYK = (navn, slag, svai) => (svai ? 'Den svaiet over ende.' : slag === 'kn
 // Bruker løsningen i oppdraget veggen bak fritt, får spilleren lov til det samme. Gir null eller en setning til spilleren.
 const TUNG = new Set(['lodd', 'kule', 'kasse', 'hjul', 'presse']);
 export function leddfeil(o, w, bare = w.ledd) {
+  if (o.fri) return null; // stafetten: hele veggen bak er til å feste i
   const B = w.bredde, faste = w.ting.filter(t => t.type === 'fast').map(t => w.verdensflate(t)), naer = p => faste.some(f => G.inside(f, ...p) || G.boundaryDist(f, ...p) <= .055 * B);
   const ender = l => (l.type !== 'tau' ? [[l.x, l.y]] : [l.a || (l.ai ? null : l.la), l.b || (l.bi ? null : l.lb)].filter(Array.isArray)), utdelt = (o.start?.ledd || []).flatMap(ender), kjent = p => utdelt.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < .03 * B);
   const flater = [...o.scene.ting, ...(o.losning?.ting || [])].filter(t => t.flate).map(t => (t.lokal ? G.transform(t.flate, t.x, t.y, t.a || 0) : t.flate)), treff = p => flater.filter(f => G.inside(f, ...p)).length;
@@ -75,7 +77,7 @@ export class Runde {
     const lytter = e => this._nyttBrudd(e); if (w._bruddlyttere) w._bruddlyttere = [lytter]; else { w._bruddlyttere = [lytter]; const brist = w.brist; w.brist = function (...a) { const e = brist.apply(this, a); if (e) for (const f of this._bruddlyttere) f(e); return e; }; }
     this.mal = o.mal.map(m => ({ m, ting: m.merke ? this._finn(m.merke) : [], ok: false, del: 0 }));
     if (!o.fall) { for (const q of this.mal) if (q.m.type === 'hold') for (const t of q.ting) if (t.type === 'lodd') t.mykt = true; if (w.ting.some(t => t.mykt)) for (const t of w.ting) if (t.type === 'del' && t.dyn) t.mykt = true; } // alt senkes rolig på plass, så det er vekta som avgjør, ikke fallet
-    for (const q of this.mal) if (q.m.type === 'hoyt') { const m = settMarsh(w); q.ting = m ? [m] : []; } for (const q of this.mal) { q.y0 = q.ting.map(t => t.y); q.x0 = q.ting[0]?.x ?? 0; q.best = 0; q.sist = 0; }
+    for (const q of this.mal) if (q.m.type === 'hoyt') { const m = settMarsh(w); q.ting = m ? [m] : []; } for (const q of this.mal) { q.y0 = q.ting.map(t => t.y); q.x0 = q.ting[0]?.x ?? 0; q.best = 0; q.sist = 0; if (q.m.type === 'ut') stafettut(q, 0, w); }
   }
   // Det stjernene måles i: vekta, eller hvor mange cent tonen bommer
   _av() { const q = this.mal.find(q => q.m.type === 'tone'); return q ? Math.abs(q.av ?? 1e9) : this.o.poeng === 'energi' ? this.energi : this.o.poeng === 'g' ? this.mal.find(q => q.m.type === 'mykt')?.verst ?? 99 : this.o.poeng === 'mm' ? this.mal.find(q => q.m.type === 'brudd')?.av ?? 1 : this.o.poeng === 'sek' ? this.mal.find(q => q.m.type === 'ring')?.naar ?? this.tid : this.o.poeng === 'baerer' ? (this.mal.find(q => q.m.type === 'mest')?.kraft || 0) / 9.81 : this.o.poeng === 'hoyde' ? this.mal.find(q => q.m.type === 'hoyt')?.naa ?? 0 : this.o.poeng === 'grader' ? this.mal.find(q => q.m.type === 'rolig')?.verst ?? 90 : this.kg; }
@@ -117,8 +119,8 @@ export class Runde {
   }
   // Noe skal treffe klokka. Det som alt var borti den da tida begynte, teller ikke
   _ring(q) {
-    const t = this._lever(q, 0), tekst = `${t ? this._navn(t) : 'Klokka'} ringer`; if (!t) return { tekst, ok: false, feil: 'Klokka er borte.' }; if (t._slaatt > .15) { q.naadd = true; q.naar ??= t._slaatt; } let v = 0; for (const o of this.w.ting) if (o.dyn) { const f = o.pb.getLinearVelocity(); v = Math.max(v, Math.hypot(f.x, f.y) / this.w.S); } if (v > .02 * this.B) q.sist = this.tid;
-    return { tekst, ok: !!q.naadd, del: 0, feil: !q.naadd && this.tid - q.sist > 2 && this.tid > 2.5 ? 'Alt falt til ro, og klokka ringte aldri.' : null };
+    const t = this._lever(q, 0), tekst = `${t ? this._navn(t) : 'Klokka'} ringer`; if (!t) return { tekst, ok: false, feil: 'Klokka er borte.' }; if (t._slaatt > .15) { q.naadd = true; q.naar ??= t._slaatt; } let v = 0; for (const o of this.w.ting) if (o.dyn) { const f = o.pb.getLinearVelocity(); v = Math.max(v, Math.hypot(f.x, f.y) / this.w.S); } if (v > .05 * this.B || q.sist === undefined) q.sist = this.tid;
+    return { tekst, ok: !!q.naadd, del: 0, feil: !q.naadd && this.tid - q.sist > 1.4 && this.tid > 2.5 ? 'Alt falt til ro, og klokka ringte aldri.' : null };
   }
   // Sprellemannen skal ikke kjenne mer enn et visst antall g, helt til alt har roet seg
   _mykt(q) {
@@ -164,6 +166,11 @@ export class Runde {
     if (treff && p.F > 0 && !q.fra) q.fra = [p.x, p.y]; const flyttet = q.fra ? Math.hypot(p.x - q.fra[0], p.y - q.fra[1]) / this.B : 0; q.kraft = Math.max(q.kraft || 0, Math.min(p.F, F)); q.full = p.F >= m.N * .999 && F >= m.N * .9 ? (q.full || 0) + dt : 0; q.naadd ||= q.full >= .5; // la siste newton få virke litt
     const e = q.naadd ? null : this.brudd[0], feil = q.naadd ? null : e ? `Det røk ved ${nTekst(p.brakk ?? p.F)}. ${RYK(e.mat.navn, e.grunn.slag, e.grunn.svai)}` : flyttet > .03 ? 'Det ga etter og flyttet seg.' : p.tilstand === 'ferdig' ? 'Pressa mistet taket.' : paa.length && !treff && p.F > m.N * .05 ? 'Pressa traff ikke det du har laget.' : this.tid > 5 && !(p.F > 0) ? 'Pressa traff ingenting.' : this.tid > 10 + 3 * p.maks / p.rate ? 'Pressa fikk ikke ordentlig tak.' : null;
     return { tekst, ok: !!q.naadd, verdi: `${nTekst(q.naadd ? m.N : q.kraft)} av ${nTekst(m.N)}`, del: q.kraft / m.N, feil };
+  }
+  // Stafetten: kula skal ut til høyre, over streken, med det den har av fart
+  _ut(q) {
+    const { m } = q, tekst = 'Kula kommer ut til høyre'; if (q.ute) return { tekst, ok: true, verdi: '' }; const r = stafettut(q, this.tid, this.w); if (r.ute) { q.ute = r.ute; return { tekst, ok: true, verdi: '' }; }
+    const cm = v => `${Math.max(1, Math.round(v * 100))} cm`; return { tekst, ok: false, verdi: r.fart !== undefined ? `${komma(r.fart, 1)} m/s` : '', del: r.x === undefined ? 0 : r.x + .5, feil: r.borte ? 'Kula forsvant.' : r.under ? `Den kom ut ${cm(m.y - r.y)} for lavt.` : r.stille > 1.6 ? (r.x < .46 ? `Kula stoppet ${cm(m.x - r.x)} før kanten.` : 'Kula stoppet på kanten.') : this.tid > FRIST ? 'Det tok for lang tid.' : null };
   }
   // Pressa tar i mer og mer til noe gir seg. Det som teller, er hvor langt den kom
   _mest(q, dt) {

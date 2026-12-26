@@ -101,6 +101,18 @@ function pakkUtOppdrag(p) { if (!obj(p)) nei('Koden lar seg ikke lese.'); const 
 // En utfordring fra en duell: hvilket brett, hvem som sendte den, og hva den holdt
 const vaskDuell = d => ({ id: /^[a-z]{2,12}$/.test(d?.id) ? d.id : nei('Brettet finnes ikke.'), fro: Number.isInteger(d.fro) && d.fro >= 0 && d.fro < 2 ** 40 ? d.fro : nei('Brettet er ødelagt.'), navn: ren(d.navn, 14) || 'Vennen', verdi: r5(tall(d.verdi, 0, 1e12, 'Resultatet')) });
 
+// En berg-og-dal-bane: bare knutene, i meter
+export function vaskBane(d) { if (!obj(d) || !Array.isArray(d.P) || d.P.length < 7 || d.P.length > 120) nei('Her er det ingen bane.'); return { P: d.P.map(p => { if (!Array.isArray(p) || p.length !== 2) nei('Koden lar seg ikke lese.'); return [tall(p[0], -50, 50, 'Et punkt på banen'), tall(p[1], 0, 60, 'Et punkt på banen')]; }) }; }
+// En stafett: en rekke bord med samme mål. Hvert bord er det spilleren bygde, og slik kula kom inn og gikk ut
+const NAR = (v, lo, hi) => tall(v, lo, hi, 'Farten til kula'), vaskKule = u => ({ y: r5(NAR(u?.y, 0, 2)), vx: r5(NAR(u?.vx, -20, 20)), vy: r5(NAR(u?.vy, -20, 20)), w: r5(NAR(u?.w ?? 0, -1e3, 1e3)), ...(u?.sek !== undefined && { sek: r5(NAR(u.sek, 0, 60)) }) });
+export function vaskStafett(d) {
+  if (!obj(d) || !Array.isArray(d.deler) || !d.deler.length || d.deler.length > 60) nei('Her er det ingen stafett.'); const tell = { n: 0 };
+  return { id: heltall(d.id) || (Number.isInteger(d.id) && Math.abs(d.id) < 2 ** 32 ? d.id : 1), deler: d.deler.map(q => ({ navn: ren(q?.navn, 14) || 'Ukjent', ...(typeof q?.knep === 'string' && /^[a-z]{2,12}$/.test(q.knep) && { knep: q.knep }), inn: vaskKule(q?.inn), ut: vaskKule(q?.ut), ...vaskBit(obj(q) ? q : {}, 1, tell) })) };
+}
+const Q = 1e-4, KULE = u => [u.y, u.vx, u.vy, u.w, u.sek ?? 0], TILKULE = a => (Array.isArray(a) ? { y: a[0], vx: a[1], vy: a[2], w: a[3], sek: a[4] } : null);
+const pakkStafett = d => ({ i: d.id, d: d.deler.map(q => ({ n: q.navn, ...(q.knep && { k: q.knep }), a: KULE(q.inn), b: KULE(q.ut), ...pakkBit(q, Q, 'akryl', nummerer(q.ting, STAFETTPLASS)) })) }), STAFETTPLASS = 10;
+const pakkUtStafett = p => ({ id: p.i, deler: Array.isArray(p.d) ? p.d.slice(0, 61).map(q => { if (!obj(q)) nei('Koden lar seg ikke lese.'); return { navn: q.n, knep: q.k, inn: TILKULE(q.a), ut: TILKULE(q.b), ...pakkUtBit(q, Q, 'akryl', true, STAFETTPLASS) }; }) : null });
+
 // ---------- kode ----------
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }), crc = u => { let c = 0xffffffff; for (const b of u) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 const til64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -115,7 +127,7 @@ async function strom(u, S, format, tak) {
 // x: en scene (w.save()), en World, { navn, scene } eller et oppdrag.
 export async function tilKode(x) {
   if (typeof CompressionStream === 'undefined') throw new KodeFeil('Nettleseren er for gammel til å lage koder. Oppdater den og prøv igjen.', 'gammel');
-  const d = typeof x?.save === 'function' ? x.save() : x, p = d?.duell ? { s: pakkScene(vaskScene(d.scene)), d: Object.values(vaskDuell(d.duell)) } : Array.isArray(d?.mal) ? { o: pakkOppdrag(vaskOppdrag(d)) } : d?.scene ? { s: pakkScene(vaskScene(d.scene)), n: ren(d.navn, 60) || undefined } : { s: pakkScene(vaskScene(d)) };
+  const d = typeof x?.save === 'function' ? x.save() : x, p = d?.bane ? { b: vaskBane(d.bane).P.flat().map(v => Math.round(v * 100)) } : d?.stafett ? { r: pakkStafett(vaskStafett(d.stafett)) } : d?.duell ? { s: pakkScene(vaskScene(d.scene)), d: Object.values(vaskDuell(d.duell)) } : Array.isArray(d?.mal) ? { o: pakkOppdrag(vaskOppdrag(d)) } : d?.scene ? { s: pakkScene(vaskScene(d.scene)), n: ren(d.navn, 60) || undefined } : { s: pakkScene(vaskScene(d)) };
   const z = await strom(new TextEncoder().encode(JSON.stringify(p)), CompressionStream, 'deflate-raw', Infinity), u = new Uint8Array(z.length + 4); new DataView(u.buffer).setUint32(0, crc(z)); u.set(z, 4);
   const kode = PREFIKS + til64(u); if (kode.length > GRENSER.kode) throw new KodeFeil('Dette er for stort til å bli en kode.', 'stor'); return kode;
 }
@@ -129,7 +141,7 @@ export async function fraKode(tekst, { modul } = {}) {
     for (const s of [/^\s*([\w-]*)/.exec(rest)[1], /^[\w-]*/.exec(rest.replace(/\s+/g, ''))[0]]) { if (s.length % 4 === 1) continue; const u = fra64(s); if (u.length > 4 && new DataView(u.buffer).getUint32(0) === crc(u.subarray(4))) { z = u.subarray(4); break; } }
     if (!z) throw new KodeFeil('Koden er ikke hel. Kopier alt sammen, fra BEB1 til siste tegn, og prøv igjen.', 'skadet');
     const p = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await strom(z, DecompressionStream, 'deflate-raw', GRENSER.utpakket)));
-    if (obj(p?.o)) { const o = vaskOppdrag(pakkUtOppdrag(p.o)), f = await sjekkOppdrag(o, modul); if (f) throw new KodeFeil(f); return o; }
+    if (Array.isArray(p?.b)) return { bane: vaskBane({ P: p.b.length % 2 || p.b.length > 300 ? null : p.b.reduce((a, v, i) => (i % 2 ? a.at(-1).push(v / 100) : a.push([v / 100]), a), []) }) }; if (obj(p?.r)) return { stafett: vaskStafett(pakkUtStafett(p.r)) }; if (obj(p?.o)) { const o = vaskOppdrag(pakkUtOppdrag(p.o)), f = await sjekkOppdrag(o, modul); if (f) throw new KodeFeil(f); return o; }
     const s = vaskScene(pakkUtScene(p?.s)); if (Array.isArray(p.d)) return { duell: vaskDuell({ id: p.d[0], fro: p.d[1], navn: p.d[2], verdi: p.d[3] }), scene: s }; return p.n ? { navn: ren(p.n, 60), scene: s } : s;
   } catch (e) { throw e instanceof KodeFeil ? e : new KodeFeil('Koden lar seg ikke lese.', 'skadet'); }
 }

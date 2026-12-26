@@ -1,7 +1,7 @@
 // Oppdragene. Hvert har én ny idé. Alt er i meter, kilo og newton, y peker opp.
 // losning er kjørt i test/oppdrag.mjs. Den erstatter start når det finnes en.
 import { tannhjul, inngrep } from '../src/lag.js';
-import { egg, rect, translate } from '../src/geom.js';
+import { egg, rect, stroke, translate } from '../src/geom.js';
 import { klokkeform } from '../src/kjede.js';
 import { krasjscene } from '../src/mann.js';
 import { dekke, dekkfjaerer, skrog, vasaskrog, VASA } from '../src/maskiner.js';
@@ -31,6 +31,8 @@ const VIPPE = (() => { const px = -.03, py = .075, L = .44, b = .016, s = .03, v
 const KRASJTAU = (() => { const T = krasjscene().ting, m = q => T.find(t => t.merke === q), v = m('vogn').flate[0].reduce((a, p) => (p[1] > a[1] ? p : a), [0, -9]), f = [v[0] + .012, v[1] - .024]; return ['mann', 'mann-hode'].map(q => tau([m(q).x, m(q).y], f)); })();
 // Dominoen i «Ett ledd mangler»: sju brikker, hver litt større enn den før
 const KJEDE = (() => { const b = []; let x = .2, h = .1, s = 0; while (x < .6) { b.push(del(boks(x - h * .08, .5202, x + h * .08, .5202 + h), { mat: 'gran', navn: 'Brikka' })); s = x + h * .08 + .034; x += h * .56; h *= 1.05; } return { brikker: b, x: s }; })();
+// Den raskeste veien i «Ett ledd mangler»: bratt først, og så flatere
+const LEDDET = stroke(Array.from({ length: 17 }, (_, i) => [-.505 + .645 * i / 16, .66 - .125 * (i / 16) ** .7 - .02 * Math.sin(Math.PI * i / 16)]), .012, 5e-4)[0];
 // En krok rundt kula: tykk i ryggen, tynn i spissen
 const krok = (rygg, spiss, r = .0365, hals = .011) => {
   const ut = [], inn = [];
@@ -87,11 +89,11 @@ export const OPPDRAG = [
     losning: { ting: [del(uten(boks(-.54, 0, .54, .48), mange([-.44, .04], [.44, .04], [.07, .39], [-.07, .39]), mange([-.55, .06], [-.16, .49], [-.55, .49]), mange([.55, .06], [.55, .49], [.16, .49])))], ledd: [] } },
 
   { id: 'leddet', poeng: 'sek', navn: 'Ett ledd mangler', kapittel: 'Første strek', seier: 'Hele veien fram.', tekst: 'Kula skal velte dominoen, så den tunge kula ringer klokka. Men på midten mangler det et ledd, og det må du tegne.',
-    hint: ['Slipp først, og se hvor det stopper.', 'Kula trenger en vei fra den ene hylla til den andre. Det er et lite trinn på venstre side som en planke kan hvile på.', 'Tegn en rett strek fra trinnet til venstre og ned på hylla til høyre.'],
+    hint: ['Slipp først, og se hvor det stopper.', 'Kula trenger en vei fra den ene hylla til den andre. Det er et lite trinn på venstre side som en planke kan hvile på.', 'Tegn en rett strek fra trinnet til venstre og ned på hylla til høyre. Tre stjerner? Den raskeste veien ned er ikke rett.'],
     laer: 'Hver brikke faller litt og gir fra seg mer enn den fikk, så ei lita kule kan velte noe som er større enn den selv.',
     scene: { bredde: 2, g: 9.81, t: .02, mat: 'gran', ting: [fast(boks(-1, -.1, 1, 0)), fast(planke(.02, [-.99, .8], [-.52, .672])), fast(boks(-1, .79, -.98, .9)), fast(mange([-.53, .3], [-.465, .3], [-.465, .63], [-.505, .63], [-.505, .66], [-.53, .66])), fast(boks(.1, .5, .72, .52)), ...KJEDE.brikker, { type: 'kule', x: KJEDE.x, y: .5502, kg: .3, str: .03, merke: 'tung', navn: 'Den tunge kula' }, { type: 'kule', x: -.94, y: .835, kg: .4, str: .035, merke: 'kule', navn: 'Kula' }, { type: 'del', flate: klokkeform(.84, .524, 1.5), mat: 'staal', uknuselig: 1, merke: 'klokke', navn: 'Klokka' }, fast(boks(.96, 0, .98, .73)), fast(boks(.78, .71, .961, .73)), fast(boks(.832, .664, .848, .711))], ledd: [bolt(.84, .641)] },
-    mat: ['gran'], maksKg: .4, verktoy: ['strek', 'frihand', 'boks', 'sirkel', 'kutt'], sone: [-.505, .3, .19, .85], start: null, mal: [{ type: 'ring', merke: 'klokke' }], stjerner: [2.4, 1.8],
-    losning: { ting: [del(uten(planke(.01, [-.495, .642], [.16, .528]), boks(-.6, .3, -.465, .6302), boks(.1, .3, .8, .5202), boks(-.6, .3, -.504, .7)))], ledd: [] } },
+    mat: ['gran'], maksKg: .4, verktoy: ['strek', 'frihand', 'boks', 'sirkel', 'kutt'], sone: [-.505, .3, .19, .85], start: null, mal: [{ type: 'ring', merke: 'klokke' }], stjerner: [2.2, 1.55],
+    losning: { ting: [del(uten(LEDDET, boks(-.6, .3, -.465, .6302), boks(.1, .3, .8, .5202), boks(-.6, .3, -.504, .7)))], ledd: [] } },
   { id: 'hylla', navn: 'Hylla', kapittel: 'Første strek', tekst: 'Klossen er boltet i veggen og bærer 200 kilo ytterst. Gjør den til en hylle: høyst 900 gram.',
     hint: ['Hjørnet nederst til høyre gjør ingenting.', 'Den øverste bolten holder igjen, den nederste dytter. Tenk på en stige som lener seg mot veggen.', 'Hull i midten er lov. Tre staver er nok.'],
     laer: 'I en hyllevinkel dras det øverst og trykkes på skrå under, og jo lengre det er mellom boltene, jo mindre må de ta.',
@@ -211,7 +213,7 @@ export const OPPDRAG = [
     laer: 'Barnehagebarn slår økonomistudenter i denne konkurransen, for de prøver med marshmallowen på hele veien i stedet for å vente til slutt.',
     skala: [[.25, 'Økonomistudenter'], [.51, 'Snittet'], [.66, 'Barnehagebarn'], [.99, 'Arkitekter og ingeniører']], kilde: 'Tallene er fra foredraget «Build a tower, build a team» av Tom Wujec, TED 2010.',
     scene: { bredde: 1.3, g: 9.81, t: .0025, mat: 'spagetti', skjelv: { a: .35, f: 1.5, sek: 4.5, om: 1 }, ting: [fast(boks(-.65, -.08, .65, 0))], ledd: [] },
-    mat: ['spagetti'], maksKg: .06, strek: .009, minst: .005, bilde: [-.65, -.06, .65, 1.24], verktoy: BYGG, sone: null, start: null, mal: [{ type: 'hoyt', sek: 6 }], stjerner: [.51, .85],
+    mat: ['spagetti'], maksKg: .06, strek: .009, minst: .005, bilde: [-.65, -.06, .65, 1.24], verktoy: BYGG, sone: null, start: null, mal: [{ type: 'hoyt', sek: 6 }], stjerner: [.66, .99],
     losning: { ting: [del(samle(boks(-.0055, 0, .0055, 1.02), boks(-.2, 0, .2, .011)))], ledd: [] } },
 
   { id: 'isbrua', navn: 'Isbrua', kapittel: 'Små og store ting', tekst: 'En bil på tolv tonn skal over elva med julegaver, og isbrua er altfor tung. Sag den ned til 45 tonn uten at noen blir våte.',
@@ -268,7 +270,7 @@ export const OPPDRAG = [
   // ==================== 7 ====================
   // ==================== Maskiner ====================
 
-  { id: 'ringpaa', navn: 'Ring på', kapittel: 'Maskiner', seier: 'Pling!', tekst: 'Få klokka til å ringe. Kula ruller av seg selv, men den faller rett i bakken.',
+  { id: 'ringpaa', navn: 'Ring på', kapittel: 'Maskiner', seier: 'Pling!', tekst: 'Få klokka til å ringe. Kula ruller av seg selv, og det som går ned på den ene siden, kan gå opp på den andre.',
     hint: ['Hva om kula landet på den ene enden av en vippe?', 'Tegn en planke tvers over ruta, og sett en bolt midt på den, helt nede ved bakken. Legg en liten kloss på den andre enden.', 'Klossen går rett opp fra enden av planken, så enden må være under klokka. Treffer ikke kula, må planken lenger til venstre.'],
     laer: 'Når den ene enden av en vippe går ned, må den andre opp like fort, og slik kan noe tungt som faller, kaste noe lett til værs.',
     scene: { bredde: 1.6, g: 9.81, t: .02, mat: 'gran', ting: [fast(boks(-.8, -.1, .8, 0)), fast(planke(.02, [-.78, .74], [-.43, .66])), fast(boks(-.345, .52, -.325, .8)), fast(boks(-.8, .73, -.78, .84)), fast(boks(.3, .745, .46, .765)), fast(boks(.372, .7, .388, .746)), { type: 'kule', x: -.72, y: .79, kg: .5, str: .035, merke: 'kule', navn: 'Kula' }, { type: 'del', flate: klokkeform(.38, .56, 1.5), mat: 'staal', uknuselig: 1, merke: 'klokke', navn: 'Klokka' }], ledd: [bolt(.38, .677)] },
