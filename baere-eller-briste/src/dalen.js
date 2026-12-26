@@ -32,3 +32,14 @@ export class Hus {
     if (nede && !this.falt) this.falt = { f: this.sist && this.t - this.sist.t < 1.6 ? this.sist.f : this.f, t: this.t }; if (this.falt && this.t > this.falt.t + 1.5) this.svar = { holdt: false, f: this.falt.f, brudd: !!this.brudd }; else if (!this.falt && this.t > RAMPE + .9) this.svar = { holdt: true, f: F, brudd: !!this.brudd }; return this.svar;
   }
 }
+
+// Kan noen gå over? Det begynner på en bredd som står fast, og går fra den ene siden til den andre uten hopp eller bratte bakker.
+// Svaret er veien langs overflata, i dalens mål med null midt på og ved foten: [[x, y], …], eller null. Et lodd på brua går de forbi
+export function gangvei(hus, a, s) {
+  let luft = false, grunn = 0; const { w } = hus, n = 180, bx = (a[2] - a[0]) / n, F = [], ute = new Set(hus.lodd); for (const t of w.ting) { if (!t.flate || t === hus.gulv || ute.has(t) || ['hjul', 'presse', 'kasse', 'lodd'].includes(t.type)) continue; for (const R of w.verdensflate(t)) F.push([t, R]); }
+  const topper = x => { const I = []; for (const t of new Set(F.map(f => f[0]))) { const Y = []; for (const [u, R] of F) if (u === t) R.forEach((p, i) => { const r = R[(i + 1) % R.length]; if ((p[0] > x) !== (r[0] > x)) Y.push(p[1] + (r[1] - p[1]) * (x - p[0]) / (r[0] - p[0])); }); Y.sort((p, r) => p - r); for (let i = 0; i + 1 < Y.length; i += 2) I.push([Y[i], Y[i + 1], !t.dyn]); } grunn = (Math.max(-9, ...I.filter(q => q[2]).map(q => q[1])) - a[1]) * s; I.sort((p, r) => p[0] - r[0]); const U = []; for (const q of I) { const v = U.at(-1); if (v && q[0] <= v[1] + .02 / s) { if (q[1] > v[1]) { v[1] = q[1]; v[2] = q[2]; } } else U.push([...q]); } return U.map(q => [(q[1] - a[1]) * s, q[2]]); };
+  const V = []; let hull = 0; for (let i = 0; i <= n; i++) { const x = klemt(a[0] + i * bx, a[0] + .3 * bx, a[2] - .3 * bx), T = topper(x), X = (x - (a[0] + a[2]) / 2) * s; if (!V.length) { const t = T.filter(q => q[1]).at(-1); if (!t || t[0] < .55 || t[0] > 2.8) { if ((hull += bx * s) > .5) return null; continue; } hull = 0; V.push([X, t[0], 1]); continue; } const v = V.at(-1), k = T.filter(q => Math.abs(q[0] - v[1]) <= .2 + .7 * (X - v[0])).at(-1); if (!k) { if (X - v[0] > .28) return i > n - 14 && v[2] ? ferdig(V, luft) : null; continue; } V.push([X, k[0], k[1] ? 1 : 0]); if (k[0] - grunn > .4) luft = true; }
+  return V.at(-1)?.[2] && V.at(-1)[1] >= .55 ? ferdig(V, luft) : null;
+}
+const klemt = (v, a, b) => Math.max(a, Math.min(b, v));
+const ferdig = (V, luft) => (!luft || V.every(v => v[2]) || V[0][0] > V.at(-1)[0] - 2 ? null : V.map((v, i) => { let S = 0, m = 0; for (let j = Math.max(0, i - 3); j <= Math.min(V.length - 1, i + 3); j++) { S += V[j][1]; m++; } return [v[0], S / m]; })); // uten luft under er det ingen bru

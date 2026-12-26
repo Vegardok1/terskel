@@ -298,6 +298,8 @@ Den loddrette delen av kreftene i et stoff er et strømningsfelt: v = −σ·d, 
 
 Det du sist klarte et oppdrag med, lagres som `dal-<id>`. Finnes det ikke, brukes `oppdrag-<id>` (det du holdt på med), og ellers `o.losning`. Hvert byggverk tegnes av den vanlige tegneren og klippes ut langs kantene med et maskelerret (`_bilde`), så landskapet er vanlig 2D bak og foran. `VOKSER` er det dalen får når du har bygd så mye (snømann, juletre, tog, skiheis, kirke), og `innst.dalhar` husker hva du alt har sett. `innst.dalen` er dagens dom, og `innst.dallogg` de siste fjorten.
 
+**Folk på bruene:** `gangvei(hus, a, s)` leter langs overflata fra den ene faste bredden til den andre, og gir veien som punkter i dalens mål, eller `null` når det er et hopp, en bratt bakke eller ikke noe luft under. Loddet teller ikke med, for det går de forbi. `Dalen._vei(q)` legger en trapp foran hver bredd, og `_gaa(p, dt)` flytter folk. Snøen venter til alle er av brua (`_stormsteg`), og ei bru som har gitt seg, er stengt til den står igjen.
+
 ## Ytre momenter og treghet
 En del kan ha `vri: [{ x, y, M, w }]` i egne koordinater. Det er et ytre moment (pluss er mot klokka) som settes på i løpet av et halvt sekund og følger biten det sitter i hvis delen ryker. `treg: n` gjør en del n ganger tregere uten at den blir tyngre. Sammen med at ingenting spretter i verdener med `uvekt` eller `treg`, gjør det at en lett bjelke under tunge lodd ligger i ro.
 
