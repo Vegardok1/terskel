@@ -315,3 +315,6 @@ En fordelt last i «Din egen bjelke» er `{ q, x, x2 }`, eller `{ q, q2, x, x2 }
 `ORD` er en liste med `{ id, navn, re, t, tegn(p) }`. `t` er forklaringen (én til tre korte setninger), og `tegn` får en `Blyant` på 240 × 104 med `kropp`, `pil`, `bue`, `lodd`, `stotte`, `vegg` og `ord`, og `p.t` er sekunder. `re` er slik ordet står i løpende tekst. Uten `re` finnes ordet bare i lista.
 
 `Ordbok.merk()` går gjennom avsnittene i panelene (`DER`, `MED`) hver gang noe er lagt til på siden, og gjør det første treffet av hvert ord i hvert panel til en `button.ord`. Høyst to i hvert avsnitt, aldri inne i knapper, lenker, overskrifter eller `[data-uord]`, og aldri i noe som skrives om hele tiden. Teksten er den samme etterpå, så `textContent` kan leses som før. Skal et nytt ord inn, holder det å legge det til i `ORD`. `node test/ordbok.mjs` prøver at alle tegningene tegner og beveger seg.
+
+## Musikken (`src/musikk.js`)
+`Musikk(lyd)` spiller bakgrunnsmusikken på åpningsbildet: seksten takter i D-dur på 76 slag i minuttet, satt sammen note for note, så det er ingen lydfil. `start()` og `stopp()` toner inn og ut, og alt går gjennom `lyd.master`, så lydstyrken og «Lyd» gjelder også her. `app._musikk()` bestemmer om den skal gå: bare på åpningsbildet, bare etter det første trykket (nettleseren slipper ingen lyd før det), og bare når `innst.musikk` ikke er `false`.

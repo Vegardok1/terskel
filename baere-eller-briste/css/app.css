@@ -464,3 +464,4 @@ button.ord, #aapning button.ord { display: inline !important; min-height: 0 !imp
 .stripe canvas, .merker span:first-child { pointer-events: auto; cursor: help; }
 .tallfeil { color: var(--brudd) !important; margin: 2px 0; font-weight: 600; }
 .blikkdom:has(> div:nth-child(3)) > div { grid-template-columns: 78px 1fr auto; }
+#aapning .musikknapp { width: 44px; min-height: 44px; display: inline-grid; place-items: center; color: var(--paa2); margin-left: -8px; } #aapning .musikknapp:hover, #aapning .musikknapp[aria-pressed=true] { color: var(--paa); } @media (max-width: 380px) { #aapning .rad { gap: 16px; } }

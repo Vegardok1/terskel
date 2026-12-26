@@ -34,6 +34,7 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Verktøykassa:** alle måtene å tegne på, med en liten tegning som beveger seg og én setning om hver
 - **Fri benk** fra lommestørrelse til bru på 60 meter, elleve materialer fra isopor til stål, også spagetti, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
+- **Musikk på åpningsbildet:** laget av siden selv, note for note. Den tones ut når du begynner, og note-knappen skrur den av
 - **Ordboka:** moment, skjærkraft, MPa og 28 andre ord. De kan trykkes på der de står i teksten, og hvert har én forklaring og en liten tegning som beveger seg
 - **Tegn momentet:** du tegner momentdiagrammet for hånd, og så løftes det opp og blir til en bjelke av glass. Den lages akkurat så høy hvert sted som diagrammet ditt sier. Tegnet du riktig, er den like hardt brukt hele veien og bærer. Tegnet du for lite et sted, ryker den der. Tre om dagen, like for alle, øving på seks typer, og din egen bjelke. **Skjærkraften** kan også tegnes: da blir hvert stykke av diagrammet et skråstag i et fagverk, like tykt som du tegnet det. Snur du fortegnet, heller staget feil vei, blir trykket og knekker ut
 - **Lastens vei:** se lasten renne som en elv fra loddet og ned til støttene. Dråpene følger de regnede kreftene, så støtten som bærer mest, får flest. Virker på alt du bygger, i Dalen og på plakaten
