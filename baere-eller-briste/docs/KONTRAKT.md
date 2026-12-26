@@ -269,12 +269,12 @@ Sitter to bolter nærmere hverandre enn 18 % av tingen, regnes de som én innspe
 `Runde._avkapp` følger de bitene som er sagd av etter Slipp. Henger en bit ikke lenger sammen med noe som bærer lasten (kontakt eller ledd) på .35 s, får den `avkapp`, og `w.masse()` hopper over den. `runde.kapp` er id-ene, og `spol()` tar dem ut av byggverket.
 
 ## Tegn momentet (`src/moment.js`, `src/momentvis.js`)
-`oppgave(type, frø)` eller `sett(o)` (støtter og laster som i «Din egen bjelke») gir `{ o, r, K, S, topp, maks, hopp }`. `r` er `regn(o)`, `K` er knekkpunktene, og `S` er de sanne stykkene mellom dem: `{ x0, x1, q, a, b, c }` med momentet i hver ende og pilhøyden på midten (`q·l²/8`). Det du tegner, er en liste `D` med `{ a, b, c }` eller `null` per stykke.
+`oppgave(type, frø)` eller `sett(o)` (støtter og laster som i «Din egen bjelke») gir `{ o, r, K, S, topp, maks, hopp }`. `r` er `regn(o)`, `K` er knekkpunktene, og `S` er de sanne stykkene mellom dem: `{ x0, x1, q, a, b, c }` med momentet i hver ende og pilhøyden på midten (`q·l²/8`). Det du tegner, er en liste `D` med `{ a, b, c }` eller `null` per stykke. Tegner noen to rette streker der det skulle vært en bue, får stykket også `knekk: [u, verdi]`, så den gale formen blir stående og blir dømt.
 
 - `tolk(O, D, P)` gjør en frihåndsstrek om til rene stykker med minste kvadrater. Nesten rett blir rett, og nesten null blir null.
 - `profil(O, D)` er høyden i hvert punkt: `h = √(6 · 1,2 · |M| / (b · σ))`. Der momentet er null, blir den aldri tynnere enn 0,36 av det tykkeste, for skjærkraften skal også fram. Overgangene er myke, for et hakk samler kreftene.
 - `bord(O, P)` er verdenen, og `last(w, del, f, pl)` legger på en del av lasten ved å endre tyngden. `f = 1` er lasten i oppgaven.
-- `dom(O, D)` gir formen (0–100) og hvor mye den vil tåle. `rad(O, D)` gir høyst to råd med regnestykket fra den enden der det er kortest.
+- `dom(O, D)` gir formen (0–100) og hvor mye den vil tåle. `snudd(O, D)` er strekningene der fortegnet er feil, og hvor stor del av diagrammet de er. `rad(O, D)` gir høyst to råd med regnestykket fra den enden der det er kortest.
 
 **Skjærkraften:** `oppgave(type, frø, 'V')` har de samme feltene, men stykkene er skjærkraften: flate uten last, skrå under jevn last, og et hopp ved hver kraft. `felt(O)` deler bjelken i ruter, og `skrastag(O, D)` gir tykkelsen i hver rute, `t = 1,2 · V / (sin α · b · f)`, og hvilken vei staget heller. `bordV(O, D)` er fagverket med ledd i alle knuter. Uten `D` mangler skråstagene. Gurtene og stenderne er laget så sterke at det alltid er et skråstag som gir seg først. I `momentvis.js` er `sg` −1 for skjærkraften, for den tegnes med pluss oppover.
 
