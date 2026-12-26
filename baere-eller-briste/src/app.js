@@ -934,7 +934,7 @@ x.lineCap = x.lineJoin = 'round'; const sti = new Path2D(); for (const k of b.ki
       if (e.button === 1 || e.button === 2 || this._rom) { pan = p; this._romBrukt = true; c.classList.add('panorerer'); e.preventDefault(); return; } if (e.button) return;
       const naa = performance.now(); if (sisteTrykk && naa - sisteTrykk.t < 300 && Math.hypot(p.sx - sisteTrykk.sx, p.sy - sisteTrykk.sy) < 14 && this.verktoy === 'hand' && !this.heng?.bane && !this.regnO?.hand && !this.S.w.pick(p.x, p.y)) { sisteTrykk = null; if (this.side !== 'aapning') this.tilpass(); return; } sisteTrykk = { t: naa, sx: p.sx, sy: p.sy };
       if (this.duell && (this.modus !== 'bygger' || !this.duell.ned())) return; /* den andres tur, og ingen får hjelpe til mens det prøves */
-      if (this.oppdrag?.vant && !this.ui.slutt.hidden && this.modus !== 'bygger' && this.verktoy !== 'hand' && !this.heng) this.ui.visSlutt(null); /* tar du fram saga igjen etter at det er klart, gjelder ikke dommen lenger. «Neste» står øverst */
+      if (this.oppdrag?.vant && !this.ui.slutt.hidden && this.modus !== 'bygger' && this.verktoy !== 'hand' && !this.heng) { this._flyttet = true; /* utsnittet skal ligge stille mens du sager */ this.ui.visSlutt(null); } /* tar du fram saga igjen etter at det er klart, gjelder ikke dommen lenger. «Neste» står øverst */
       const r = this._styrer.ned(p); if (r === false && this.side !== 'aapning') { pan = p; c.classList.add('panorerer'); } document.body.classList.add('tegner');
     });
     c.addEventListener('pointermove', e => {

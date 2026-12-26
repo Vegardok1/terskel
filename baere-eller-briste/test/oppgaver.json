@@ -74,5 +74,19 @@
 ["Det er 4 m mellom A og B, og bjelken fortsetter 1 m videre forbi B. 3 kN virker i den frie enden, og 2 kN midt mellom støttene.", "L5 a0 c4 3 kN@5 2 kN@2", 0],
 ["Bjelken stikker 1 m ut til venstre for A og 2 m ut til høyre for B. Avstanden mellom støttene er 5 m. Jevnt fordelt last 2 kN/m.", "L8 a1 c6 q2000", 0],
 ["En stålbjelke, W = 194 cm³, er 6 m lang og fritt opplagt med 8 kN midt på.", "L6 a0 c6 8 kN@3", 1],
-["Bjelke i stål med flytegrense 300 MPa, IPE 240, 6 m lang, fritt opplagt, 10 kN/m.", "L6 a0 c6 q10000", 1]
+["Bjelke i stål med flytegrense 300 MPa, IPE 240, 6 m lang, fritt opplagt, 10 kN/m.", "L6 a0 c6 q10000", 1],
+["En bjelke er 6 m lang og ligger på støtte A i venstre ende og støtte B 4 m fra A. Den har en jevnt fordelt last på 3 kN/m på utstikket, og en punktlast på 8 kN midt mellom støttene.", "L6 a0 c4 8 kN@2 q3000:4-6", 0],
+["En 7 m lang bjelke har støtte A i venstre ende og B 5 m fra A. Utstikket har en jevnt fordelt last på 5 kN/m.", "L7 a0 c5 q5000:5-7", 0],
+["En 6 m lang bjelke har støtter i A og B, der B står 4,5 m fra A. Den er lastet med 2 kN/m på den delen som stikker ut.", "L6 a0 c4.5 q2000:4.5-6", 0],
+["En 6 m lang bjelke ligger på A i venstre ende og B 4 m fra A. Det er 2 kN/m på utstikket.", "L6 a0 c4 q2000:4-6", 0],
+["Bjelken har spennvidde 5 m og et utstikk på 1,5 m til høyre for støtte B. Egenvekt og nyttelast er til sammen 4 kN/m i feltet mellom støttene. Ytterst på utstikket virker en punktlast på 5 kN.", "L6.5 a0 c5 5 kN@6.5 q4000:0-5", 0],
+["En bjelke med spennvidde 4 m og utstikk 1 m er lastet med 3 kN/m.", "L5 a0 c4 q3000", 0],
+["En trebjelke på 3,6 m bærer 1,5 kN/m. I tillegg henger det en last på 150 kg 1200 mm fra venstre opplegg.", "L3.6 a0 c3.6 150 kg@1.2 q1500", 0],
+["Bjelken er 8 m lang og opplagt i A og i C, der C ligger 6 m fra A. En kraft på 4 kN virker i enden.", "L8 a0 c6 4 kN@8", 0],
+["En 7 m lang bjelke er opplagret i A (x = 0) og B (x = 5 m). Den bærer 3 kN/m.", "L7 a0 c5 q3000", 0],
+["En 5 m lang bjelke er opplagret 0,5 m fra hver ende og bærer 2 kN/m.", "L5 a0.5 c4.5 q2000", 0],
+["En 4 m lang bjelke bærer 3 kN i avstanden a = 1200 mm fra høyre opplager.", "L4 a0 c4 3 kN@2.8", 0],
+["Avstanden mellom støttene er 4 m, og det er et utstikk på 1 m i hver ende. Lasten er 2 kN/m over hele bjelken.", "L6 a1 c5 q2000", 0],
+["Avstanden mellom støttene er 6 m. Bjelken stikker 2 m ut til venstre for A, og ytterst på utstikket henger 3 kN.", "L8 a2 c8 3 kN@0", 0],
+["En bjelke spenner 6 m mellom støttene A og B og har en utkrager på 2 m forbi B. Mellom støttene ligger 4 kN/m, og på utkrageren 2 kN/m.", "L8 a0 c6 q4000:0-6 q2000:6-8", 0]
 ]
