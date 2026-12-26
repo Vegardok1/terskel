@@ -69,6 +69,8 @@ Sprekken følger veien hendelsen har i `sti`. For hvert trinn skjæres en smal �
 ## Materialer (`src/materials.js`)
 `MATERIALER[id] = { id, navn, E, nu, rho, ft, fc, fy?, mu, sprett, farge: '#rrggbb', klar: 0–1, orden, lyd, kilde }`. `ft` strekkfasthet, `fc` trykkfasthet (positivt tall), `fy` flytegrense for seige materialer. `Kc` bruddseighet (Pa·√m): skarpe innvendige hjørner og sprekker vurderes med ekte bruddmekanikk (K mot Kc, kalibrert innen ±12 %), der et hakk regnes som laget med 1 mm radius. `grunn.hakk` er sann når det var et hakk som avgjorde. `orden` = hvor mange fargerunder fra uten last til brudd. `klar` = hvor gjennomsiktig det ser ut.
 
+Stoffer med `variant` er bare for regneoppgaver, og de står ikke blant dem du tegner med: `KVALITETER` er S275 til S460, og `TREKLASSER` er C18, C24, C30 og limtre GL28c, GL30c og GL32c med karakteristisk bøyefasthet, uten sikkerhetsfaktorer.
+
 ## Tegningen (`src/render.js`)
 ```js
 const r = new Render(canvas);            // WebGL2. Kaster en feil med norsk tekst hvis WebGL mangler
@@ -274,7 +276,7 @@ Sitter to bolter nærmere hverandre enn 18 % av tingen, regnes de som én innspe
 - `tolk(O, D, P)` gjør en frihåndsstrek om til rene stykker med minste kvadrater. Nesten rett blir rett, og nesten null blir null.
 - `profil(O, D)` er høyden i hvert punkt: `h = √(6 · 1,2 · |M| / (b · σ))`. Der momentet er null, blir den aldri tynnere enn 0,36 av det tykkeste, for skjærkraften skal også fram. Overgangene er myke, for et hakk samler kreftene.
 - `bord(O, P)` er verdenen, og `last(w, del, f, pl)` legger på en del av lasten ved å endre tyngden. `f = 1` er lasten i oppgaven.
-- `dom(O, D)` gir formen (0–100) og hvor mye den vil tåle. `snudd(O, D)` er strekningene der fortegnet er feil, og hvor stor del av diagrammet de er. `rad(O, D)` gir høyst to råd med regnestykket fra den enden der det er kortest.
+- `dom(O, D)` gir `form` (0–100, alt i ett), `ren` (formen når størrelsen er tatt bort), `stor` (hvor stort diagrammet er, der 1 er riktig), poengene `formP` (av 40) og `storP` (av 30), og hvor mye den vil tåle. De siste 30 poengene er lasten. `snudd(O, D)` er strekningene der fortegnet er feil, og hvor stor del av diagrammet de er. `rad(O, D)` gir høyst to råd med regnestykket fra den enden der det er kortest.
 
 **Skjærkraften:** `oppgave(type, frø, 'V')` har de samme feltene, men stykkene er skjærkraften: flate uten last, skrå under jevn last, og et hopp ved hver kraft. `felt(O)` deler bjelken i ruter, og `skrastag(O, D)` gir tykkelsen i hver rute, `t = 1,2 · V / (sin α · b · f)`, og hvilken vei staget heller. `bordV(O, D)` er fagverket med ledd i alle knuter. Uten `D` mangler skråstagene. Gurtene og stenderne er laget så sterke at det alltid er et skråstag som gir seg først. I `momentvis.js` er `sg` −1 for skjærkraften, for den tegnes med pluss oppover.
 
@@ -305,3 +307,8 @@ En del kan ha `vri: [{ x, y, M, w }]` i egne koordinater. Det er et ytre moment 
 
 ## Lim inn en oppgave
 `lesBjelke(tekst)` gir `{ type, o, antatt, gjettet, ukjent, biter }`. `biter` er hele teksten delt i `[tekst, '' | 'brukt' | 'ukjent']`. Alt med tall og enhet som ikke ble brukt, er `ukjent`, og `gjettet` er setninger om det teksten ikke sa. `merk` er opplysninger, for eksempel at bjelken er speilvendt. Alt som leses, vises først som en skisse og en liste (`src/skisse.js`), og settes ikke opp før du har sagt at det stemmer. Rekkefølgen er: tverrsnitt, støtteslag, steder med navn (`rel`, `ende`), lengde, støtter, laster. Hvor en last står, regnes ut til slutt (`xAv`), når alle punktene er kjent. `test/oppgaver.json` har tekstene og fasiten. `NEI` er typene som får et nei med en grunn. Claude spørres bare når det som ble lest her, er usikkert.
+
+## Ordboka (`src/ordbok.js`)
+`ORD` er en liste med `{ id, navn, re, t, tegn(p) }`. `t` er forklaringen (én til tre korte setninger), og `tegn` får en `Blyant` på 240 × 104 med `kropp`, `pil`, `bue`, `lodd`, `stotte`, `vegg` og `ord`, og `p.t` er sekunder. `re` er slik ordet står i løpende tekst. Uten `re` finnes ordet bare i lista.
+
+`Ordbok.merk()` går gjennom avsnittene i panelene (`DER`, `MED`) hver gang noe er lagt til på siden, og gjør det første treffet av hvert ord i hvert panel til en `button.ord`. Høyst to i hvert avsnitt, aldri inne i knapper, lenker, overskrifter eller `[data-uord]`, og aldri i noe som skrives om hele tiden. Teksten er den samme etterpå, så `textContent` kan leses som før. Skal et nytt ord inn, holder det å legge det til i `ORD`. `node test/ordbok.mjs` prøver at alle tegningene tegner og beveger seg.

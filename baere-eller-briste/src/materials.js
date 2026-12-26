@@ -20,7 +20,9 @@ export const MATERIALER = {
 };
 // Sterkere stål, til regneoppgaver som sier det. De står ikke blant stoffene du tegner med
 for (const [k, ft] of [[275, 430], [355, 490], [420, 520], [460, 540]]) MATERIALER[`staal${k}`] = { ...MATERIALER.staal, id: `staal${k}`, navn: `Stål S${k}`, variant: 1, fy: k * 1e6, ft: ft * 1e6, fc: ft * 1e6, kilde: `S${k}, flytegrense ${k} MPa` };
-export const KVALITETER = Object.values(MATERIALER).filter(m => m.variant).map(m => m.id);
+// Trelast og limtre etter fasthetsklasse (EN 338 og EN 14080): bøyefastheten er den karakteristiske, og stivheten er middelverdien
+for (const [id, n, f, E, rho] of [['c18', 'C18', 18, 9, 380], ['c24', 'C24', 24, 11, 420], ['c30', 'C30', 30, 12, 460], ['gl28c', 'Limtre GL28c', 28, 12.5, 420], ['gl30c', 'Limtre GL30c', 30, 13, 430], ['gl32c', 'Limtre GL32c', 32, 13.5, 440]]) MATERIALER[id] = { ...MATERIALER.gran, id, navn: n.startsWith('C') ? `Tre ${n}` : n, variant: 2, E: E * 1e9, rho, ft: f * 1e6, fc: f * 1e6, kilde: `${n}, bøyefasthet ${f} MPa uten sikkerhetsfaktorer` };
+export const KVALITETER = Object.values(MATERIALER).filter(m => m.variant === 1).map(m => m.id), TREKLASSER = Object.values(MATERIALER).filter(m => m.variant === 2).map(m => m.id);
 export const STOFFER = Object.values(MATERIALER).filter(m => !m.skjult && !m.variant).map(m => m.id); // det man kan bygge av
 // Kc er bruddseighet (Pa·√m): hvor godt stoffet tåler et skarpt hakk. Hakk regnes som om verktøyet lager dem med 1 mm radius.
 export const hakkfast = (m, rho = 0) => (m.Kc ? Math.sqrt(m.Kc * m.Kc + m.ft * m.ft * Math.PI * Math.max(.001, rho) / 4) : Infinity);

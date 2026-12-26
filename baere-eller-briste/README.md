@@ -34,13 +34,14 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Verktøykassa:** alle måtene å tegne på, med en liten tegning som beveger seg og én setning om hver
 - **Fri benk** fra lommestørrelse til bru på 60 meter, elleve materialer fra isopor til stål, også spagetti, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
+- **Ordboka:** moment, skjærkraft, MPa og 26 andre ord. De kan trykkes på der de står i teksten, og hvert har én forklaring og en liten tegning som beveger seg
 - **Tegn momentet:** du tegner momentdiagrammet for hånd, og så løftes det opp og blir til en bjelke av glass. Den lages akkurat så høy hvert sted som diagrammet ditt sier. Tegnet du riktig, er den like hardt brukt hele veien og bærer. Tegnet du for lite et sted, ryker den der. Tre om dagen, like for alle, øving på seks typer, og din egen bjelke. **Skjærkraften** kan også tegnes: da blir hvert stykke av diagrammet et skråstag i et fagverk, like tykt som du tegnet det. Snur du fortegnet, heller staget feil vei, blir trykket og knekker ut
 - **Lastens vei:** se lasten renne som en elv fra loddet og ned til støttene. Dråpene følger de regnede kreftene, så støtten som bærer mest, får flest. Virker på alt du bygger, i Dalen og på plakaten
 - **Farger mens du skjærer:** formen regnes på nytt med lasten fra sist, så du ser med en gang hva som bærer nå
 - **Snitt** hvor som helst: normalkraft, skjærkraft, moment og spenning over tverrsnittet
 - **Slank den:** se formen vokse fram når alt som ikke bærer, forsvinner (topologioptimering, regnet mens du ser på)
 - **Regn først:** statikkoppgaver i eksamensstil med a, b og c. Svar, slipp lasten, og se om det stemmer
-- **Din egen bjelke:** skriv inn lengden, tverrsnittet og lastene fra øvingen din. Tverrsnittet er et rektangel, et rør, eller en IPE eller HEB fra tabellen. Lastene kan være krefter, last over en del av bjelken eller ytre momenter, og støttene kan holde igjen begge veier. Papiret og bordet regnes hver for seg og står ved siden av hverandre, med hele utregningen, også bøyelinja ledd for ledd. Skjærkraft og moment tegnes under bjelken mens du skriver
+- **Din egen bjelke:** skriv inn lengden, tverrsnittet og lastene fra øvingen din. Tverrsnittet er et rektangel, et rør, eller en IPE, HEA eller HEB fra tabellen. Lastene kan være krefter, last over en del av bjelken eller ytre momenter, og støttene kan holde igjen begge veier. Papiret og bordet regnes hver for seg og står ved siden av hverandre, med hele utregningen, også bøyelinja ledd for ledd. Skjærkraft og moment tegnes under bjelken mens du skriver
 - **Dalen:** alt du klarer, blir stående i det samme vinterlandskapet, med folk og hytter. Har du bygd ei bru, går de over den. Hver dag kommer det et uvær som gjør alt gradvis tyngre, likt for alle. Du ser hvor mange ganger lasten hvert byggverk tåler, altså sikkerhetsfaktoren, og kan bygge det svakeste om
 - **Lim inn en oppgave:** teksten til en bjelke blir til en skisse og en liste, så du ser hva som ble lest, og så til en bjelke med de samme tallene. Det som ikke ble forstått, er rødt. Finnes Claude i siden, leser den teksten, og da går fagverk også
 - **Ditt eget fagverk:** tegn staver mellom knuter, sett støtter og laster, og se strekk og trykk i samme øyeblikk. Dra en strek gjennom det, så skilles det i to med kreftene i snittet. Utregningen følger med, knute for knute eller med snittet. Faller det sammen, vises det hvordan. «Bygg den» lager det samme fagverket i akryl med lodd i, og måler kreftene i hver stav
@@ -70,7 +71,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Bjelke på tre støtter (statisk ubestemt) | 2 % |
 | Stavkraft i fagverk mot snittmetoden | under 1 % |
 | «Din egen bjelke»: papiret mot bordet, 14 bjelker, også med delvis last og ytre moment (`node test/egen.mjs`) | under 4 % |
-| IPE 80 til 600 og HEB 100 til 300: I regnet fra målene mot tabellen, og bjelken på bordet mot papiret (`node test/egen.mjs`) | 0,1 % og under 3,5 % |
+| IPE 80 til 600, HEA og HEB 100 til 300: I regnet fra målene mot tabellen, og bjelken på bordet mot papiret (`node test/egen.mjs`) | 0,1 % og under 3,5 % |
 | Tegn momentet: tolv bjelker laget av riktige diagrammer ryker ved 1,1 til 1,2 ganger lasten (de lages med 1,2). Sju med et for lite sted ryker ved den lasten formelen sier (`node test/moment.mjs`) | under 9 % |
 | Tegn skjærkraften: seks fagverk laget av riktige diagrammer ryker ved 1,10 til 1,17 ganger lasten. Med halv skjærkraft ett sted ryker skråstaget der ved den lasten formelen sier, og med snudd fortegn knekker det ved Eulerlasten (`node test/moment.mjs`) | 2 % og 8 % |
 | Lastens vei: andelen dråper til hver støtte mot kraften i støtten, tre bjelker, et fagverk og tretten oppdrag (`node test/elv.mjs`) | 5 prosentpoeng, og rundt 10 på det verste oppdraget |

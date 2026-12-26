@@ -1,7 +1,7 @@
 // Panelet for din egen bjelke: feltene står stille mens du skriver, og bare tallene under byttes ut.
 import { h } from './ui.js';
 import * as E from './egenbjelke.js';
-import { MATERIALER, STOFFER, KVALITETER } from './materials.js';
+import { MATERIALER, STOFFER, KVALITETER, TREKLASSER } from './materials.js';
 import { SLAG, STORRELSER, foreslaa, omriss, profil } from './profil.js';
 import { lesLengde, vekt, tall, moment } from './tall.js';
 
@@ -29,7 +29,7 @@ export class Egenpanel {
     this.tabell = h('table.papir', {}, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'Papiret'), h('th', {}, 'Bordet'))), this.ut);
     const inn = !!this.notat; /* kom den fra en oppgave, vil du se svarene først */ return [this.valg(), inn ? [h('div.notat', {}, this.notat), this.tabell] : h('p.svak', {}, 'Skriv inn målene, så regnes den ut med en gang. Slipp den etterpå, og se om bordet er enig med papiret.'),
       app.ui._valgrad('Bjelken er', STOTTER, STOTTER.find(x => x.id === o.stotte), v => { this.endre({ stotte: v.id, ...(v.id === 'to' && !(o.c > o.a) ? { a: 0, c: o.L } : {}) }, true); st(); }),
-      h('div.par', {}, L, h('label.maalfelt', {}, h('span', {}, 'Materiale'), h('select', { 'aria-label': 'Materiale', onchange: e => this.endre({ mat: e.target.value }, true) }, ...STOFFER.flatMap(m => (m === 'staal' ? [m, ...KVALITETER] : [m])).map(m => h('option', { value: m, selected: m === o.mat }, m === 'staal' ? 'Stål S235' : MATERIALER[m].navn)))), ), this.snittet, this.stott,
+      h('div.par', {}, L, h('label.maalfelt', {}, h('span', {}, 'Materiale'), h('select', { 'aria-label': 'Materiale', onchange: e => this.endre({ mat: e.target.value }, true) }, ...STOFFER.flatMap(m => (m === 'staal' ? [m, ...KVALITETER] : m === 'gran' ? [m, ...TREKLASSER] : [m])).map(m => h('option', { value: m, selected: m === o.mat }, m === 'staal' ? 'Stål S235' : MATERIALER[m].navn)))), ), this.snittet, this.stott,
       h('div.lastdel', {}, h('h3', {}, 'Laster'), this.laster, h('div.par', {}, q)), egen, this.galt, !inn && this.tabell, h('details', {}, h('summary', {}, 'Vis utregningen'), this.steg), this.tegnB = h('button.lenke.tegnmoment', { onclick: () => { const o = this.o; if (!E.feil(o)) app.aapneMoment({ egen: { stotte: o.stotte, L: o.L, a: o.a, c: o.c, q: o.q + E.tyngde(o), laster: o.laster.map(l => ({ ...l })) } }); } }, 'Tegn momentet selv'), h('div.knapper', {}, this.dom, this.kop = h('button.vanlig', { onclick: () => this.kopier() }, 'Kopier'), this.slippB)];
   }
   // Tverrsnittet: et rektangel med mål, et profil fra tabellen eller et rør, og en tegning av det
