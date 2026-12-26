@@ -88,5 +88,8 @@
 ["En 4 m lang bjelke bærer 3 kN i avstanden a = 1200 mm fra høyre opplager.", "L4 a0 c4 3 kN@2.8", 0],
 ["Avstanden mellom støttene er 4 m, og det er et utstikk på 1 m i hver ende. Lasten er 2 kN/m over hele bjelken.", "L6 a1 c5 q2000", 0],
 ["Avstanden mellom støttene er 6 m. Bjelken stikker 2 m ut til venstre for A, og ytterst på utstikket henger 3 kN.", "L8 a2 c8 3 kN@0", 0],
-["En bjelke spenner 6 m mellom støttene A og B og har en utkrager på 2 m forbi B. Mellom støttene ligger 4 kN/m, og på utkrageren 2 kN/m.", "L8 a0 c6 q4000:0-6 q2000:6-8", 0]
+["En bjelke spenner 6 m mellom støttene A og B og har en utkrager på 2 m forbi B. Mellom støttene ligger 4 kN/m, og på utkrageren 2 kN/m.", "L8 a0 c6 q4000:0-6 q2000:6-8", 0],
+["En HEA 200 spenner 6 m og bærer 12 kN/m.", "L6 a0 c6 q12000", 0],
+["En bjelke HE 200 A i S355 spenner 6 m og bærer 12 kN/m.", "L6 a0 c6 q12000", 0],
+["En HE240B spenner 8 m og bærer 10 kN/m.", "L8 a0 c8 q10000", 0]
 ]
