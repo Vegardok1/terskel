@@ -57,6 +57,7 @@ Eieren: «Legge til noen flere ting for å lage ting i designdelen. Nytenkende t
 11. **Berg-og-dal-banen (3.4).** *(gjort)*
 12. **Ditt eget fagverk, Strikkhopp og «Hvor ryker den?» (3.5).** *(gjort)* Det siste var femtende dommers forslag.
 13. **Dalen (3.6):** et levende landskap der det du har klart, står, og et uvær som viser sikkerhetsfaktoren. *(gjort)* Neste steg der: at folk går over bruene, og at skip og klokker også får en plass.
+15. **Neste økt:** ny dommer på 3.6.1, særlig på skissen av innlimte oppgaver. Tre dommere på rad har sagt at de sju lenkene på første side er for mange: vis fire, og legg resten bak «Mer». Oppgaver den ennå må spørre om: flere laster med samme størrelse på ulike steder («tre laster på 5 kN, 1,5, 3 og 4,5 m fra enden»), og akselavstand.
 14. **Ellers igjen:** en egen økt for sprellemannen i flere forsøk. Vibrasjonen på telefon må prøves på ordentlig. Skriver to maskiner framgang i nøyaktig samme øyeblikk, kan den ene måtte vente til neste gang siden åpnes før den er med (`lager.mjs` treffer på det av og til). En felles maskin for alle som har siden, hvis eieren vil dele den (lageret har allerede felles lister). Sprellemannen i flere forsøk. Lenke i stedet for kode når man deler, hvis plattformen får det til.
 
 Tidligere plan (Heng den, plakat, Regn, svai, rekorder) er gjort i runde 9 og 10.
