@@ -7,6 +7,7 @@ const LUE = [[[-.088, .955], [.088, .955], [.03, 1.13], [.012, 1.165], [-.012, 1
 const arm = stav([.112, .752], [.246, .535], .068), bein = slaa(stav([.07, .47], [.07, .1], .084), STOVEL);
 // Alt er tegnet én meter høyt (uten lua), med føttene i null
 const DELER = [['mann-arm', arm], ['mann-arm', speil(arm)], ['mann-bein', bein], ['mann-bein', speil(bein)], ['mann', [[[-.098, .44], [.098, .44], [.112, .5], [.104, .6], [.132, .74], [.128, .79], [.1, .812], [-.1, .812], [-.128, .79], [-.132, .74], [-.104, .6], [-.112, .5]]]], ['mann-hode', slaa(G.circle(0, .9, .1, 40), LUE)]].map(([merke, f]) => ({ merke, f, c: G.centroid(f), a: G.area(f) }));
+export const BRYST = DELER.find(d => d.merke === 'mann');
 const LEDD = [[0, 4, .112, .752], [1, 4, -.112, .752], [2, 4, .07, .47], [3, 4, -.07, .47], [5, 4, 0, .808]];
 export const ermann = t => typeof t?.merke === 'string' && t.merke.startsWith('mann');
 export const FARGE = { mann: '#c4311f', 'mann-arm': '#c4311f', 'mann-bein': '#2d5488', 'mann-hode': '#eec48f' };
@@ -60,3 +61,9 @@ export function krasjscene() {
   return { bredde: 2.6, g: 9.81, t: .02, mat: 'gran', ting, ledd };
 }
 export function krasj(World) { const s = krasjscene(), w = new World({ bredde: s.bredde, t: s.t, mat: s.mat }); for (const o of s.ting) { const t = w.add(o); if (o.type === 'fast') t.laast = 1; if (o.merke) t.merke = o.merke; if (o.uknuselig) t.uknuselig = 1; } for (const l of s.ledd) w.join(l); return w; }
+// Ferdige deler til vogna, tegnet flatt med navet på bakhjulet i null og forhjulet i (.21, 0)
+export const FANGERE = {
+  isopor: { navn: 'Isopor', plass: 'foran', deler: [{ mat: 'isopor', f: G.rect(.3375, .08, .185, .1) }], ledd: [[0, .257, .045], [0, .257, .072]] },
+  fjaer: { navn: 'Fjær', plass: 'foran', deler: [{ mat: 'gran', f: G.rect(.3975, .075, .015, .11) }], fjaerer: [[.262, .04, .396, .035], [.262, .075, .396, .115], [.262, .04, .396, .115], [.262, .075, .396, .035]], k: 60 },
+  belte: { navn: 'Belte', plass: 'belte', tau: [[-.046, .235, 0, .72], [-.03, .045, 0, .5]] },
+};

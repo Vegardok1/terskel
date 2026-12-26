@@ -4,7 +4,8 @@ Tegn hva som helst. Slipp det. Se kreftene inni som farger, og finn ut om det b�
 
 Fargene er de samme som ingeniører får når de legger klar plast mellom to polarisasjonsfiltre: svart betyr at stoffet ikke gjør noe, og tette striper betyr at det snart ryker. Skjær bort det svarte, og se hvor lett du kan få det.
 
-- **37 oppdrag** og ett nytt hver dag
+- **39 oppdrag** og ett nytt hver dag
+- **To konkurranser fra virkeligheten:** ei bru av ett kilo spagetti over én meter, der verdensrekorden er 443,58 kilo, og et tårn av 60 gram spagetti med en marshmallow på toppen, der arkitekter og ingeniører har nådd 99 centimeter. Du ser hvor du havner på lista, og kan ta resultatet med deg som tekst
 - **Duell:** to byggherrer, samme brett, like mye å bygge med og 45 sekunder hver. Så blir lasten tyngre, bakken rister, eller det faller kuler på taket, til en av dem mister lasten eller egget. Fem brett: brua, huset over egget, tårnet, lenka og glassbrua, og tre av dem hver gang. Mot en venn på samme skjerm, mot maskinen, som blir flinkere hver gang du slår den, eller mot noen et helt annet sted: det du bygde, blir en kort kode de kan bygge mot
 - **Verktøy som lager for deg:** tegn en skjev bue og få en perfekt, dra ut et helt fagverk, skriv et ord som blir til en bru, rund av skarpe hjørner, og fyll en del med bikube, svamp eller et mønster som er tettest der det trengs mest, som inni et bein
 - **Maskiner:** motorer, fjærer og tannhjul med ekte tannform, og en penn som tegner veien et punkt går. Et strandbeist på 40 deler går av seg selv, med spenningen i hvert ledd regnet ut mens det går
@@ -18,20 +19,22 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Bånd:** tegn et bånd som bøyer seg. Rundt to hjul med motor blir det et samlebånd, mellom to stolper en trampoline. I klar gummi lyser det etter hvor hardt det dras
 - **Magneter:** fell dem inn i det du tegner. De svever, smekker sammen og løfter stål, og jernfilspon på bordet viser feltet
 - **Ballonger:** knyt på så mange som trengs. En på 30 cm løfter 12 gram, som i virkeligheten, og en spiss sprekker den
+- **Løft det og slipp:** alt du har bygd, faller fra 40 centimeter, så 80, så halvannen meter, til noe ryker
 - **Eggeslippet:** et rått egg, et fall på 60 cm og det du klarer å bygge rundt det. Holder det, slippes det fra 1 meter, så 1,5, så 2, helt til det ryker
 - **Riv den:** ei kule i et tau svinger inn i det du har bygd. Den begynner på et kvart kilo og blir tyngre for hver gang det står, og du får vite hvor mye som sto igjen
 - **Kraftkjeder:** klem på en kasse med skiver og se kraften gå gjennom haugen som lyn, slik man først så det i gjennomsiktig plast og polarisert lys
 - **Kjedereaksjoner:** ei kule som velter dominobrikker som dytter ei kule som treffer en vippe som ringer i ei klokke som slipper løs fem ballonger. Kameraet følger med, og appen teller hvor mange ting du klarer å få i gang etter hverandre i dine egne
 - **Klokke:** heng den opp der du vil, og bygg noe som treffer den
-- **Sprellemannen:** en trefigur med ledd og en måler i brystet. Sett ham i det du bygger, og se hvor mange g han kjenner når det stopper. I «Krasjtesten» ruller vogna hans rett i veggen, og resten er opp til deg
-- **Bolter som forstår:** det du tegner oppå hverandre, limes sammen, og en bolt skiller det igjen der det skal svinge. To sirkler, en boks og en motor midt i hjulet er en bil som kjører
+- **Sprellemannen:** en trefigur med ledd og en måler i brystet. Sett ham i det du bygger, og se hvor mange g han kjenner når det stopper. I «Krasjtesten» ruller vogna hans rett i veggen. Sett på isopor, ei fjær eller et belte med ett trykk, eller bygg noe bedre selv
+- **Bolter som forstår:** det du tegner oppå hverandre, limes sammen, og en bolt skiller det igjen der det skal svinge. To sirkler, en boks og en motor midt i hjulet er en bil som kjører. Setter du bolten ved en skjøt, får den ene delen et øre inn i den andre, også når de er av hvert sitt stoff
 - **Verktøykassa:** alle måtene å tegne på, med en liten tegning som beveger seg og én setning om hver
-- **Fri benk** fra lommestørrelse til bru på 60 meter, ti materialer fra isopor til stål, fire tyngdekrefter
+- **Fri benk** fra lommestørrelse til bru på 60 meter, elleve materialer fra isopor til stål, også spagetti, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
 - **Farger mens du skjærer:** formen regnes på nytt med lasten fra sist, så du ser med en gang hva som bærer nå
 - **Snitt** hvor som helst: normalkraft, skjærkraft, moment og spenning over tverrsnittet
 - **Slank den:** se formen vokse fram når alt som ikke bærer, forsvinner (topologioptimering, regnet mens du ser på)
 - **Regn først:** statikkoppgaver i eksamensstil med a, b og c. Svar, slipp lasten, og se om det stemmer
+- **Din egen bjelke:** skriv inn lengden, tverrsnittet og lastene fra øvingen din. Papiret og bordet regnes hver for seg og står ved siden av hverandre, med hele utregningen
 - **Diagram:** skjærkraft og moment tegner seg selv under hva som helst, også mens bilen kjører over
 - **Fra bilde:** tegn på papir, ta bilde, og sett tegningen på bordet
 - **Heng den, snu den:** heng en kjetting fra taket, se den i speilet, og snu den til en bue som bare trykker, slik Gaudí gjorde
@@ -57,6 +60,8 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Skive klemt mellom to punkter | under 1 % |
 | Bjelke på tre støtter (statisk ubestemt) | 2 % |
 | Stavkraft i fagverk mot snittmetoden | under 1 % |
+| «Din egen bjelke»: papiret mot bordet, sju bjelker (`node test/egen.mjs`) | under 4 % |
+| En planke av spagetti ryker ved FL/4 = f·W (`node test/konk.mjs`) | 9 % |
 | Hull i strukket plate | 5 % |
 | Knekklast mot Euler | 0,1 % med ledd i begge ender, 2 % for innspent søyle, 3 % for to bein under et stivt dekke |
 | Svai: to bein uten skråstag | 2,4 % |
@@ -80,7 +85,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Energi ved spissen av en voksende sprekk (trepunktsbøying) | under 3 % |
 | Fargene mens du skjærer mot fargene når du slipper | 1–2 % |
 
-**Forenklet:** alt er tynne plater i ett plan, stål i et magnetfelt regnes trekant for trekant uten at bitene påvirker hverandre, et bånd er stive biter med hengsler, så det strekker seg ikke, egget er én myk skive som er tilpasset hvor høyt et ekte egg tåler å falle, vinden går også bare i planet og er seigere enn ekte luft, så kreftene er riktige i størrelse, men ikke på prosenten, sjøen trykker som stille vann også i bølger, og skipene drar ikke vann med seg når de ruller, lasten på toppen av noe som står i trykk, regnes som holdt på plass sidelengs (appen sier fra når det betyr noe), bøyningene regnes som små, tre er like sterkt i alle retninger, stål som bøyer seg, siger like fort uansett last, tynne stålstenger som presses hardt mot hverandre, kan gli litt i boltene, steinene i en steinbue har ru fuger, og støt er et energianslag, og en sprekk som løper, vises som om alt annet står stille. Bruk den til å lære og prøve ideer, ikke til å godkjenne noe folk skal stå på.
+**Forenklet:** alt er tynne plater i ett plan, så spagettibrua kan ikke velte sidelengs slik en ekte kan, stål i et magnetfelt regnes trekant for trekant uten at bitene påvirker hverandre, et bånd er stive biter med hengsler, så det strekker seg ikke, egget er én myk skive som er tilpasset hvor høyt et ekte egg tåler å falle, vinden går også bare i planet og er seigere enn ekte luft, så kreftene er riktige i størrelse, men ikke på prosenten, sjøen trykker som stille vann også i bølger, og skipene drar ikke vann med seg når de ruller, lasten på toppen av noe som står i trykk, regnes som holdt på plass sidelengs (appen sier fra når det betyr noe), bøyningene regnes som små, tre er like sterkt i alle retninger, stål som bøyer seg, siger like fort uansett last, tynne stålstenger som presses hardt mot hverandre, kan gli litt i boltene, steinene i en steinbue har ru fuger, og støt er et energianslag, og en sprekk som løper, vises som om alt annet står stille. Bruk den til å lære og prøve ideer, ikke til å godkjenne noe folk skal stå på.
 
 ## Bygg videre
 `docs/KONTRAKT.md` sier hva hver del gjør og hvordan de snakker sammen. Et nytt materiale er én linje i `src/materials.js`. Et nytt oppdrag er ett objekt i `oppdrag/alle.js`, og `node test/oppdrag.mjs` sjekker at det kan løses.
@@ -101,6 +106,8 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | `src/lag.js`, `formverk.js`, `maskiner.js` | formene verktøyene lager, og maskinene |
 | `src/render.js`, `optics.js`, `lines.js` | tegningen (WebGL2) |
 | `src/app.js`, `tools.js`, `ui.js` | appen |
+| `src/konk.js` | konkurransene med spagetti |
+| `src/egenbjelke.js`, `src/egenvis.js` | din egen bjelke, på papiret og på bordet |
 | `src/missions.js`, `oppdrag/` | oppdragene |
 | `src/store.js`, `share.js`, `claude.js` | lagring, deling, Claude |
 

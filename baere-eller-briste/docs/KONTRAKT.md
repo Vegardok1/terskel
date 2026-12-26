@@ -205,3 +205,21 @@ Hvert brett i `BRETT` har `prove`: `last` (lasten vokser), `skjelv` (bakken rist
 
 ## `src/mann.js`
 Sprellemannen er seks deler av materialet `leke` og fem bolter. `leke` er `skjult` (kan ikke velges, teller ikke i vekta, ingen farger) og har `treg`: `join` gir en bolt mellom to slike deler litt friksjon, så han står til noe dytter ham. Delene kjennes på `merke` (`mann`, `mann-hode`, `mann-arm`, `mann-bein`). Saga biter ikke på ham, og sletter du en arm, går hele mannen. `maal(w)` gir støtene siden sist: fartsendringen i brystet over en sekstidel, med tyngden lagt til, så 1 g er å stå stille. `t._maaler.storst` er det verste så langt. `tegn` maler ansikt, lue, knapper og støvler oppå, og ansiktet skifter når han faller og når det smalt. `krasjscene()` er både forsøket og oppdraget. Målet `{ type: 'mykt', merke, g, sek }` krever at han aldri kjenner mer enn `g`, og `poeng: 'g'` gir stjerner etter hvor mykt det var.
+
+## `src/egenbjelke.js` og `src/egenvis.js`
+`regn(o)` regner bjelken på papiret (opplager, V, M, spenning, nedbøyning) uten å røre verdenen. `bord(o)` bygger den samme bjelken med ekte lodd og gir `rader` med `maaling(w)`. `Egenpanel` viser de to ved siden av hverandre. De to veiene deler bare inndataene, så `test/egen.mjs` er en ekte kontroll.
+
+## `src/konk.js` og oppdrag med `hoyest`
+Et oppdrag med `hoyest: 1` har ikke noe mål å nå, bare et tall som skal bli størst mulig. `poeng` er `baerer` (kilo, målet `{ type: 'mest', merke: 'presse' }`) eller `hoyde` (meter, målet `{ type: 'hoyt', sek }`). `stjerner` er nedre grenser, `skala` er lista `[tall, hvem]` på stigen, `kilde` sier hvor tallene er fra, og `minst` er den tynneste streken. `framgang[id].kg` er da rekorden, og størst vinner. `maksKg` sperrer Slipp. `Runde` setter marshmallowen på det høyeste punktet når den begynner, så den finnes aldri i det som lagres.
+
+## Runden når det er for tungt
+Med `runde.levende = true` (appen setter det når man har lov til å sage) blir status `tung` i stedet for `feil`. Runden går videre, og blir `klart` i det vekta er lav nok. Uten `levende`, i prøver og når oppdrag kontrolleres, er det fortsatt `feil`.
+
+## Bolten ved en skjøt
+`S.ledd({ type, x, y, som })` leter etter en skjøt innen `som` meter når punktet bare treffer én del. `somVed(p, som, slag)` gir planen (a har stoff i p, b får et øre dit), og `skille(t, p, som)` gjør det samme inni én del som er limt av flere former. `bare: 1` hopper over det og fester i veggen bak. Leddet får `som: 1`.
+
+## Knekkformen fra forrige gang
+`t._kf` husker holdepunktene (`a`, `b`, `fotter`) den ble regnet med, og bruker dem til neste friske søk. Et lite hopp i kontaktpunktene ga ellers et helt galt svar (0,09 ble 1,7).
+
+## Krasjtesten på benken
+`FANGERE` i `src/mann.js` er de ferdige delene, tegnet flatt med navet på bakhjulet i null. `app._vogna()` finner vogna ut fra de to hjulboltene, og `app.settFanger(id)` setter på, spoler og kjører. Beste resultat ligger i `innst.krasj`.

@@ -31,7 +31,7 @@ const segm = s => kod(s, /[A-Za-z0-9_-]/, '+'), felt = s => kod(s, /[A-Za-z0-9]/
 export function flett(b, m, d, minErNyest = true) {
   const likt = (x, y) => x === y || JSON.stringify(x) === JSON.stringify(y), har = (o, k) => Object.hasOwn(o, k); if (likt(m, d)) return m;
   if (b !== undefined) { if (likt(m, b)) return d; if (likt(d, b)) return m; } if (!obj(m) || !obj(d)) return minErNyest ? m : d;
-  if (typeof m.stjerner === 'number' && typeof d.stjerner === 'number') return m.stjerner !== d.stjerner ? (m.stjerner > d.stjerner ? m : d) : (m.kg ?? Infinity) <= (d.kg ?? Infinity) ? m : d;
+  if (typeof m.stjerner === 'number' && typeof d.stjerner === 'number') return m.stjerner !== d.stjerner ? (m.stjerner > d.stjerner ? m : d) : m.h ? ((m.kg ?? 0) >= (d.kg ?? 0) ? m : d) /* konkurranser: størst vinner */ : (m.kg ?? Infinity) <= (d.kg ?? Infinity) ? m : d;
   const B = obj(b) ? b : {}, r = {}; for (const k of new Set([...Object.keys(m), ...Object.keys(d)])) {
     if (k === '__proto__') continue; const o = har(B, k) ? B[k] : undefined; if (har(m, k) && har(d, k)) { r[k] = flett(o, m[k], d[k], minErNyest); continue; }
     const v = har(m, k) ? m[k] : d[k]; if (o === undefined || !likt(v, o)) r[k] = v; // den andre har slettet det, og da blir det borte hvis det ellers er urørt

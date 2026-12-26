@@ -23,7 +23,7 @@ layout(std140) uniform Ramme {
   vec4 uLys;  // cos2b, sin2b, sin²b, natrium
   vec4 uVal;  // tid, visning (0 lys, 1 strekk, 2 bruk), ro, 1 = lite bilde til skinn og skygger
   vec4 uMal;  // skala på mønstre, avstand mellom de fineste rutene (m), overgang 0–1, styrke
-  vec4 uMer;  // demping når kraftlinjene vises, bredden på verdenen, 0, 0
+  vec4 uMer;  // demping når kraftlinjene vises, bredden på verdenen, romlyset mens du bygger, 0
 };`;
 const VERT = `
 uniform sampler2D uU; uniform vec4 uPos; uniform float uG;
@@ -94,7 +94,7 @@ void main() {
     vec3 T = mix(vec3(1.), egen * t.rgb, mix(1., .42 + .1 * graa, fylt)); // der spenningen er stor, trer stoffet til side for fargene
     c = pol * T * mix(1., v, .8) * mix(vec3(1.), vec3(.985, .975, .955), lysf * (1. - uLys.w));
     c *= 1. - papir(vW) * .16 * uMat.y * lysf * (1. - fylt * .6);
-    vec2 q = skjerm(); if (!lite) c += (uFarge * t.a * graa * .20 + vec3(.0050, .0061, .0070) * (.55 + .95 * smoothstep(-.25, .75, q.y - .35 * q.x) + 1.1 * ned(.0, .5, abs(q.y - q.x * .8 + .02) * 2.2))) * (1. - lysf * .85); // litt lys forfra, så stoffet kan sees også når filtrene er kryssede
+    vec2 q = skjerm(); if (!lite) c += (uFarge * t.a * graa * .20 + vec3(.0050, .0061, .0070) * (.55 + .95 * smoothstep(-.25, .75, q.y - .35 * q.x) + 1.1 * ned(.0, .5, abs(q.y - q.x * .8 + .02) * 2.2)) + uFarge * uMat.y * t.a * uMer.z * vec3(.030, .036, .042) * (.7 + .6 * smoothstep(-.25, .75, q.y - .35 * q.x))) * (1. - lysf * .85); // litt lys forfra, så stoffet kan sees også når filtrene er kryssede
   } else if (uVal.y < 1.5) {
     float r = .5 * d, a = clamp((m + r) * uGrense.w * styrke, 0., 1.), b = clamp((r - m) * uGrense.w * styrke, 0., 1.), w = smoothstep(-.14, .14, (a - b) / (a + b + 1e-5)), qa = .5 + .5 * pow(a, ${KURVE}) * smoothstep(0., .04, a), qb = .5 - .5 * pow(b, ${KURVE}) * smoothstep(0., .04, b);
     c = mix(mix(tabell(2., qb), tabell(2., qa), w), mix(tabell(3., qb), tabell(3., qa), w), lysf); c = tilLin(c);
@@ -366,7 +366,7 @@ export class Render {
   draw(w, view, o = {}) {
     const gl = this.gl, { cx, cy, k, w: B, h: H } = view, dpr = view.dpr || 1; if (this.tapt || gl.isContextLost() || !(B > 0) || !(H > 0) || !(k > 0)) return; const c = this.canvas, cw = Math.max(1, Math.round(B * dpr)), ch = Math.max(1, Math.round(H * dpr)); if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } this.bilde++;
     const filter = klem(o.filter ?? (o.tema === 'lys' ? 1 : 0), 0, 1), b2 = filter * Math.PI, vis = o.visning === 'strekk' ? 1 : o.visning === 'bruk' ? 2 : 0, bredde = w.bredde || 1.2, tid = o.tid || 0, L = slipper(filter), lys = L > .3, lt = Math.log10(k / 4.6), nt = Math.floor(lt), F = this.ramme;
-    F.set([cx, cy, 2 * k / B, 2 * k / H, k, dpr, B, H, Math.cos(b2), Math.sin(b2), L, vis === 0 && o.natrium ? 1 : 0, tid % 1000, vis, o.ro ? 1 : 0, 1, 1.2 / bredde, 10 ** -nt, lt - nt, o.styrke ?? 1, o.kraftlinjer ? 1 : 0, bredde, 0, 0]);
+    F.set([cx, cy, 2 * k / B, 2 * k / H, k, dpr, B, H, Math.cos(b2), Math.sin(b2), L, vis === 0 && o.natrium ? 1 : 0, tid % 1000, vis, o.ro ? 1 : 0, 1, 1.2 / bredde, 10 ** -nt, lt - nt, o.styrke ?? 1, o.kraftlinjer ? 1 : 0, bredde, o.byggelys ?? 0, 0]);
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, F); for (const n in this.dyn) this.dyn[n].n = 0; this._tegnsett();
 
     // Finn det som synes, last opp nye tall, og legg klar tekst
