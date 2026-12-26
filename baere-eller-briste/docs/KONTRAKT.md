@@ -267,3 +267,14 @@ Sitter to bolter nærmere hverandre enn 18 % av tingen, regnes de som én innspe
 
 ## Avkapp mens det står
 `Runde._avkapp` følger de bitene som er sagd av etter Slipp. Henger en bit ikke lenger sammen med noe som bærer lasten (kontakt eller ledd) på .35 s, får den `avkapp`, og `w.masse()` hopper over den. `runde.kapp` er id-ene, og `spol()` tar dem ut av byggverket.
+
+## Dalen (`src/dalen.js`, `src/dalenvis.js`)
+`iDalen(o)` sier hvilke oppdrag som har en tomt: de som skal holde noe oppe, og ikke har motor, vind eller sjø. `Hus(M, o, egne, gulv)` er ett byggverk i sin egen verden: `ro()` kalles til det gir `true` (loddene er satt ned, pressa trykker fullt, bilen har stoppet midt på brua), og så `uvaer(F)` til det gir `{ holdt, f, brudd }`. Uværet øker tyngden i verdenen (`w.g`), så også egenvekta blir med. `f` er den største økningen før det ga etter, altså sikkerhetsfaktoren. `uvaer(dag)` er dagens F og navn, likt for alle.
+
+Det du sist klarte et oppdrag med, lagres som `dal-<id>`. Finnes det ikke, brukes `oppdrag-<id>` (det du holdt på med), og ellers `o.losning`. Hvert byggverk tegnes av den vanlige tegneren og klippes ut langs kantene med et maskelerret (`_bilde`), så landskapet er vanlig 2D bak og foran.
+
+## Ytre momenter og treghet
+En del kan ha `vri: [{ x, y, M, w }]` i egne koordinater. Det er et ytre moment (pluss er mot klokka) som settes på i løpet av et halvt sekund og følger biten det sitter i hvis delen ryker. `treg: n` gjør en del n ganger tregere uten at den blir tyngre. Sammen med at ingenting spretter i verdener med `uvekt` eller `treg`, gjør det at en lett bjelke under tunge lodd ligger i ro.
+
+## Lim inn en oppgave
+`lesBjelke(tekst)` gir `{ type, o, antatt, gjettet, ukjent, biter }`. `biter` er hele teksten delt i `[tekst, '' | 'brukt' | 'ukjent']`. Alt med tall og enhet som ikke ble brukt, er `ukjent`, og `gjettet` er setninger om det teksten ikke sa. Er en av de to lista ikke tom, blir du spurt før noe settes opp. `NEI` er typene som får et nei med en grunn. Claude spørres bare når det som ble lest her, er usikkert.

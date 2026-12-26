@@ -39,6 +39,7 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Slank den:** se formen vokse fram når alt som ikke bærer, forsvinner (topologioptimering, regnet mens du ser på)
 - **Regn først:** statikkoppgaver i eksamensstil med a, b og c. Svar, slipp lasten, og se om det stemmer
 - **Din egen bjelke:** skriv inn lengden, tverrsnittet og lastene fra øvingen din. Tverrsnittet er et rektangel, et rør, eller en IPE eller HEB fra tabellen. Lastene kan være krefter, last over en del av bjelken eller ytre momenter, og støttene kan holde igjen begge veier. Papiret og bordet regnes hver for seg og står ved siden av hverandre, med hele utregningen. Skjærkraft og moment tegnes under bjelken mens du skriver
+- **Dalen:** alt du klarer, blir stående i det samme vinterlandskapet, med folk og hytter. Hver dag kommer det et uvær som gjør alt gradvis tyngre, likt for alle. Du ser hvor mange ganger lasten hvert byggverk tåler, altså sikkerhetsfaktoren, og kan bygge det svakeste om
 - **Lim inn en oppgave:** teksten til en bjelke blir til en bjelke med de samme tallene, uten å spørre noen. Finnes Claude i siden, leser den teksten, og da går fagverk også
 - **Ditt eget fagverk:** tegn staver mellom knuter, sett støtter og laster, og se strekk og trykk i samme øyeblikk. Dra en strek gjennom det, så skilles det i to med kreftene i snittet. Utregningen følger med, knute for knute eller med snittet. Faller det sammen, vises det hvordan. «Bygg den» lager det samme fagverket i akryl med lodd i, og måler kreftene i hver stav
 - **Diagram:** skjærkraft og moment tegner seg selv under hva som helst, også mens bilen kjører over
@@ -68,6 +69,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Stavkraft i fagverk mot snittmetoden | under 1 % |
 | «Din egen bjelke»: papiret mot bordet, 14 bjelker, også med delvis last og ytre moment (`node test/egen.mjs`) | under 4 % |
 | IPE 80 til 600 og HEB 100 til 300: I regnet fra målene mot tabellen, og bjelken på bordet mot papiret (`node test/egen.mjs`) | 0,1 % og under 3,5 % |
+| Uværet i Dalen: bruddet mot spenningen i ro, ni byggverk (`node test/dalen.mjs`) | under 10 % |
 | Ditt eget fagverk: 60 tilfeldige fagverk i likevekt i hver knute, og eksemplene bygd i akryl (`node test/fagverk.mjs`) | under 2 % mellom papiret og bordet |
 | Strikkhopp uten luftmotstand mot m·g·(L+x) = ½·k·x² (`node test/strikk.mjs`) | under 1 cm |
 | Berg-og-dal-banen: farten mot v² = v₀² + 2gh, g-kreftene i en rund loop, og en bakke formet som et kast, som skal være vektløs hele veien. Stolpene mot Euler og flytning (`node test/bane.mjs`) | 0,1 %, 3 % og 0,06 g |
@@ -122,6 +124,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | `src/konk.js` | konkurransene med spagetti |
 | `src/egenbjelke.js`, `src/egenvis.js`, `src/profil.js` | din egen bjelke, på papiret og på bordet, og stålprofilene |
 | `src/oppgavetekst.js` | oppgaveteksten som limes inn, og kontrollen av svaret |
+| `src/dalen.js`, `src/dalenvis.js` | Dalen: byggverkene i ro, uværet, landskapet og folkene |
 | `src/fagverk.js`, `src/fagverkvis.js` | ditt eget fagverk: likevekt, snitt, utregning, og det samme i akryl |
 | `src/blikk.js`, `src/blikkvis.js` | hvor ryker den: konstruksjonene, dagens liste og poengene |
 | `src/strikk.js`, `src/strikkspill.js` | strikkhopp: hoppet, papiret, og filmen av det |
