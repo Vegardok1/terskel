@@ -1,5 +1,6 @@
 // Verktøyene som lager hele former for deg: bue, fri form, fagverk, skrift, runde hjørner og mønster.
 // Hvert verktøy har ned, flytt, opp og tegn, og låner magneten og målene av Verktoy (v). Geometrien ligger i lag.js.
+import { klokkeform } from './kjede.js';
 import * as G from './geom.js';
 import * as L from './lag.js';
 import { stabel, vederlag, kasse, hengebru } from './stable.js';
@@ -129,6 +130,11 @@ export const NYE = {
     opp(v) { v.app.settEgg(...this._pos(v, v.a)); return null; },
     tegn(v, x, T) { const p = v.a || v.svev; if (!p || (!v.a && v.app.modus !== 'bygger')) return; const [X0, Y0] = this._pos(v, p); x.beginPath(); vei(v, x, G.egg(X0, Y0)); x.fillStyle = 'rgba(246,220,192,.8)'; x.fill(); x.strokeStyle = T.na; x.lineWidth = 1.5; x.stroke(); const [u, w] = X(v, [X0 + .03, Y0]); v.app.lapp({ sx: u, sy: w, beroring: p.beroring }, ['60 g'], false, true); },
   },
+  // Noe å sikte på
+  klokke: {
+    ned(v, p) { v.a = v.b = p; return true; }, flytt(v, p) { v.a = v.b = p; }, opp(v) { v.app.settKlokke(v.a.x, v.a.y); return null; },
+    tegn(v, x, T) { const p = v.a || v.svev; if (!p || (!v.a && v.app.modus !== 'bygger')) return; const s = v.app.klokkestr; x.beginPath(); vei(v, x, klokkeform(p.x, p.y - .046 * s, s)); x.fillStyle = 'rgba(190,200,206,.7)'; x.fill(); x.strokeStyle = T.na; x.lineWidth = 1.5; x.stroke(); },
+  },
   // Løfter det den er knyttet til
   ballong: {
     _bal: (v, p) => v.w.ting.filter(t => t.loft && Math.hypot(t.x - p.x, t.y - p.y) < t.str * 1.05).pop(),
@@ -143,7 +149,7 @@ export const NYE = {
     opp(v) { const f = this.form(v, v.a, v.b, v.drar); if (f) v.app.settBallong(f); return null; },
     tegn(v, x, T) {
       const s = v.a || (v.svev && (b => b ? { x: v.svev.x, y: v.svev.y, bal: b } : v.snapp || v.svev)(this._bal(v, v.svev))); if (!s || (!v.a && v.app.modus !== 'bygger')) return; const f = this.form(v, s, v.b || s, v.a && v.drar); if (!f) return; const [u, w] = X(v, [f.x, f.y]), R = f.r * v.k, p = X(v, f.fest); x.strokeStyle = T.na; x.lineWidth = 1.5; if (f.hold) { x.beginPath(); x.moveTo(...p); x.lineTo(u, w + R); x.stroke(); ring(x, ...p, 4, T.na); } x.save(); x.fillStyle = BL.FARGER[v.app.ballongnr % BL.FARGER.length]; x.globalAlpha = .5; x.beginPath(); x.arc(u, w, R, 0, 7); x.fill(); x.restore(); ring(x, u, w, R, T.na);
-      const g = f.T?.dyn ? v.app.behov(f.T) : null, l = BL.loft(f.r); v.app.lapp({ sx: p[0] + 8, sy: p[1], beroring: s.beroring }, [f.hold ? `Løfter ${vekt(l)}` : 'Flyr av gårde', g && g.kg > 0 ? `${vekt(g.kg)} skal opp` : ''].filter(Boolean), false, true);
+      const g = f.T?.dyn ? v.app.behov(f.T) : null, l = BL.loft(f.r); v.app.lapp({ sx: p[0] + 8, sy: p[1], beroring: s.beroring }, [!f.hold ? 'Flyr av gårde' : g && g.kg > 0 ? (l >= g.kg ? `Løfter ${vekt(l)}. Det er nok` : `Løfter ${vekt(l)} av ${vekt(g.kg)}`) : `Løfter ${vekt(l)}`], false, true);
     },
   },
   // En bolt som går rundt av seg selv
@@ -154,7 +160,7 @@ export const NYE = {
     tegn(v, x, T) {
       const s = v.svev, q = v.a || (s ? this._pkt(v, s) : null); if (!q) return; const [u, w] = X(v, [q.x, q.y]), mot = v.app.motorfart > 0, kan = q.ledd || v.w.ting.some(t => t.type === 'del' && v.w._b(t, q.x, q.y)), f = kan ? T.na : T.dempet; ring(x, u, w, 11, f, 2); x.lineWidth = 3; x.beginPath(); x.arc(u, w, 18, -.4, 4.1); x.stroke();
       const e = mot ? -.4 : 4.1, d = mot ? -1 : 1, ex = u + 18 * Math.cos(e), ey = w + 18 * Math.sin(e), tx = -Math.sin(e) * d, ty = Math.cos(e) * d; x.fillStyle = f; x.beginPath(); x.moveTo(ex + tx * 9, ey + ty * 9); x.lineTo(ex + Math.cos(e) * 6, ey + Math.sin(e) * 6); x.lineTo(ex - Math.cos(e) * 6, ey - Math.sin(e) * 6); x.closePath(); x.fill();
-      v.app.lapp({ sx: u + 10, sy: w, beroring: q.beroring }, [!kan ? 'Motoren må sitte i en del' : q.ledd ? (q.ledd.fart ? 'Ny fart' : 'Bolten blir motor') : 'Motor'], !kan, true);
+      const D = q.ledd ? [] : v.w.ting.filter(t => (t.type === 'del' || t.type === 'fast') && v.w._b(t, q.x, q.y)), S = D.length === 1 && D[0].dyn ? v.app.skilles(D[0], q) : null; if (S) { x.lineWidth = 1.4; for (const f of [...S.b, ...S.a]) { x.beginPath(); for (const r of f) { r.forEach((p, i) => (i ? x.lineTo(...X(v, p)) : x.moveTo(...X(v, p)))); x.closePath(); } x.stroke(); } } v.app.lapp({ sx: u + 10, sy: w, beroring: q.beroring }, [!kan ? 'Motoren må sitte i en del' : q.ledd ? (q.ledd.fart ? 'Trykk for å bytte fart' : 'Bolten blir motor') : S?.nav ? 'Løsner hjulet, og driver det rundt' : S || D.length > 1 ? 'Den minste går rundt' : 'Går rundt på veggen bak'], !kan, true);
     },
   },
   // Trykker når den klemmes og drar når den strekkes

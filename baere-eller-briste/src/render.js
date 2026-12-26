@@ -8,7 +8,7 @@ import { vekt, kraft, glatting, glatt, forflytt } from './lines.js';
 
 const RUTE = 1024; // bredden på teksturene som holder tallene per punkt
 const LAV = 3, LAV2 = 6; // css-piksler per piksel i det lille bildet som blir til skinn og skygger
-const SLAG = { akryl: 0, glass: 1, pla: 2, gran: 3, betong: 4, staal: 5, is: 6, pepperkake: 7 };
+const SLAG = { akryl: 0, glass: 1, pla: 2, gran: 3, betong: 4, staal: 5, is: 6, pepperkake: 7, isopor: 8 };
 const FAST = 0, LODD = 1, KULE = 2, KASSE = 3, HJUL = 4, BLOKK = 5, STANG = 6, MAGNET = 7, BALLONG = 8, EGG = 9;
 const TEGN = '0123456789,.-+kgNMtPam%'; // tegnene som kan graveres
 const klem = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -80,6 +80,7 @@ vec4 stoff(int s, vec2 p) {
   if (s == 4) { vec2 v = p + .010 * (st(p * 6.).rr - .5); vec4 a = st(v * 4.6), b = st(p * 13. + .4), d = st(v * 9. + .2); float sten = ned(.44, .50, a.b) * step(.40, a.a), grus = ned(.38, .46, d.b) * step(.5, d.a), g = .92 + .30 * (st(p * 2.4).r - .5) + .34 * (st(p * 17.).g - .5); g = mix(g, .66 + .62 * fract(d.a * 7.), grus * .34); g = mix(g, .60 + .66 * fract(a.a * 5.) + .1 * (b.g - .5), sten * .42); g *= 1. - .10 * smoothstep(.40, .47, a.b) * ned(.48, .54, a.b) * step(.40, a.a); g *= 1. - .6 * ned(.10, .20, b.b) * step(.80, b.a); return vec4(vec3(g), g); }
   if (s == 5) { float g = .93 + .22 * (st(vec2(p.x * 1.3, p.y * 34.)).g - .5) + .12 * (st(vec2(p.x * .7, p.y * 11.)).r - .5); return vec4(vec3(g), g * 1.05); }
   if (s == 6) { float n = st(p * 1.7).r + .5 * (st(p * 5.3 + .2).r - .5), v = pow(clamp(1. - abs(2. * n - 1.), 0., 1.), 9.); vec4 b = st(p * 4.); float bo = ned(.22, .30, b.b) * step(.86, b.a), kant = bo * smoothstep(.12, .26, b.b); return vec4(vec3(.96, .985, 1.) * (1. - .16 * v - .2 * kant), .6 + .9 * v + 1.2 * kant); }
+  if (s == 8) { vec4 k = st(p * 9.); float g = .90 + .16 * smoothstep(.10, .42, k.b) - .10 * k.a * step(.7, k.a); return vec4(vec3(g, g * .995, g * .985), 2.7 * g * g); } // kuler presset sammen, og hvitt også når filtrene er kryssede
   vec4 a = st(p * 3.6), b = st(p * 9.5 + .3); float smule = st(p * 6.).r - .5, pore = ned(.18, .34, a.b) * step(.55, a.a), li = ned(.14, .30, b.b) * step(.62, b.a), g = 1. + .5 * smule + .24 * (st(p * 23.).g - .5); g *= 1. - .62 * pore - .38 * li; g += .10 * smoothstep(.34, .42, a.b) * ned(.42, .52, a.b) * step(.55, a.a);
   return vec4(vec3(g, g * (.97 + .08 * smule), g * (.93 + .1 * smule)), g);
 }

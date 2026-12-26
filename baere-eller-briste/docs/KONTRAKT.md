@@ -181,3 +181,23 @@ Begge er kuler (`type: 'kule'`) med et merke: `mag: 1` eller `loft: 1` (og `farg
 
 ## Oppdrag med maskiner
 Målene `{ type: 'loft', merke, y }` (noe skal over en strek) og `{ type: 'kurv', merke, x0, x1, y1 }` (noe skal bli liggende mellom to vegger). `{ type: 'rolig', merke, grader, sek }` krever at noe vrir seg mindre enn et visst antall grader i vinden, og `poeng: 'grader'` gir stjerner etter hvor rolig. Til sjøs måles krengningen fra start. `{ type: 'flyt', merke, sek }` krever at noe holder seg tørt. `poeng: 'energi'` gir stjerner etter hvor mange joule fjærene er spent med. I oppdragene låses fagverk, rund av og mønster opp når man har klart det samme for hånd (`LAAST` i `app.js`).
+
+## Det som er limt sammen, og boltene som skiller det igjen
+Når `Bygg.leggTil` smelter noe sammen, husker delen formene den ble tegnet av (`t.former`, i delens egne koordinater, og med i `save()`). `Bygg.skille(t, p)` ser om punktet ligger inni to av dem, og gir gruppene `{ a, b }`, eller `null`. Ligger den ene nesten helt inni den andre, er det bare en strek som ble tykkere. Er punktet bare inni én form, men den er rund og punktet er nær midten, er det et hjul: det løsnes, og det andre får en arm fram til akselen (`nav`, `ore`). `Bygg.ledd` bruker `skill` når en bolt eller motor settes der, og motoren vrir alltid den minste av de to.
+
+## `src/duell.js` og `src/duellspill.js`
+`BRETT` er brettene, `brett(id, frø)` gir et vanlig oppdragsobjekt (`o`) og de to byggeområdene (`soner`). Venstre side er en nøyaktig, flyttet kopi av høyre, ikke et speilbilde, for da får de samme trekantnett og samme bru tåler like mye på begge sider. `maskin(id, P, nivå, side)` er flatene maskinen tegner. `Kamp` er dommeren: `steg(h)` etter hvert `w.step`, `brudd(e)` for hvert brudd, og `ut[side] = { verdi, hvorfor }` når en side har tapt. Den vet ikke noe om skjermen.
+En sprekk er ikke et tap i seg selv. Det er loddet som avgjør, men faller det innen halvannet sekund etter sprekken, er det verdien da den sprakk som teller. Det står en vegg i midten, så det den ene mister, ikke river ned den andre. En utfordring er `{ duell: { id, fro, navn, verdi }, scene }` og går gjennom `tilKode`/`fraKode`; `motstander(r)` gjør den til flater på høyre side.
+`Duell` i `duellspill.js` er turene, klokka og maskinen som bygger. `app.duell` er satt mens den varer, og `_nyScene` rydder den vekk. Den andres deler er `laast` mens du bygger, så de kan ikke sages i, og de teller ikke i vekten din.
+
+## Mykt mot hardt
+`World._gir(t, o, L)` er hvor mye en myk ting gir etter for et støt, og `_slag` deler støtet på det. Alt med E under 1e8 regnes som mykt, og tykkere er mykere.
+
+## `src/demo.js`
+`DEMO[verktøy]` er `{ f, d, t, r, v }`: det som var der, draget, trykkene, det du får, og det som forsvinner, i en rute på 200 × 90. `demo(v)` lager SVG-en. Alle verktøy i `GRUPPER` skal ha en, og `test/rettet.mjs` passer på det.
+
+## `src/kjede.js`
+`kjedereaksjon()` er scenen. `Kjede` teller: alt som ligger i ro etter .35 s, står på venteliste, og når noe av det flytter seg, er det neste ledd. `n`, `sek` og `front` (det siste som ble satt i gang, og det kameraet følger). `app.kjede` finnes bare på fri benk uten vind og sjø. `klokkeform(x, y, s)` er ei klokke, og en ting med `merke: 'klokke'` får `_slaatt` av verdenen når noe treffer den, også når slaget er over på en brøkdel av et steg. Målet `{ type: 'ring', merke }` er nådd når den blir truffet.
+
+## `src/byggefilm.js`
+`byggefilm(app, lagre)` spiller av angrehistorien (`steg(S)`, uten like steg) med `S._bruk`, og slipper til slutt. `app.bf` er satt mens den går, og et trykk eller en tast stopper den. `opptak(app, tittel)` tar opp bordet og det som er tegnet utenpå, og gir `{ blob, navn }`.

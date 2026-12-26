@@ -222,11 +222,11 @@ export class Hjelper {
   }
 
   // Claude tegner det du ber om. Svaret blir til former, og prøves i en verden for seg selv før det legges på bordet.
-  async tegn(onske, { mat = 'akryl', bredde = 1.2, g = 9.81, t = .01, fra = null } = {}, framdrift, { signal } = {}) {
+  async tegn(onske, { mat = 'akryl', bredde = 1.2, g = 9.81, t = .01, fra = null, ark = null } = {}, framdrift, { signal } = {}) {
     if (!this.klar) throw new HjelpFeil('Claude er ikke tilgjengelig her.', 'borte'); const { beskjed, tolk, prov } = await import('./ord.js'), si = s => { if (typeof framdrift === 'function') try { framdrift(s); } catch { /* visningens sak */ } }, tur = [{ role: 'user', content: beskjed(ren(onske, 160) || 'noe morsomt du finner på selv', mat, fra && JSON.stringify(fra).slice(0, 20000)) }]; let feil = '', best = null;
     for (let i = 0; i < 2; i++) {
       si(i ? 'Retter …' : 'Tegner …'); let svar, raa; feil = ''; try { svar = await this._spor(tur, { ms: this.frister.tegning || 120000, json: true, cache: false, modelTier: 'complex' }, signal); raa = JSON.stringify(svar) || 'null'; } catch (e) { if (e?.code !== 'invalid_json') throw feilAv(e); raa = String(e.text || '') || 'null'; feil = 'Svaret var ikke gyldig JSON.'; }
-      if (!feil) try { const T = tolk(svar, bredde, mat); T.navn = ren(T.navn, 40); T.svar = svar; best = T; feil = await prov(T, { bredde, g, t }); if (!feil) return T; } catch (e) { feil = e?.message || 'Formene lar seg ikke bygge.'; }
+      if (!feil) try { const T = tolk(svar, bredde, mat, ark); T.navn = ren(T.navn, 40); T.svar = svar; best = T; feil = await prov(T, { bredde, g, t }); if (!feil) return T; } catch (e) { feil = e?.message || 'Formene lar seg ikke bygge.'; }
       tur.push({ role: 'assistant', content: raa.slice(0, 20000) }, { role: 'user', content: `Tegningen ble prøvd og virket ikke helt: ${feil}\nRett det, og svar med hele JSON-objektet på nytt.` });
     }
     if (best) return best; throw new HjelpFeil('Claude fikk ikke til den tegningen. Prøv å si det litt annerledes.', 'ugyldig');

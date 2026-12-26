@@ -1,6 +1,7 @@
 // Scenene appen selv har med: åpningsbildet, den tomme benken i fire størrelser, og prøvebenken med ferdige forsøk.
 import { magnetkg } from './magnet.js';
 import { FARGER } from './ballong.js';
+import { kjedereaksjon } from './kjede.js';
 import { World } from './world.js';
 import * as G from './geom.js';
 import { stabel } from './stable.js';
@@ -96,10 +97,18 @@ function samleband() {
   const B = P.map((p, i) => { const t = w.add({ type: 'del', flate: G.bit(p, P[(i + 1) % P.length], br), mat: 'gummi' }); t.uknuselig = 1; return t; }); P.forEach((p, i) => w.join({ type: 'bolt', lite: 1, x: p[0], y: p[1], ting: [B[(i + P.length - 1) % P.length], B[i]] }));
   [['akryl', G.rect(-.24, y + r + br / 2 + .0262, .05, .05)], ['pla', G.rect(-.14, y + r + br / 2 + .0202, .06, .038)], ['akryl', G.circle(-.05, y + r + br / 2 + .0232, .022)]].forEach(([mat, f]) => w.add({ type: 'del', flate: f, mat })); return w;
 }
+// En drage av isopor med lang hale. Vinden løfter den, snora holder igjen, og halen passer på at den ikke tipper rundt
+function drage() {
+  const w = new World({ bredde: 2.4, t: .01, mat: 'isopor' }), v = -.245, C = .42, R = (x, y) => [-.2 + x * Math.cos(v) - y * Math.sin(v), .75 + x * Math.sin(v) + y * Math.cos(v)]; w.add({ type: 'fast', flate: G.rect(0, -.05, 2.4, .1) });
+  const rygg = Array.from({ length: 11 }, (_, i) => { const x = -C / 2 + C * i / 10; return R(x, .03 * (1 - (2 * x / C) ** 2)); }), K = R(-.04, -.14), s = (p, b) => G.stroke(p, b, 1e-4)[0], d = w.add({ type: 'del', flate: G.union(s(rygg, .016), [s([R(-C * .36, .008), K], .011), s([R(C * .16, .02), K], .011)], 1e-5)[0], mat: 'isopor' }); w.join({ type: 'tau', a: [-.95, 0], b: K, A: w.ting[0], B: d, lengde: 1 });
+  let f = d, p = R(C / 2, 0); for (let i = 0; i < 22; i++) { const q = [p[0] + .05, p[1] - .004], h = w.add({ type: 'del', flate: G.bit(p, q, .0085), mat: 'isopor' }); w.join({ type: 'bolt', lite: 1, x: p[0], y: p[1], ting: [f, h] }); f = h; p = q; } w.vind = { stoff: 'luft', fart: 5 }; return w;
+}
 export const FORSOK = [
+  { id: 'kjede', navn: 'Kjedereaksjonen', tekst: 'Ei kule setter i gang atten ting etter hverandre. Lag din egen: velter du fem ting eller flere på rad, teller appen dem.', ramme: [-1.22, -.04, 1.24, 1.27], kamera: true, lag: () => kjedereaksjon() },
   { id: 'svev', navn: 'Svev', tekst: 'Tre klosser med hver sin magnet, og ingen av dem rører hverandre. Dytt den øverste ned og slipp, eller sett et tyngre lodd på.', ramme: [-.34, -.02, .34, .56], lag: () => svev() },
   { id: 'ballong', navn: 'Til værs', tekst: 'Et trehus på 27 gram i en snor. Kutt snora med saga, så flyr det. Stikk hull på én og én ballong for å lande.', ramme: [-.6, -.02, .6, 1.36], lag: () => tilVaers() },
   { id: 'band', navn: 'Samlebåndet', tekst: 'Remmen er klar gummi, og fargene viser hvor hardt den dras. Lag din egen med Bånd: tegn helt rundt to hjul og gi dem motor.', ramme: [-.5, -.02, .62, .62], lag: () => samleband() },
+  { id: 'drage', navn: 'Dragen', tekst: 'Isopor, ei snor og en lang hale i fem meter i sekundet. Kutt halen med saga, og se hva den er til.', ramme: [-1.12, -.03, 1.12, 1.35], lag: () => drage() },
   { id: 'heng', heng: true, navn: 'Heng den, snu den', tekst: 'Heng en kjetting fra taket og se den i speilet. Der blir den en perfekt bue. Gaudí tegnet slik.', ramme: [-4.2, -.3, 4.2, 5.3], lag: () => { const h = new Heng(); h.heng(.5, 1000); return h.bygg(); } },
   { id: 'navn', navn: 'Navnet ditt som bru', tekst: 'Skriv et ord i feltet. Bokstavene blir til stoff, og loddet står midt oppå. Hvor mye tåler navnet ditt?', ramme: [-.46, -.02, .46, .6], ord: true, lag: F => ordbru('NAVN', F) },
   { id: 'rive', navn: 'Rivningskula', tekst: 'Seksti kilo i et tau, og en mur som bare står der. Bygg en bedre mur med Stable.', ramme: [-.78, -.02, .82, 1.06], lag: () => rivekule() },

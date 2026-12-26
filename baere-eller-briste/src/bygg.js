@@ -8,6 +8,13 @@ const kopi = o => (globalThis.structuredClone ? structuredClone(o) : JSON.parse(
 const rot = (a, x, y) => { const c = Math.cos(a), s = Math.sin(a); return [c * x - s * y, s * x + c * y]; };
 const boks = f => G.bounds(f), naer = (a, b, m) => a[0] <= b[2] + m && b[0] <= a[2] + m && a[1] <= b[3] + m && b[1] <= a[3] + m;
 
+// Ser formen ut som et hjul, og er p omtrent i midten? Da er det akselen man mener
+const hjul = (f, p) => { const r = f[0], A = G.area([r]), P = r.reduce((s, q, i) => { const n = r[(i + 1) % r.length]; return s + Math.hypot(n[0] - q[0], n[1] - q[1]); }, 0), c = G.centroid([r]); return 4 * Math.PI * A / (P * P) > .93 && r.length > 10 && Math.hypot(c[0] - p[0], c[1] - p[1]) < .5 * Math.sqrt(A / Math.PI); };
+// En arm fra det nærmeste stykket av F og fram til p, så det er stoff i begge der bolten sitter
+function ore(F, p, r, tol) {
+  let q = null, d = Infinity, k = -1; F.forEach((f, j) => { for (const g of f) for (let i = 0; i < g.length; i++) { const a = g[i], c = g[(i + 1) % g.length], dx = c[0] - a[0], dy = c[1] - a[1], u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))), e = [a[0] + u * dx, a[1] + u * dy], l = Math.hypot(e[0] - p[0], e[1] - p[1]); if (l < d) { d = l; q = e; k = j; } } }); if (!q || d > 1.6 * r) return null; const n = d || 1, inn = [q[0] + (q[0] - p[0]) / n * .5 * r, q[1] + (q[1] - p[1]) / n * .5 * r], arm = G.stroke([p, inn], .62 * r, tol)[0], u = G.union(F[k], [arm], tol); return u.length === 1 ? { F: F.map((f, j) => (j === k ? u[0] : f)), arm } : null;
+}
+
 export class Bygg {
   constructor(w) { this.w = w; this.bygg = null; this.sprekker = []; this.fortid = []; this.framtid = []; }
   get gaar() { return !!this.bygg; }
@@ -39,9 +46,9 @@ export class Bygg {
     deler = deler.filter(d => G.area(d) > min);
     for (let d of deler) {
       if (o.fast) { const t = w.add({ type: 'fast', flate: d }); if (t) { ut.push(t); this._inn(t, { type: 'fast', flate: d }); } continue; }
-      const med = []; if (!o.egen) for (const t of w.ting.filter(like)) { const f = w.verdensflate(t); if (!naer(boks(d), boks(f), tol)) continue; const u = G.union(d, [f], tol); if (u.length === 1 && G.area(u[0]) < G.area(d) + G.area(f) + min) { d = u[0]; med.push(t); } }
+      const med = [], d0 = d; if (!o.egen) for (const t of w.ting.filter(like)) { const f = w.verdensflate(t); if (!naer(boks(d), boks(f), tol)) continue; const u = G.union(d, [f], tol); if (u.length === 1 && G.area(u[0]) < G.area(d) + G.area(f) + min) { d = u[0]; med.push(t); } }
       if (!med.length) { const t = w.add({ type: 'del', flate: d, mat: o.mat, t: o.t, tann: o.tann }); if (t) { ut.push(t); this._innDel(t); } continue; }
-      const [forst, ...andre] = med.sort((a, b) => w.ting.indexOf(a) - w.ting.indexOf(b)), ledd = w.ledd.filter(l => andre.includes(l.a) || andre.includes(l.b)).map(spes); let nye = this._bytt(forst, [d]);
+      const [forst, ...andre] = med.sort((a, b) => w.ting.indexOf(a) - w.ting.indexOf(b)), ledd = w.ledd.filter(l => andre.includes(l.a) || andre.includes(l.b)).map(spes), F = [...med.flatMap(t => this._formene(t)), d0]; let nye = this._bytt(forst, [d]); if (nye.length === 1 && F.length < 60) this._minnFormer(nye[0], F);
       if (!nye.length) continue; for (const t of andre) { w.remove(t); this._ut(t.id); } for (const l of ledd) { const n = w.join(l); if (n) this._innLedd(n); } ut.push(...nye);
     }
     tauplass(w); return ut;
@@ -69,7 +76,7 @@ export class Bygg {
   // En ting som ikke er en del: lodd, kule, bil, presse
   penn(x, y) { const p = this.w.penn(x, y); if (p && this.bygg?.ting.some(t => t.id === p.t.id)) (this.bygg.penner ||= []).push({ ti: p.t.id, l: [...p.l] }); return p; }
   settInn(o) { const t = this.w.add(o); if (t) this._inn(t, o); return t; }
-  ledd(o) { const l = this.w.join(o); if (l) { this._innLedd(l); tauplass(this.w); } return l; }
+  ledd(o) { if (o.type === 'bolt' && !o.ting) { const T = this.w.ting.filter(t => (t.dyn || t.type === 'fast') && t.type !== 'kasse' && t.type !== 'hjul' && this.w._b(t, o.x, o.y)), s = T.length === 1 && !T[0].laast && T[0].type === 'del' ? this.skill(T[0], [o.x, o.y]) || this._navtil(T[0], [o.x, o.y]) : null; if (s) o = { ...o, ting: s }; else if (o.fart && T.length > 1) { const D = T.filter(t => t.dyn).slice(-2).sort((a, b) => a.kg - b.kg), F = T.find(t => !t.dyn); o = { ...o, ting: D.length > 1 ? D : [D[0], F].filter(Boolean) }; } } /* motoren vrir den minste, samme vei uansett hva som ble tegnet først */ const l = this.w.join(o); if (l) { this._innLedd(l); tauplass(this.w); } return l; }
 
   // ---------- kutte ----------
   smell(t) { if (this.gaar) this.w.hendelser.push({ type: 'smell', x: t.x, y: t.y, r: t.str, farge: t.farge }); this.fjern(t); }
@@ -86,7 +93,28 @@ export class Bygg {
   }
   // Bytter formen til en ting som blir værende der den er
   form(t, flater) { const { w } = this; let n; if (t.type === 'fast') { w.remove(t); this._ut(t.id); n = flater.map(q => { const a = w.add({ type: 'fast', flate: q }); if (a) this._inn(a, { type: 'fast', flate: q }); return a; }).filter(Boolean); } else n = this._bytt(t, flater); tauplass(w); return n; }
-  _bytt(t, flater) { const { w } = this, l0 = w._ver(t, [0, 0]), g = { id: t.id, x: l0[0], y: l0[1], a: t.a }, nye = w.edit(t, flater).filter(Boolean); if (nye.length) { const stor = nye.reduce((a, b) => (b.areal > a.areal ? b : a)); for (const k of ['merke', 'navn', 'uknuselig']) if (t[k] && !stor[k]) stor[k] = t[k]; } this._arv(g, nye); this._byttI(g, nye); return nye; }
+  // Når noe smelter sammen, husker delen hva den ble tegnet av. Så kan en bolt skille dem igjen, og et hjul blir et hjul
+  _formene(t) { return t.former ? t.former.map(f => f.map(q => q.map(p => this.w._ver(t, p)))) : [this.w.verdensflate(t)]; }
+  _minnFormer(t, F) { t.former = F.map(f => f.map(q => q.map(p => this.w._lok(t, p)))); const o = this.bygg?.ting.find(o => o.id === t.id); if (o) o.former = kopi(t.former); }
+  // Er punktet inni to av formene delen ble tegnet av? Da får du de to gruppene { a, b } med flater, ellers null
+  skille(t, p) {
+    if (!t?.former || t.former.length < 2 || t.tann || t.pl) return null; const { w } = this, tol = w.tol, min = (w.bredde * .004) ** 2, R = this._formene(t), inni = R.filter(f => G.inside(f, ...p)); if (!inni.length || (inni.length < 2 && !hjul(inni[0], p))) return null; const naa = [w.verdensflate(t)], F = R.map(f => { const d = G.intersection(f, naa, tol).filter(q => G.area(q) > min); return d.length ? { d, A: d.reduce((s, q) => s + G.area(q), 0), b: d.map(boks), i: d.some(q => G.inside(q, ...p)) } : null; }).filter(Boolean);
+    const K = F.filter(f => f.i).sort((a, b) => a.A - b.A); if (!K.length) return null; const deler = (a, b) => a.d.reduce((s, q) => s + (b.d.some((r, j) => naer(boks(q), b.b[j], 0)) ? G.intersection(q, b.d, tol).reduce((s, x) => s + G.area(x), 0) : 0), 0);
+    const nav = K.length < 2; if (nav && !F.some(f => f !== K[0] && deler(K[0], f) > min)) return null; const a = nav ? K[0] : K.find(f => K.some(g => g !== f && deler(f, g) < .72 * f.A && deler(g, f) < .97 * g.A)); if (!a) return null; /* ligger den ene helt inni den andre, er det bare en strek som ble tykkere */
+    const rest = new Set(F.filter(f => f !== a)), B = new Set(nav ? [...rest].sort((f, g) => deler(a, g) - deler(a, f)).slice(0, 1) : K.filter(f => f !== a)), A = new Set([a]), voks = G_ => { for (let n = -1; n !== G_.size;) { n = G_.size; for (const f of rest) if (!G_.has(f) && [...G_].some(g => deler(f, g) > min * .2)) G_.add(f); } }; for (const f of B) rest.delete(f); voks(B); for (const f of B) rest.delete(f); voks(A); for (const f of rest) if (!A.has(f)) B.add(f);
+    const samle = S => { const [f, ...r] = [...S].flatMap(q => q.d); return r.length ? G.union(f, r, tol).filter(q => G.area(q) > min) : [f]; }; let b = samle(B), arm = []; if (nav) { const o = ore(b, p, Math.sqrt(a.A / Math.PI), tol); if (!o) return null; b = o.F; arm = [o.arm]; } return { nav, a: samle(A), b, A: [...A].flatMap(q => q.d), B: [...[...B].flatMap(q => q.d), ...arm] };
+  }
+  // Et hjul som er en egen del, og stikker utenfor det det skal sitte på: det andre får en arm fram til akselen
+  _navtil(t, p) {
+    const { w } = this, f = w.verdensflate(t); if (!hjul(f, p)) return null; let b = null, bd = 0; for (const o of w.ting) if (o !== t && o.type === 'del' && o.dyn && !o.laast && !o.tann) { const g = w.verdensflate(o); if (!naer(boks(f), boks(g), 0)) continue; const s = G.intersection(f, [g], w.tol).reduce((s, d) => s + G.area(d), 0); if (s > bd) { bd = s; b = o; } } if (!b || bd < .02 * t.areal) return null;
+    const u = ore([w.verdensflate(b)], p, Math.sqrt(t.areal / Math.PI), w.tol), F = b.former ? this._formene(b) : null, n = u && this._bytt(b, u.F); if (n?.length === 1 && F) this._minnFormer(n[0], [...F, u.arm]); return n?.length ? [t, n.find(q => w._b(q, ...p)) || n[0]] : null;
+  }
+  // Skiller delen i to der bolten skal stå. Gir de to delene, den minste først
+  skill(t, p) {
+    const q = this.skille(t, p); if (!q || !q.a.length || !q.b.length) return null; const { w } = this, o = { mat: t.mat.id, t: t.t === w.t ? undefined : t.t, ...(t.ru && { ru: 1 }) }, nye = this._bytt(t, q.b); if (!nye.length) return null; for (const n of nye) { delete n.former; const F = q.B.filter(f => G.intersection(f, [w.verdensflate(n)], w.tol).reduce((s, d) => s + G.area(d), 0) > .5 * G.area(f)); if (F.length > 1) this._minnFormer(n, F); }
+    const andre = q.a.map(f => { const n = w.add({ type: 'del', flate: f, ...o }); if (n) { this._innDel(n); const F = q.A.filter(d => G.intersection(d, [f], w.tol).length); if (F.length > 1) this._minnFormer(n, F); } return n; }).filter(Boolean); if (!andre.length) return null; return [andre.find(n => w._b(n, ...p)) || andre[0], nye.find(n => w._b(n, ...p)) || nye[0]];
+  }
+  _bytt(t, flater) { const { w } = this, gml = t.former && flater.length ? this._formene(t) : null, l0 = w._ver(t, [0, 0]), g = { id: t.id, x: l0[0], y: l0[1], a: t.a }, nye = w.edit(t, flater).filter(Boolean); if (nye.length) { const stor = nye.reduce((a, b) => (b.areal > a.areal ? b : a)); for (const k of ['merke', 'navn', 'uknuselig']) if (t[k] && !stor[k]) stor[k] = t[k]; } this._arv(g, nye); this._byttI(g, nye); if (gml) for (const n of nye) if (n.type === 'del') { const b = boks(w.verdensflate(n)), F = gml.filter(q => naer(boks(q), b, 0)); /* bare boksene her, for saga kutter mange ganger i sekundet. skille() regner nøyaktig */ if (F.length > 1) this._minnFormer(n, F); } return nye; }
 
   // ---------- fjerne og flytte ----------
   fjern(x) { const { w } = this; if (w.ledd.includes(x)) { const i = this._finnLedd(x); w.remove(x); if (i >= 0) this.bygg.ledd.splice(i, 1); return; } w.remove(x); this._ut(x.gruppe || x.id); }

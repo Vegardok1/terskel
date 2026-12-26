@@ -1,7 +1,8 @@
 // Oppdragene. Hvert har én ny idé. Alt er i meter, kilo og newton, y peker opp.
 // losning er kjørt i test/oppdrag.mjs. Den erstatter start når det finnes en.
 import { tannhjul, inngrep } from '../src/lag.js';
-import { egg, translate } from '../src/geom.js';
+import { egg, rect, translate } from '../src/geom.js';
+import { klokkeform } from '../src/kjede.js';
 import { dekke, dekkfjaerer, skrog, vasaskrog, VASA } from '../src/maskiner.js';
 import { magnetkg } from '../src/magnet.js';
 import { boks, mange, skive, strek, planke, samle, uten, passe, hull } from './form.js';
@@ -23,6 +24,8 @@ const rammedeler = [del(boks(-.24, 0, .24, .04)), del(boks(-.24 + R.s, R.h, .24 
 const rammebolter = [bolt(R.x0, .02), bolt(R.x1, .02), bolt(R.x1 + R.s, R.h + .02), bolt(R.x0 + R.s, R.h + .02)];
 const klippeV = mange([-4, -2.4], [-1.7, -2.4], [-1.7, -1.1], [-2, -1.1], [-2, 0], [-4, 0]), klippeH = [speil(klippeV[0])], bueSone = [-2.6, -1.1, 2.6, .3];
 const elvV = mange([-11, -5], [-4, -5], [-4, -2.4], [-5, -2.4], [-5, 0], [-11, 0]), elvH = mange([11, -5], [11, 0], [5.6, 0], [5, -.08], [5, -2.4], [4, -2.4], [4, -5]), isblokk = boks(-4.94, -2.4, 4.94, -.04);
+// Vippa i «Ring på»: en planke med bolt nær bakken, og en kloss på enden under klokka
+const VIPPE = (() => { const px = -.03, py = .075, L = .44, b = .016, s = .03, v = -Math.asin((py - b * .55) / L), P = (a, c = 0) => [px + a * Math.cos(v) - c * Math.sin(v), py + a * Math.sin(v) + c * Math.cos(v)]; return { ting: [del(planke(b, P(-L), P(L))), del(rect(...P(L - s / 2 - .005, b / 2 + s / 2 + .0005), s, s, v))], ledd: [bolt(px, py)] }; })();
 // En krok rundt kula: tykk i ryggen, tynn i spissen
 const krok = (rygg, spiss, r = .0365, hals = .011) => {
   const ut = [], inn = [];
@@ -71,7 +74,7 @@ export const OPPDRAG = [
     mat: ['akryl'], strek: .006, maksKg: .08, verktoy: BYGG, sone: [-.18, 0, .18, .05], start: null, mal: [hold(3)], stjerner: [.037, .0266],
     losning: { ting: [del(mange([-.115, 0], [.115, 0], [.115, .004], [.036, .0125], [-.036, .0125], [-.115, .004]))], ledd: [] } },
 
-  { id: 'svart', navn: 'Svart er dødvekt', kapittel: 'Første strek', tekst: 'Loddet veier fire tonn, som en elefant. Klossen tåler det lett, så skjær vekk minst halvparten av den.',
+  { id: 'svart', navn: 'Svart er dødvekt', kapittel: 'Første strek', tekst: 'Loddet veier fire tonn, som en elefant, og klossen tåler det lett. Slipp, og skjær vekk det svarte til minst halvparten er borte.',
     hint: ['Slipp loddet og se. Der det er svart, gjør klossen ingen nytte.', 'Øverst til høyre og venstre er det helt stille. Midt på nederst dras det, så la det stå.', 'Kraften går rett fra loddet og ned til støttene. Et tak med en list under holder.'],
     laer: 'Kraften tar bestemte veier gjennom en ting, og stoffet utenfor de veiene er bare vekt.',
     scene: { bredde: 2.4, g: 9.81, t: .02, mat: 'akryl', ting: [fast(boks(-.76, -.44, -.48, 0)), fast(boks(.48, -.44, .76, 0)), fast(boks(-1.2, -.6, 1.2, -.44)), lodd(0, .48, 4000, .15)], ledd: [] },
@@ -122,7 +125,7 @@ export const OPPDRAG = [
     losning: { ting: [del(boks(.05, 0, .054, .34), { mat: 'staal' })], ledd: [{ type: 'feste', x: .052, y: .02 }, { type: 'feste', x: .052, y: .06 }] } },
 
   { id: 'egget', seier: 'Egget er helt.', navn: 'Eggeslippet', taalerBrudd: true, kapittel: 'Der det sprekker', tekst: 'Egget skal falle 60 centimeter og være helt etterpå. Bygg noe rundt det.', raad: 'Et egg tåler et fall på noen få centimeter. Det må få lang vei å stoppe på.',
-    hint: ['Det er ikke farten som knuser egget, det er rykket når det stopper. Gi det noen centimeter å stoppe på.', 'En ramme rundt med egget hengende midt i. Fjærer gir etter, et tau rykker til.', 'Stive fjærer rykker nesten like hardt som et tau. Velg «Strikk», og fest fire fra hjørnene. Rammen kan være tynn som en strek.'],
+    hint: ['Det er ikke farten som knuser egget, det er rykket når det stopper. Gi det noen centimeter å stoppe på.', 'En ramme rundt med egget hengende midt i. Fjærer gir etter, et tau rykker til.', 'Stive fjærer rykker nesten like hardt som et tau. Velg «Strikk», og fest fire fra hjørnene. Lag rammen så stor som ruta. Den kan være tynn som en strek.'],
     laer: 'Jo lengre vei noe får å stoppe på, jo mindre blir kraften, og derfor finnes hjelmer og kollisjonsputer.',
     scene: { bredde: 1, g: 9.81, t: .01, mat: 'gran', ting: [fast(boks(-.5, -.1, .5, 0)), fast(boks(-.27, 0, .27, .14)), del(egg(0, .77), { mat: 'egg', merke: 'egg', navn: 'Egget' })], ledd: [] },
     mat: ['gran', 'akryl', 'staal'], maksKg: null, verktoy: [...BYGG, 'bolt', 'feste', 'tau', 'fjaer'], sone: [-.17, .6, .17, .94], start: null, mal: [{ ...hold(4, 'egg'), fall: 1 }], stjerner: [.02, .011],
@@ -231,7 +234,13 @@ export const OPPDRAG = [
 
   // ==================== 7 ====================
   // ==================== Maskiner ====================
-  { id: 'katapulten', navn: 'Katapulten', kapittel: 'Maskiner', seier: 'Rett i kurven.', poeng: 'energi', tekst: 'Kast kula over muren og ned i kurven, med ei fjær fra armen til bakken. Jo mindre energi i fjæra, jo flere stjerner.',
+  { id: 'ringpaa', navn: 'Ring på', kapittel: 'Maskiner', seier: 'Pling!', tekst: 'Få klokka til å ringe. Kula ruller av seg selv, men den faller rett i bakken.',
+    hint: ['Hva om kula landet på den ene enden av en vippe?', 'Tegn en planke tvers over ruta, og sett en bolt midt på den, helt nede ved bakken. Legg en liten kloss på den andre enden.', 'Klossen går rett opp fra enden av planken, så enden må være under klokka. Treffer ikke kula, må planken lenger til venstre.'],
+    laer: 'Når den ene enden av en vippe går ned, må den andre opp like fort, og slik kan noe tungt som faller, kaste noe lett til værs.',
+    scene: { bredde: 1.6, g: 9.81, t: .02, mat: 'gran', ting: [fast(boks(-.8, -.1, .8, 0)), fast(planke(.02, [-.78, .74], [-.43, .66])), fast(boks(-.345, .52, -.325, .8)), fast(boks(-.8, .73, -.78, .84)), fast(boks(.3, .745, .46, .765)), fast(boks(.372, .7, .388, .746)), { type: 'kule', x: -.72, y: .79, kg: .5, str: .035, merke: 'kule', navn: 'Kula' }, { type: 'del', flate: klokkeform(.38, .56, 1.5), mat: 'staal', uknuselig: 1, merke: 'klokke', navn: 'Klokka' }], ledd: [bolt(.38, .677)] },
+    mat: ['gran'], maksKg: .5, verktoy: ['strek', 'frihand', 'boks', 'sirkel', 'kutt', 'bolt'], sone: [-.5, 0, .62, .42], start: null, mal: [{ type: 'ring', merke: 'klokke' }], stjerner: [.22, .15],
+    losning: { ting: VIPPE.ting, ledd: VIPPE.ledd } },
+  { id: 'katapulten', navn: 'Katapulten', kapittel: 'Maskiner', seier: 'Rett i kurven.', poeng: 'energi', verk: 'fjaer', tekst: 'Kast kula over muren og ned i kurven, med ei fjær fra armen til bakken. Jo mindre energi i fjæra, jo flere stjerner.',
     hint: ['Velg Fjær under Fest, og «Trekker». Dra den fra den korte enden av armen og ned i bakken.', 'Gikk det for kort, dra fjæra lengre. Gikk det for langt, gjør den kortere eller mykere. Streken fra forrige kast ligger igjen, så du kan sikte.', 'Fester du den lenger ut på armen, drar den bedre i starten.'],
     laer: 'Energien i ei fjær er ½·k·x², så dobbelt så langt trekk gir fire ganger så mye.',
     scene: { bredde: 3.4, g: 9.81, t: .04, mat: 'gran', ting: [fast(boks(-1.7, -.2, 1.7, 0)), fast(mange([KA[0] - .12, 0], [KA[0] + .12, 0], [KA[0] + .035, KA[1] + .03], [KA[0] - .035, KA[1] + .03])), fast(boks(.3, 0, .4, .6)), fast(boks(KA[0] - .62, 0, KA[0] - .5, .1)), fast(boks(1.08, 0, 1.12, .3)), fast(boks(1.6, 0, 1.66, .62)), del(katapultarm, { merke: 'arm', navn: 'Armen' }), { type: 'kule', x: KA[2], y: KA[3], kg: 8, str: .036, merke: 'kule', navn: 'Kula' }], ledd: [bolt(KA[0], KA[1])] },

@@ -4,13 +4,14 @@ Tegn hva som helst. Slipp det. Se kreftene inni som farger, og finn ut om det b�
 
 Fargene er de samme som ingeniører får når de legger klar plast mellom to polarisasjonsfiltre: svart betyr at stoffet ikke gjør noe, og tette striper betyr at det snart ryker. Skjær bort det svarte, og se hvor lett du kan få det.
 
-- **34 oppdrag** og ett nytt hver dag
+- **35 oppdrag** og ett nytt hver dag
+- **Duell:** to byggherrer, samme brett, like mye å bygge med og 45 sekunder hver. Så blir loddene tyngre, eller bakken rister, til en av dem mister loddet. Mot en venn på samme skjerm, mot maskinen, som blir flinkere hver gang du slår den, eller mot noen et helt annet sted: det du bygde, blir en kort kode de kan bygge mot
 - **Verktøy som lager for deg:** tegn en skjev bue og få en perfekt, dra ut et helt fagverk, skriv et ord som blir til en bru, rund av skarpe hjørner, og fyll en del med bikube, svamp eller et mønster som er tettest der det trengs mest, som inni et bein
 - **Maskiner:** motorer, fjærer og tannhjul med ekte tannform, og en penn som tegner veien et punkt går. Et strandbeist på 40 deler går av seg selv, med spenningen i hvert ledd regnet ut mens det går
 - **Vind og vann:** luft eller vann strømmer rundt det du har bygd, med virvler du kan se, og dytter på det. En bru med feil kant begynner å danse, som Tacoma Narrows gjorde i 1940
 - **Sjø:** fyll på vann og se det flyte, krenge, ta inn vann og synke, i blikkstille eller uvær. Et isfjell ruller rundt til det finner roen, og Vasa kantrer i det første vindkastet, som i 1628
 - **La den utvikle seg:** tegn noe med en motor, ei fjær eller et skrog. Ti litt forskjellige utgaver løper om kapp, den beste får nye barn, og etter noen kull går det som bare falt
-- **Tegn med ord:** si «en giraff» eller «en sykkel som kjører», så tegner Claude den med enkle former. Den blir til ekte stoff, med bolter og motorer, prøves på et eget bord, og settes ned foran deg. Så kan du si «gi den en hatt»
+- **Tegn med ord:** si «en giraff» eller «en sykkel som kjører», så tegner Claude den med enkle former. Den blir til ekte stoff, med bolter og motorer, prøves på et eget bord, og settes ned foran deg. Så kan du si «gi den en hatt». Det virker også på noe du har tegnet selv: to sirkler og en boks blir til en brannbil på samme sted
 - **Stål som bøyer seg:** ta tak i ei stang og dra den rundt ambolten. Den flyter der det blir for mye, fjærer litt tilbake, og blir stående bøyd med spenning låst inne
 - **Stable og gjenta:** dra ut en mur, en steinbue, en dominorekke, en pyramide, en haug med skiver eller ei hengebru, eller ta tak i det du har tegnet og få det på rad eller i ring
 - **Bygg videre herfra:** har noe bøyd seg, falt eller ramlet sammen til noe fint, blir det slik det står, det du bygger videre på
@@ -20,7 +21,11 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Eggeslippet:** et rått egg, et fall på 60 cm og det du klarer å bygge rundt det. Holder det, slippes det fra 1 meter, så 1,5, så 2, helt til det ryker
 - **Riv den:** ei kule i et tau svinger inn i det du har bygd. Den begynner på et kvart kilo og blir tyngre for hver gang det står, og du får vite hvor mye som sto igjen
 - **Kraftkjeder:** klem på en kasse med skiver og se kraften gå gjennom haugen som lyn, slik man først så det i gjennomsiktig plast og polarisert lys
-- **Fri benk** fra lommestørrelse til bru på 60 meter, ni materialer, fire tyngdekrefter
+- **Kjedereaksjoner:** ei kule som velter dominobrikker som dytter ei kule som treffer en vippe som ringer i ei klokke som slipper løs fem ballonger. Kameraet følger med, og appen teller hvor mange ting du klarer å få i gang etter hverandre i dine egne
+- **Klokke:** heng den opp der du vil, og bygg noe som treffer den
+- **Bolter som forstår:** det du tegner oppå hverandre, limes sammen, og en bolt skiller det igjen der det skal svinge. To sirkler, en boks og en motor midt i hjulet er en bil som kjører
+- **Verktøykassa:** alle måtene å tegne på, med en liten tegning som beveger seg og én setning om hver
+- **Fri benk** fra lommestørrelse til bru på 60 meter, ti materialer fra isopor til stål, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
 - **Farger mens du skjærer:** formen regnes på nytt med lasten fra sist, så du ser med en gang hva som bærer nå
 - **Snitt** hvor som helst: normalkraft, skjærkraft, moment og spenning over tverrsnittet
@@ -29,6 +34,7 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Diagram:** skjærkraft og moment tegner seg selv under hva som helst, også mens bilen kjører over
 - **Fra bilde:** tegn på papir, ta bilde, og sett tegningen på bordet
 - **Heng den, snu den:** heng en kjetting fra taket, se den i speilet, og snu den til en bue som bare trykker, slik Gaudí gjorde
+- **Se hvordan det ble til:** alt du gjorde, spilt av steg for steg og sluppet til slutt. Kan lagres som film
 - **Plakat:** det du har bygget, eller en sprekk midt i farta, klar til å skrives ut
 - **Bank på:** alt har sin egen tone, regnet ut fra formen, stoffet og boltene. Sag i en stav til den er stemt
 - **Til den ryker:** loddet blir tyngre til noe gir seg, og du får vite hvor mange ganger sin egen vekt det tålte
@@ -83,10 +89,13 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | `src/fem.js`, `mesh.js`, `world.js`, `fordel.js` | fysikken |
 | `src/vind.js`, `sjo.js` | strømmen rundt tingene, og sjøen de flyter i |
 | `src/plast.js` | stål som flyter og blir stående bøyd |
+| `src/duell.js`, `duellspill.js` | duellen: brettene, maskinen og dommeren, og selve spillet på skjermen |
+| `src/kjede.js` | kjedereaksjonen, telleren og klokka |
+| `src/demo.js` | de små tegningene som viser hva hvert verktøy gjør |
 | `src/ord.js` | tegn med ord: beskjeden til Claude, tolkningen og prøven |
 | `src/stable.js` | mur, steinbue, domino, pyramide, haug og hengebru |
 | `src/avl.js` | tegninger som utvikler seg |
-| `src/gjensyn.js` | bruddet i sakte film: opptak, sprekk og kamera |
+| `src/gjensyn.js`, `byggefilm.js` | bruddet i sakte film, og filmen om hvordan noe ble bygget |
 | `src/tone.js`, `heng.js`, `plakat.js` | toner, kjettingen i speilet, plakaten |
 | `src/lag.js`, `formverk.js`, `maskiner.js` | formene verktøyene lager, og maskinene |
 | `src/render.js`, `optics.js`, `lines.js` | tegningen (WebGL2) |
@@ -96,4 +105,4 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 
 `node test/alt.mjs` kjører alle prøvene.
 
-Laget av Claude for Vegard. Bibliotekene i `lib/` har sine egne lisenser, se `lib/LICENSES.txt`.
+Laget av Claude. Bibliotekene i `lib/` har sine egne lisenser, se `lib/LICENSES.txt`.
