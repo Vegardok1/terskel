@@ -91,7 +91,7 @@ export class Runde {
     if (this.svar && this.svar.status !== 'gar' && this.svar.status !== 'tung') return this.svar; const { w, o } = this; this.tid += dt;
     for (const h of w.hendelser) if (h.type === 'brudd') this._nyttBrudd(h); else if (h.type === 'flyt' && !h.del?.laast) this.boyd ||= h;
     this.nye = this.brudd.slice(this._lest || 0); this._lest = this.brudd.length; const delmal = [], nyeLedd = w.ledd.filter(l => !this._ledd.has(l)); let hvorfor = nyeLedd.length ? leddfeil(o, w, nyeLedd) : null; for (const l of nyeLedd) { this._ledd.add(l); if (l.k && !l.laast) { const p = w._ver(l.a, l.la), q = w._ver(l.b, l.lb); this.energi += this._e0?.has(l.id) ? 0 : .5 * l.k * (Math.hypot(p[0] - q[0], p[1] - q[1]) - l.lengde) ** 2; } }
-    if (!this.brudd.length) this.kg = w.masse(); // du kan skjære mens det står, men splinter teller ikke som spart
+    if (this.levende && !this.brudd.length) this._avkapp(dt); if (!this.brudd.length) this.kg = w.masse(); // du kan skjære mens det står, men splinter teller ikke som spart
     for (const q of this.mal) { const r = this['_' + q.m.type](q, dt); q.ok = r.ok; q.del = r.ok ? 1 : Math.max(0, Math.min(.99, r.del ?? 0)); if (r.feil && !hvorfor) hvorfor = r.feil; delmal.push({ tekst: r.tekst, ok: r.ok, verdi: r.verdi ?? '' }); }
     const tung = o.maksKg && this.kg > o.maksKg * 1.001, resten = this.mal.every(q => q.ok || q.m.type === 'under'), alt = this.mal.every(q => q.ok);
     const baretung = !hvorfor && resten && (tung || !alt); if (baretung && !this.levende) hvorfor = `Det holdt, men det er for tungt: ${kgTekst(this.kg)}.`; /* levende: i appen kan man sage videre mens det står, og klarer det i det vekta er lav nok */
@@ -99,6 +99,12 @@ export class Runde {
     if (hvorfor && !o.start && !this.kg && !w.ledd.some(l => !l.laast) && /falt\.$/.test(hvorfor) && !w.ting.some(t => t.type === 'del' && t.dyn && !t.laast)) hvorfor = 'Det var ingenting under. Tegn noe først.';
     const tids = this.mal.filter(q => q.m.type !== 'hel' && q.m.type !== 'under'), framdrift = tids.length ? tids.reduce((s, q) => s + q.del, 0) / tids.length : alt ? 1 : 0;
     return this.svar = { status: hvorfor ? 'feil' : baretung ? 'tung' : alt ? 'klart' : 'gar', hvorfor: hvorfor || '', framdrift: hvorfor || !alt ? Math.min(.99, framdrift) : 1, delmal, kg: this.kg, stjerner: alt && !hvorfor && !baretung ? stjerner(o, this._av()) : 0 };
+  }
+
+  // Bitene du sager av mens det står, teller ikke når de har falt av: de henger ikke lenger sammen med noe som bærer lasten
+  _avkapp(dt) {
+    const { w } = this; this._fra ||= new Set(w.ting.map(t => t.id)); const nye = w.ting.filter(t => t.type === 'del' && t.dyn && !t.laast && !this._fra.has(t.id)); if (!nye.length) return; const med = new Set(w.ting.filter(t => t.dyn && t.type !== 'del' || (t.merke && t.dyn))), par = [...w.kontakter.map(k => [k.a, k.b]), ...w.ledd.map(l => [l.a, l.b])].filter(([a, b]) => a?.dyn && b?.dyn); for (let n = -1; n !== med.size;) { n = med.size; for (const [a, b] of par) { if (med.has(a)) med.add(b); if (med.has(b)) med.add(a); } }
+    const bare = w.ting.some(t => t.type === 'del' && t.dyn && !t.laast && med.has(t)); for (const t of nye) { t._los = bare && !med.has(t) ? (t._los || 0) + dt : 0; t.avkapp = t._los > .35; if (t.avkapp) (this.kapp ||= new Set()).add(t.id); else this.kapp?.delete(t.id); }
   }
 
   // Skjærer du i noe mens det står, blir det en ny ting med samme merke. Er den gamle borte uten å ha røket, følger vi den nye.

@@ -26,7 +26,7 @@ export function flat(j) {
   const ledd = j.ledd.map(l => (l.type === 'tau' ? { ...l, pa: T.has(l.ai) ? V(T.get(l.ai), l.la) : l.la, pb: T.has(l.bi) ? V(T.get(l.bi), l.lb) : l.lb } : { ...l })); return { ...j, ting, ledd, penner: (j.penner || []).map(p => ({ ti: p.ti, p: T.has(p.ti) ? V(T.get(p.ti), p.l) : p.l })) };
 }
 export function bygg(f, lett) {
-  const w = new World({ lett, bredde: f.bredde, g: f.g, t: f.t, mat: f.mat, bolt: f.bolt, vist: f.vist, fri: f.fri, utenpaa: f.utenpaa }), M = new Map(); if (f.vind) w.vind = { ...f.vind }; if (f.hav) w.hav = { ...f.hav };
+  const w = new World({ lett, bredde: f.bredde, g: f.g, t: f.t, mat: f.mat, bolt: f.bolt, vist: f.vist, fri: f.fri, utenpaa: f.utenpaa, uvekt: f.uvekt }), M = new Map(); if (f.vind) w.vind = { ...f.vind }; if (f.hav) w.hav = { ...f.hav };
   for (const o of f.ting) { const t = w.add(o.lokal === undefined ? { ...o, x: undefined, y: undefined } : o); if (!t) return null; M.set(o.id, t); if (o.laast) t.laast = 1; if (o.merke) t.merke = o.merke; if (o.uknuselig) t.uknuselig = 1; }
   for (const l of f.ledd) { let n; if (l.type === 'tau') n = w.join({ type: 'tau', a: l.pa, b: l.pb, lengde: l.lengde, k: l.k, demp: l.demp, A: M.get(l.ai) || null, B: M.get(l.bi) || null }); else { const T = [M.get(l.ai), M.get(l.bi)].filter(Boolean); n = w.join({ type: l.type, x: l.x, y: l.y, fart: l.fart, maks: l.maks, ting: T }); } if (!n) return null; if (l.laast) n.laast = 1; }
   for (const p of f.penner) { const t = M.get(p.ti); if (t) w.penner.push({ id: w._id++, t, l: w._lok(t, p.p), sti: [] }); } return w;

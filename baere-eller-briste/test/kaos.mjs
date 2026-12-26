@@ -1,9 +1,9 @@
 // Tilfeldige former, kutt, bolter, lodd og brudd. Ingenting skal kræsje eller bli NaN. Kjør: node test/kaos.mjs [antall]
 import { World } from '../src/world.js'; import * as G from '../src/geom.js'; import { MATERIALER } from '../src/materials.js';
 let fro = 1; const R = () => ((fro = Math.imul(fro ^ (fro >>> 15), 0x2c1b3c6d) + 0x9e3779b9 | 0) >>> 0) / 4294967296, mel = (a, b) => a + (b - a) * R(), M = Object.keys(MATERIALER), N = +process.argv[2] || 60; let feil = 0, brudd = 0, verst = 0, redig = 0, flest = 0; const masseTap = [];
-Math.random = R;
+Math.random = R; let klokke = 0, kf = 1; const ekte = performance.now.bind(performance); performance.now = () => { kf = (kf * 48271) % 2147483647; return klokke += (kf % 1000) / 1000 * 3; }; // klokka hopper tilfeldig, men likt hver gang. Da kan en feil finnes igjen
 for (let n = 0; n < N; n++) {
-  fro = n * 7919 + 13; const B = [.2, 1.2, 12, 60][n % 4], w = new World({ bredde: B, t: B * .008, g: R() < .15 ? 0 : 9.81 }); let steg = 'start';
+  kf = n * 31 + 1; fro = n * 7919 + 13; const B = [.2, 1.2, 12, 60][n % 4], w = new World({ bredde: B, t: B * .008, g: R() < .15 ? 0 : 9.81 }); let steg = 'start';
   try {
     w.add({ type: 'fast', flate: G.rect(0, -.03 * B, 1.4 * B, .06 * B) }); if (R() < .5) for (const s of [-1, 1]) w.add({ type: 'fast', flate: G.rect(s * .25 * B, .05 * B, .03 * B, .1 * B) });
     for (let i = 0; i < 3 + R() * 5; i++) {
@@ -13,7 +13,7 @@ for (let n = 0; n < N; n++) {
     }
     steg = 'last'; for (let i = 0; i < 3; i++) w.add({ type: R() < .5 ? 'lodd' : 'kule', x: mel(-.3, .3) * B, y: mel(.3, .7) * B, kg: w._refKg() * mel(.1, 4) }); if (R() < .4) w.add({ type: 'presse', x: mel(-.2, .2) * B, y: .6 * B }); if (R() < .3) w.add({ type: 'bil', x: -.4 * B, y: .02 * B, kg: w._refKg() }); if (R() < .5) w.join({ type: 'tau', a: [mel(-.3, .3) * B, mel(.1, .5) * B], b: [mel(-.3, .3) * B, .8 * B] });
     for (let i = 0; i < 240; i++) {
-      steg = 'steg ' + i; const t0 = performance.now(); w.step(1 / 60); const ms = performance.now() - t0; if (ms > verst) verst = ms; for (const h of w.drain()) if (h.type === 'brudd') { brudd++; if (!h.sti.every(p => p.every(Number.isFinite)) || !Number.isFinite(h.grunn.sigma + h.grunn.M)) throw new Error('rar bruddmelding'); }
+      steg = 'steg ' + i; const t0 = ekte(); w.step(1 / 60); const ms = ekte() - t0; if (ms > verst) verst = ms; for (const h of w.drain()) if (h.type === 'brudd') { brudd++; if (!h.sti.every(p => p.every(Number.isFinite)) || !Number.isFinite(h.grunn.sigma + h.grunn.M)) throw new Error('rar bruddmelding'); }
       if (i % 40 === 20) { const D = w.ting.filter(t => t.type === 'del'), d = D[Math.floor(R() * D.length)]; if (d) { steg = 'kutt ' + i; const f = w.verdensflate(d), k = R() < .5 ? G.circle(d.x + mel(-.03, .03) * B, d.y + mel(-.03, .03) * B, mel(.005, .04) * B) : G.beam([d.x - .3 * B, d.y + mel(-.2, .2) * B], [d.x + .3 * B, d.y + mel(-.2, .2) * B], .004 * B); w.edit(d, G.difference(f, [k], w.tol)); w.refresh(); redig++; } const g = w.ting.filter(t => t.dyn && t.type !== 'presse')[0]; if (g) { w.grab(g.x, g.y); w.pull(g.x + mel(-.3, .3) * B, g.y + mel(-.3, .3) * B); } } if (i % 40 === 35) w.release();
       flest = Math.max(flest, w.ting.length); for (const t of w.ting) if (![t.x, t.y, t.a].every(Number.isFinite) || (t.fem && !(Number.isFinite(t.s[0] + t.u[1] + t.bruk + t.vis.x + t.vis.a)))) throw new Error(`NaN i ${t.type} ${t.mat?.id}`);
     }

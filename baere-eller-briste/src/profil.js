@@ -1,0 +1,23 @@
+// Tverrsnitt som ikke er rektangler: IPE og HEB med målene fra EN 10365, og rør. Alt regnes ut fra målene, også rundingene inne i hjørnene.
+// Bordet er flatt og like tykt overalt. Derfor får bjelken høyden til profilet og den tykkelsen som gir samme I. Da blir både
+// spenningen ytterst og nedbøyningen som i profilet.
+const MM = 1e-3, IPE = { 80: [80, 46, 3.8, 5.2, 5], 100: [100, 55, 4.1, 5.7, 7], 120: [120, 64, 4.4, 6.3, 7], 140: [140, 73, 4.7, 6.9, 7], 160: [160, 82, 5, 7.4, 9], 180: [180, 91, 5.3, 8, 9], 200: [200, 100, 5.6, 8.5, 12], 220: [220, 110, 5.9, 9.2, 12], 240: [240, 120, 6.2, 9.8, 15], 270: [270, 135, 6.6, 10.2, 15], 300: [300, 150, 7.1, 10.7, 15], 330: [330, 160, 7.5, 11.5, 18], 360: [360, 170, 8, 12.7, 18], 400: [400, 180, 8.6, 13.5, 21], 450: [450, 190, 9.4, 14.6, 21], 500: [500, 200, 10.2, 16, 21], 550: [550, 210, 11.1, 17.2, 24], 600: [600, 220, 12, 19, 24] };
+const HEB = { 100: [100, 100, 6, 10, 12], 120: [120, 120, 6.5, 11, 12], 140: [140, 140, 7, 12, 12], 160: [160, 160, 8, 13, 15], 180: [180, 180, 8.5, 14, 15], 200: [200, 200, 9, 15, 18], 220: [220, 220, 9.5, 16, 18], 240: [240, 240, 10, 17, 21], 260: [260, 260, 10, 17.5, 24], 280: [280, 280, 10.5, 18, 24], 300: [300, 300, 11, 19, 27] };
+export const SLAG = [['rekt', 'Rektangel'], ['ipe', 'IPE'], ['heb', 'HEB'], ['ror', 'Rør']], STORRELSER = { ipe: Object.keys(IPE).map(Number), heb: Object.keys(HEB).map(Number) };
+
+// { slag: 'ipe'|'heb', n } eller { slag: 'ror', D, t } i meter → { navn, h, A, I, W, b (den like stive tykkelsen), … }
+export function profil(p) {
+  if (!p) return null; let A, I, h, x = {}, navn; if (p.slag === 'ror') { const d = p.D - 2 * p.t; if (!(p.D > 0 && p.t > 0 && d >= 0)) return null; h = p.D; A = Math.PI / 4 * (p.D ** 2 - d ** 2); I = Math.PI / 64 * (p.D ** 4 - d ** 4); navn = 'Røret'; x = { d, D: p.D, t: p.t }; }
+  else { const T = (p.slag === 'ipe' ? IPE : HEB)[p.n]; if (!T) return null; const [H, B, tw, tf, r] = T.map(v => v * MM), y = H / 2 - tf - r * (10 - 3 * Math.PI) / (12 - 3 * Math.PI); h = H; A = 2 * B * tf + (H - 2 * tf) * tw + (4 - Math.PI) * r * r; I = (B * H ** 3 - (B - tw) * (H - 2 * tf) ** 3) / 12 + 4 * ((1 - Math.PI / 4) * r * r * y * y + .00755 * r ** 4); navn = `${p.slag.toUpperCase()} ${p.n}`; x = { B, tw, tf, r }; }
+  return { ...p, ...x, navn, h, A, I, W: 2 * I / h, b: 12 * I / h ** 3 };
+}
+// Høyden og tykkelsen bjelken får på bordet
+export const medProfil = o => { const P = profil(o.prof); return P ? { ...o, h: P.h, b: P.b } : o; };
+// Det minste profilet som passer lengden, når man bytter fra noe annet
+export const foreslaa = (slag, L) => (slag === 'ror' ? { slag, D: +(L / 30).toPrecision(2), t: +(L / 500).toPrecision(1) } : { slag, n: STORRELSER[slag].find(n => n * MM >= L / 25) || STORRELSER[slag].at(-1) });
+
+// Tverrsnittet som en bane, midt i (0, 0), i meter
+export function omriss(p, o) {
+  const P = profil(p); if (!P) { const { b, h } = o; return [[[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, h / 2], [-b / 2, h / 2]]]; } if (P.slag === 'ror') return [P.D / 2, P.d / 2].map(r => Array.from({ length: 48 }, (_, i) => [r * Math.cos(i * Math.PI / 24), r * Math.sin(i * Math.PI / 24)]));
+  const { B, tw, tf, r, h } = P, bue = (y, a) => Array.from({ length: 7 }, (_, i) => { const v = a + i * Math.PI / 12; return [tw / 2 + r + r * Math.cos(v), y + r * Math.sin(v)]; }), R = [[B / 2, h / 2], [B / 2, h / 2 - tf], ...bue(h / 2 - tf - r, Math.PI / 2), ...bue(-h / 2 + tf + r, Math.PI), [B / 2, -h / 2 + tf], [B / 2, -h / 2]]; return [[...R, ...R.map(([x, y]) => [-x, -y])]];
+}

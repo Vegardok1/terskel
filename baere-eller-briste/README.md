@@ -6,6 +6,8 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 
 - **39 oppdrag** og ett nytt hver dag
 - **Berg-og-dal-banen:** tegn en bane i én strek, og kjør den. Fargen på skinna er kraften i setet, og den følger med mens du drar i punktene. Pek på en bøy, og du ser sirkelen som passer i den. «Glatt den ut» flytter på banen til ingen trykkes hardere enn 4,6 g. Stolpene bærer: du velger hvor tykke de er, ser hvor mye av styrken som er brukt, og er de for slanke, knekker den lengste ut og banen raser med toget på. Sju prøver, fra å komme helt fram til en loop uten bøyle.
+- **Hvor ryker den?** Tre ting hver dag, like for alle: en krok, en bokstav, en stol, ei sykkelramme. Trykk der du tror den ryker, tipp hvor mange kilo den tåler, og se loddet bli tyngre til den går. Så står formen hel igjen med fargene fra rett før bruddet, og du ser hvor nær du var. Poengene dine dag for dag viser om blikket blir skarpere
+- **Strikkhopp:** fem hoppere, fem bruer, ett hopp hver. Velg hvor lang og tykk strikken er, og se om de snur før vannet. Kameraet går inn og tida går sakte de siste meterne, og avstanden står i centimeter. Regn på det først om du vil: alt fallet gir, må strikken ta imot. Hver dag får alle de samme fem
 - **Stafetten:** ei kule går gjennom en maskin som blir en meter lengre for hver som bygger. Du bygger din meter, sender en melding, og den som får den, ser hele maskinen gå og bygger videre der kula kom ut. Alene kan du bygge annenhver meter med maskinen, som finner på berg-og-dal-baner, ballkanoner, trampoliner, vipper, møller og flipperspill selv. Hele kan lagres som ett bilde
 - **To konkurranser fra virkeligheten:** ei bru av ett kilo spagetti over én meter, der verdensrekorden er 443,58 kilo, og et tårn av 60 gram spagetti med en marshmallow på toppen, der arkitekter og ingeniører har nådd 99 centimeter. Du ser hvor du havner på lista, og kan ta resultatet med deg som tekst
 - **Duell:** to byggherrer, samme brett, like mye å bygge med og 45 sekunder hver. Så blir lasten tyngre, bakken rister, eller det faller kuler på taket, til en av dem mister lasten eller egget. Fem brett: brua, huset over egget, tårnet, lenka og glassbrua, og tre av dem hver gang. Mot en venn på samme skjerm, mot maskinen, som blir flinkere hver gang du slår den, eller mot noen et helt annet sted: det du bygde, blir en kort kode de kan bygge mot
@@ -36,7 +38,9 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Snitt** hvor som helst: normalkraft, skjærkraft, moment og spenning over tverrsnittet
 - **Slank den:** se formen vokse fram når alt som ikke bærer, forsvinner (topologioptimering, regnet mens du ser på)
 - **Regn først:** statikkoppgaver i eksamensstil med a, b og c. Svar, slipp lasten, og se om det stemmer
-- **Din egen bjelke:** skriv inn lengden, tverrsnittet og lastene fra øvingen din. Papiret og bordet regnes hver for seg og står ved siden av hverandre, med hele utregningen
+- **Din egen bjelke:** skriv inn lengden, tverrsnittet og lastene fra øvingen din. Tverrsnittet er et rektangel, et rør, eller en IPE eller HEB fra tabellen. Lastene kan være krefter, last over en del av bjelken eller ytre momenter, og støttene kan holde igjen begge veier. Papiret og bordet regnes hver for seg og står ved siden av hverandre, med hele utregningen. Skjærkraft og moment tegnes under bjelken mens du skriver
+- **Lim inn en oppgave:** teksten til en bjelke blir til en bjelke med de samme tallene, uten å spørre noen. Finnes Claude i siden, leser den teksten, og da går fagverk også
+- **Ditt eget fagverk:** tegn staver mellom knuter, sett støtter og laster, og se strekk og trykk i samme øyeblikk. Dra en strek gjennom det, så skilles det i to med kreftene i snittet. Utregningen følger med, knute for knute eller med snittet. Faller det sammen, vises det hvordan. «Bygg den» lager det samme fagverket i akryl med lodd i, og måler kreftene i hver stav
 - **Diagram:** skjærkraft og moment tegner seg selv under hva som helst, også mens bilen kjører over
 - **Fra bilde:** tegn på papir, ta bilde, og sett tegningen på bordet
 - **Heng den, snu den:** heng en kjetting fra taket, se den i speilet, og snu den til en bue som bare trykker, slik Gaudí gjorde
@@ -62,7 +66,10 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Skive klemt mellom to punkter | under 1 % |
 | Bjelke på tre støtter (statisk ubestemt) | 2 % |
 | Stavkraft i fagverk mot snittmetoden | under 1 % |
-| «Din egen bjelke»: papiret mot bordet, sju bjelker (`node test/egen.mjs`) | under 4 % |
+| «Din egen bjelke»: papiret mot bordet, 14 bjelker, også med delvis last og ytre moment (`node test/egen.mjs`) | under 4 % |
+| IPE 80 til 600 og HEB 100 til 300: I regnet fra målene mot tabellen, og bjelken på bordet mot papiret (`node test/egen.mjs`) | 0,1 % og under 3,5 % |
+| Ditt eget fagverk: 60 tilfeldige fagverk i likevekt i hver knute, og eksemplene bygd i akryl (`node test/fagverk.mjs`) | under 2 % mellom papiret og bordet |
+| Strikkhopp uten luftmotstand mot m·g·(L+x) = ½·k·x² (`node test/strikk.mjs`) | under 1 cm |
 | Berg-og-dal-banen: farten mot v² = v₀² + 2gh, g-kreftene i en rund loop, og en bakke formet som et kast, som skal være vektløs hele veien. Stolpene mot Euler og flytning (`node test/bane.mjs`) | 0,1 %, 3 % og 0,06 g |
 | Stafetten: farten til ei kule som ruller ned en planke, mot v² = v₀² + 4/3·g·h (`node test/stafett.mjs`) | 2 % |
 | En planke av spagetti ryker ved FL/4 = f·W (`node test/konk.mjs`) | 9 % |
@@ -113,7 +120,11 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | `src/bane.js`, `src/banespill.js` | berg-og-dal-banen: kurven, turen, glattingen, og bildet av den |
 | `src/stafett.js`, `src/stafettspill.js` | stafetten: bordet, maskinens knep, avspillingen og bildet |
 | `src/konk.js` | konkurransene med spagetti |
-| `src/egenbjelke.js`, `src/egenvis.js` | din egen bjelke, på papiret og på bordet |
+| `src/egenbjelke.js`, `src/egenvis.js`, `src/profil.js` | din egen bjelke, på papiret og på bordet, og stålprofilene |
+| `src/oppgavetekst.js` | oppgaveteksten som limes inn, og kontrollen av svaret |
+| `src/fagverk.js`, `src/fagverkvis.js` | ditt eget fagverk: likevekt, snitt, utregning, og det samme i akryl |
+| `src/blikk.js`, `src/blikkvis.js` | hvor ryker den: konstruksjonene, dagens liste og poengene |
+| `src/strikk.js`, `src/strikkspill.js` | strikkhopp: hoppet, papiret, og filmen av det |
 | `src/missions.js`, `oppdrag/` | oppdragene |
 | `src/store.js`, `share.js`, `claude.js` | lagring, deling, Claude |
 

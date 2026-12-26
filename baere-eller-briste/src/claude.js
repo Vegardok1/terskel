@@ -232,6 +232,13 @@ export class Hjelper {
     if (best) return best; throw new HjelpFeil('Claude fikk ikke til den tegningen. Prøv å si det litt annerledes.', 'ugyldig');
   }
 
+  // En oppgave limt inn som tekst → en bjelke eller et fagverk med de samme tallene. Kontrollen ligger i oppgavetekst.js
+  async lesOppgave(tekst, { signal } = {}) {
+    if (!this.klar) throw new HjelpFeil('Claude er ikke tilgjengelig her.', 'borte'); const { beskjed, kontroller } = await import('./oppgavetekst.js'), tur = [{ role: 'user', content: beskjed(tekst) }]; let feil = '';
+    for (let i = 0; i < 2; i++) { let svar, raa; try { svar = await this._spor(tur, { ms: this.frister.tegning || 90000, json: true, cache: false }, signal); raa = JSON.stringify(svar) || 'null'; } catch (e) { if (e?.code !== 'invalid_json') throw feilAv(e); raa = String(e.text || '') || 'null'; svar = null; } if (svar?.type === 'annet') return kontroller(svar); try { return kontroller(svar); } catch (e) { feil = e.message; } tur.push({ role: 'assistant', content: raa.slice(0, 8000) }, { role: 'user', content: `Det gikk ikke: ${feil}\nRett det, og svar med hele JSON-objektet på nytt.` }); }
+    throw new HjelpFeil(feil || 'Oppgaven ble ikke til å forstå.', 'ugyldig');
+  }
+
   // Ett hint om gangen: først oppdragets egne, så ett om det du har bygget. Løsningen sendes aldri til Claude.
   async tips(o, w, { signal } = {}) {
     const n = this._hint.get(o.id) || 0, hint = o.hint || []; this._hint.set(o.id, n + 1); if (n < hint.length) return hint[n]; const r = hint.length && !w?.ting.some(t => t.type === 'del' && !t.laast) ? hint[n % hint.length] : tipsRegel(o, w, n - hint.length); if (!this.klar || this._opptatt) return r; this._opptatt = true;

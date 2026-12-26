@@ -209,6 +209,9 @@ Sprellemannen er seks deler av materialet `leke` og fem bolter. `leke` er `skjul
 ## `src/egenbjelke.js` og `src/egenvis.js`
 `regn(o)` regner bjelken på papiret (opplager, V, M, spenning, nedbøyning) uten å røre verdenen. `bord(o)` bygger den samme bjelken med ekte lodd og gir `rader` med `maaling(w)`. `Egenpanel` viser de to ved siden av hverandre. De to veiene deler bare inndataene, så `test/egen.mjs` er en ekte kontroll.
 
+## `src/profil.js`
+`profil({ slag: 'ipe'|'heb', n })` og `profil({ slag: 'ror', D, t })` gir `A`, `I`, `W` og `h`, og `b`: tykkelsen et rektangel med samme høyde må ha for å få samme I. Bordet er like tykt overalt, så bjelken får `h` og `b`. Da er både spenningen ytterst og nedbøyningen rett, men ikke skjærspenningen i steget. Egenvekta legges på som jevn last, for arealet er et annet.
+
 ## `src/konk.js` og oppdrag med `hoyest`
 Et oppdrag med `hoyest: 1` har ikke noe mål å nå, bare et tall som skal bli størst mulig. `poeng` er `baerer` (kilo, målet `{ type: 'mest', merke: 'presse' }`) eller `hoyde` (meter, målet `{ type: 'hoyt', sek }`). `stjerner` er nedre grenser, `skala` er lista `[tall, hvem]` på stigen, `kilde` sier hvor tallene er fra, og `minst` er den tynneste streken. `framgang[id].kg` er da rekorden, og størst vinner. `maksKg` sperrer Slipp. `Runde` setter marshmallowen på det høyeste punktet når den begynner, så den finnes aldri i det som lagres.
 
@@ -241,3 +244,26 @@ En bane er bare knutene: `{ P: [[x, y], …] }` i meter, der de tre første er `
 `stolper(K)` setter en stolpe omtrent hver sjuende meter, der det er fritt ned. `belast(K, R, S, D)` fordeler toget og skinna på stolpen foran og den bak gjennom hele turen, og gir hvor mye hver får, hva den tåler (`taaler`: Euler for de lange, flytning for de korte) og når den første gir etter. Så lenge brukeren ikke har rørt tykkelsen, velges den så den verste er høyst 60 % brukt.
 
 `Banespill` står i samme luke som `Heng` (`app.heng`): appen kaller `tegn`, `steg`, `ned`, `flytt`, `opp`, `treff` og `panel`, og lar resten være i fred. `bane: true` skiller dem. Koden er `{ b: [x, y, x, y, …] }` i centimeter.
+
+## Vektløse deler (`uvekt`)
+`new World({ uvekt: 1 })` lar tyngden dra i lodd og last, men ikke i delene (`setGravityScale(0)`). Spenningen regnes fra kreftene som virker, så egenvekta blir borte der også, uten noe unntak i `fem.js`. Brukes i Regn, i din egen bjelke når egenvekta ikke er med, og i fagverket på bordet. Lagres, deles og arves som de andre feltene i verdenen.
+
+## `src/oppgavetekst.js`
+`lesBjelke(tekst)` leser bjelker på norsk og engelsk uten å spørre noen. `beskjed(tekst)` er det Claude får, og `kontroller(json)` er den samme kontrollen for begge: alt utenfor grensene blir til en `TekstFeil` med en setning man kan vise. Er noe antatt, står det i `antatt`. Oppgaveteksten er skrevet av andre, så Claude får beskjed om å behandle den som tekst, og svaret kan aldri bli til annet enn tall.
+
+## Ditt eget fagverk (`src/fagverk.js`, `src/fagverkvis.js`)
+Et fagverk er `{ rute, noder: [[x, y]] i meter, staver: [[i, j]], stotter: { i: 'fast'|'rulle'|'vegg' }, laster: [{ n, F, v }] }`. `regn(T)` gir `slag` (`tom`, `mekanisme`, `bestemt`, `ubestemt`), `S` per stav, `K` per støttekraft i `R`, og for en mekanisme `gang`: bevegelsen som ikke strekker noen stav. `steg(r)` løser knutene i en rekkefølge der det aldri er mer enn to ukjente, `snitt(r, a, b)` deler det, og `snittsteg` regner med moment om punktet der de to andre stavene møtes. `bord(r)` bygger det samme i akryl, forminsket, med lodd i samme forhold, og måler normalkraften på tvers av hver stav. `byggfeil(r)` sier hvorfor det ikke går. Skjermen står i luka `app.heng` og regner i ruter, ikke meter.
+
+## Hvor ryker den? (`src/blikk.js`, `src/blikkvis.js`)
+`MALER` er femten slags konstruksjoner. Hver får en terning og bygger en verden der alt henger på ett lodd. `REKKE` er de som er prøvd på forhånd: de ryker på samme sted (2 cm) og ved samme last (8 %) enten loddet vokser fort eller sakte. Tre om dagen, og lista begynner på nytt når den er brukt opp. Endrer du en mal, må lista prøves på nytt, for frøene gir da noe annet. `ryk(B)` er prøven uten bilde. Bruddet i appen er det samme som i «Til den ryker».
+
+`regnO` kan ha fire felt til: `panel` (tegner sitt eget panel i `#regn`), `hand` (`ned`, `flytt`, `opp`, `avbryt`, `sveve`, `borte`: får det hånda gjør i stedet for verktøyet), `tegn(x, S, T, V)` (oppå bordet) og `brudd(e, kg)` (får svaret fra «Til den ryker» i stedet for kortet).
+
+## To bolter tett sammen
+Sitter to bolter nærmere hverandre enn 18 % av tingen, regnes de som én innspenning når knekkingen skal finnes (`_holdere`). Holdt igjen i to punkter alene ble hver liten regnefeil mange ganger større ute i enden, og ei tynn ramme kunne knekke ut av nesten ingenting.
+
+## Strikkhopp (`src/strikk.js`, `src/strikkspill.js`)
+`hopp(o)` regner hele hoppet på forhånd: en rad per 1/120 s med `[t, x, y, vx, vy, F, strekk]`. Bildet er en ren funksjon av raden, så tida kan gå sakte uten at noe endrer seg. `papir(o)` er energiloven uten luft. Rykket i g kommer bare an på tykkelsen: 1 + √(1 + 2EA/mg). `runde(frø)` gir fem hoppere, og dagens frø er datoen.
+
+## Avkapp mens det står
+`Runde._avkapp` følger de bitene som er sagd av etter Slipp. Henger en bit ikke lenger sammen med noe som bærer lasten (kontakt eller ledd) på .35 s, får den `avkapp`, og `w.masse()` hopper over den. `runde.kapp` er id-ene, og `spol()` tar dem ut av byggverket.

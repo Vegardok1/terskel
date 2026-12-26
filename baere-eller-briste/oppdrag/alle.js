@@ -75,7 +75,7 @@ export const OPPDRAG = [
     losning: { ting: [del(strek(.0048, [-.115, .02], [.115, .02]))], ledd: [] } },
 
   { id: 'fire-ganger', navn: 'Fire ganger så tungt', kapittel: 'Første strek', tekst: 'Samme gap, men loddet er fire ganger så tungt. Hvor mye mer må du egentlig tegne?',
-    hint: ['Prøv streken fra i stad, bare dobbelt så høy. Høyden stiller du med «Bredde».', 'Vil du ha tre stjerner? Hold høyden, og ta bort det som er svart.'],
+    hint: ['Prøv streken fra i stad, bare dobbelt så høy. Tegn to streker rett over hverandre, så blir de til én.', 'Vil du ha tre stjerner? Hold høyden, og ta bort det som er svart.'],
     laer: 'Dobbelt så høy bjelke tåler fire ganger så mye, for styrken i bøying vokser med høyden ganger høyden.',
     scene: { bredde: .6, g: 9.81, t: .01, mat: 'akryl', ting: [fast(boks(-.21, -.14, -.1, 0)), fast(boks(.1, -.14, .21, 0)), fast(boks(-.21, -.18, .21, -.14)), lodd(0, .05, 20, .036)], ledd: [] },
     mat: ['akryl'], strek: .006, bilde: [-.155, -.07, .155, .09], maksKg: .08, verktoy: BYGG, sone: [-.18, 0, .18, .05], start: null, mal: [hold(3)], stjerner: [.037, .0266],
@@ -101,7 +101,7 @@ export const OPPDRAG = [
     mat: ['gran'], maksKg: null, verktoy: SKJAER, sone: null, start: { ting: [del(hylleKloss)], ledd: [bolt(-.25, .1), bolt(-.25, -.2)] }, mal: [hold(3), { type: 'under', kg: .9 }], stjerner: [.65, .45],
     losning: { ting: [del(samle(boks(-.3, .122, .225, .15), boks(-.268, -.235, -.232, .15), planke(.03, [-.27, -.215], [.19, .135])))], ledd: [bolt(-.25, .1), bolt(-.25, -.2)] } },
 
-  { id: 'krasjtesten', navn: 'Krasjtesten', kapittel: 'Første strek', seier: 'Han vil ha en tur til.', poeng: 'g', tekst: 'Vogna går rett i veggen, og sprellemannen har en måler i brystet. Sørg for at han kjenner mindre enn 10\u00a0g.',
+  { id: 'krasjtesten', navn: 'Krasjtesten', kapittel: 'Første strek', seier: 'Han vil ha en tur til.', poeng: 'g', tekst: 'Vogna går rett i veggen, og sprellemannen har en måler i brystet. Sørg for at han aldri kjenner mer enn ti ganger sin egen tyngde.',
     hint: ['Slipp først og se hva som skjer. Han flyr videre når vogna stopper.', 'Velg Tau under Fest, og dra fra brystet hans til toppen av stolryggen. Da stopper han sammen med vogna.', 'Et tau til fra hodet hjelper, og det gjør også noe mykt foran på vogna: en lang kloss av isopor som får lov til å ryke, festet med en stiv bolt.'],
     laer: 'Belte og støtfanger gjør det samme: de gir ham lengre vei å stoppe på, og dobbelt så lang vei gir halvparten så mange g.',
     scene: krasjscene(), mat: ['isopor', 'gummi', 'gran'], maksKg: .3, verktoy: [...BYGG, 'tau', 'fjaer', 'bolt', 'feste'], sone: [-1.25, .15, -.4, .98], start: null, mal: [{ type: 'fram', merke: 'vogn', x: .6 }, { type: 'mykt', merke: 'mann', g: 10, sek: 5 }], stjerner: [8, 7],
