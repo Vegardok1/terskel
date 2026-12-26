@@ -276,6 +276,8 @@ Sitter to bolter nærmere hverandre enn 18 % av tingen, regnes de som én innspe
 - `bord(O, P)` er verdenen, og `last(w, del, f, pl)` legger på en del av lasten ved å endre tyngden. `f = 1` er lasten i oppgaven.
 - `dom(O, D)` gir formen (0–100) og hvor mye den vil tåle. `rad(O, D)` gir høyst to råd med regnestykket fra den enden der det er kortest.
 
+**Skjærkraften:** `oppgave(type, frø, 'V')` har de samme feltene, men stykkene er skjærkraften: flate uten last, skrå under jevn last, og et hopp ved hver kraft. `felt(O)` deler bjelken i ruter, og `skrastag(O, D)` gir tykkelsen i hver rute, `t = 1,2 · V / (sin α · b · f)`, og hvilken vei staget heller. `bordV(O, D)` er fagverket med ledd i alle knuter. Uten `D` mangler skråstagene. Gurtene og stenderne er laget så sterke at det alltid er et skråstag som gir seg først. I `momentvis.js` er `sg` −1 for skjærkraften, for den tegnes med pluss oppover.
+
 Regneoppgaver som styrer seg selv, kan gi `regnO.steg(dt)` (før hvert steg i verdenen) og `regnO.knakk(e)` (første brudd).
 
 **Styrken nær en last (`world.js`):** formelen er for streng rett under en konsentrert last, så strekk der teller mindre. Det gjelder bare når trykket fra lasten er stort mot spenningen. Før gjaldt det alltid, og da tålte en utkraget bjelke med en rad lette lodd 1,7 ganger for mye.

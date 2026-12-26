@@ -34,7 +34,7 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Verktøykassa:** alle måtene å tegne på, med en liten tegning som beveger seg og én setning om hver
 - **Fri benk** fra lommestørrelse til bru på 60 meter, elleve materialer fra isopor til stål, også spagetti, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
-- **Tegn momentet:** du tegner momentdiagrammet for hånd, og så løftes det opp og blir til en bjelke av glass. Den lages akkurat så høy hvert sted som diagrammet ditt sier. Tegnet du riktig, er den like hardt brukt hele veien og bærer. Tegnet du for lite et sted, ryker den der. Tre om dagen, like for alle, øving på seks typer, og din egen bjelke
+- **Tegn momentet:** du tegner momentdiagrammet for hånd, og så løftes det opp og blir til en bjelke av glass. Den lages akkurat så høy hvert sted som diagrammet ditt sier. Tegnet du riktig, er den like hardt brukt hele veien og bærer. Tegnet du for lite et sted, ryker den der. Tre om dagen, like for alle, øving på seks typer, og din egen bjelke. **Skjærkraften** kan også tegnes: da blir hvert stykke av diagrammet et skråstag i et fagverk, like tykt som du tegnet det. Snur du fortegnet, heller staget feil vei, blir trykket og knekker ut
 - **Lastens vei:** se lasten renne som en elv fra loddet og ned til støttene. Dråpene følger de regnede kreftene, så støtten som bærer mest, får flest. Virker på alt du bygger, i Dalen og på plakaten
 - **Farger mens du skjærer:** formen regnes på nytt med lasten fra sist, så du ser med en gang hva som bærer nå
 - **Snitt** hvor som helst: normalkraft, skjærkraft, moment og spenning over tverrsnittet
@@ -72,6 +72,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | «Din egen bjelke»: papiret mot bordet, 14 bjelker, også med delvis last og ytre moment (`node test/egen.mjs`) | under 4 % |
 | IPE 80 til 600 og HEB 100 til 300: I regnet fra målene mot tabellen, og bjelken på bordet mot papiret (`node test/egen.mjs`) | 0,1 % og under 3,5 % |
 | Tegn momentet: tolv bjelker laget av riktige diagrammer ryker ved 1,1 til 1,2 ganger lasten (de lages med 1,2). Sju med et for lite sted ryker ved den lasten formelen sier (`node test/moment.mjs`) | under 9 % |
+| Tegn skjærkraften: seks fagverk laget av riktige diagrammer ryker ved 1,10 til 1,17 ganger lasten. Med halv skjærkraft ett sted ryker skråstaget der ved den lasten formelen sier, og med snudd fortegn knekker det ved Eulerlasten (`node test/moment.mjs`) | 2 % og 8 % |
 | Lastens vei: andelen dråper til hver støtte mot kraften i støtten, tre bjelker, et fagverk og tretten oppdrag (`node test/elv.mjs`) | 5 prosentpoeng, og rundt 10 på det verste oppdraget |
 | Uværet i Dalen: bruddet mot spenningen i ro, ni byggverk (`node test/dalen.mjs`) | under 10 % |
 | Ditt eget fagverk: 60 tilfeldige fagverk i likevekt i hver knute, og eksemplene bygd i akryl (`node test/fagverk.mjs`) | under 2 % mellom papiret og bordet |

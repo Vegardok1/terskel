@@ -59,7 +59,8 @@ Eieren: «Legge til noen flere ting for å lage ting i designdelen. Nytenkende t
 13. **Dalen (3.6):** et levende landskap der det du har klart, står, og et uvær som viser sikkerhetsfaktoren. *(gjort)* Neste steg der: at folk går over bruene, og at skip og klokker også får en plass.
 15. **Lastens vei (3.7):** lasten renner som en elv fra loddet til støttene, også i Dalen og på plakaten, og fire lenker på første side med resten bak «Mer å prøve». *(gjort)*
 16. **Tegn momentet (3.8):** diagrammet du tegner, blir til bjelken. *(gjort)*
-17. **Neste økt:** ny dommer på 3.8. Skjærkraftdiagrammet som et eget trinn i «Tegn momentet» (steget finner bolter eller lim). Folk som går over bruene i Dalen.
+17. **Tegn skjærkraften (3.9):** diagrammet blir til skråstag. *(gjort)*
+18. **Neste økt:** ny dommer på 3.9. Folk som går over bruene i Dalen.
 14. **Ellers igjen:** en egen økt for sprellemannen i flere forsøk. Vibrasjonen på telefon må prøves på ordentlig. Skriver to maskiner framgang i nøyaktig samme øyeblikk, kan den ene måtte vente til neste gang siden åpnes før den er med (`lager.mjs` treffer på det av og til). En felles maskin for alle som har siden, hvis eieren vil dele den (lageret har allerede felles lister). Sprellemannen i flere forsøk. Lenke i stedet for kode når man deler, hvis plattformen får det til.
 
 Tidligere plan (Heng den, plakat, Regn, svai, rekorder) er gjort i runde 9 og 10.
