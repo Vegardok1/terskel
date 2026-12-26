@@ -268,6 +268,17 @@ Sitter to bolter nærmere hverandre enn 18 % av tingen, regnes de som én innspe
 ## Avkapp mens det står
 `Runde._avkapp` følger de bitene som er sagd av etter Slipp. Henger en bit ikke lenger sammen med noe som bærer lasten (kontakt eller ledd) på .35 s, får den `avkapp`, og `w.masse()` hopper over den. `runde.kapp` er id-ene, og `spol()` tar dem ut av byggverket.
 
+## Lastens vei (`src/elv.js`)
+Den loddrette delen av kreftene i et stoff er et strømningsfelt: v = −σ·d, der d er retningen «ned». Likevekt sier at feltet ikke har kilder inne i stoffet, så alt som går inn under lasten, må ut i støttene. `new Elv(w, { antall, hale, terning })` leser `t.laster` og `t._s`. `kart()` finner kilder, avløp (`ut`) og overganger mellom deler, én gang per steg i verdenen. `steg(dt)` flytter dråpene, `linjer(n)` gir hele strømlinjer, og `tegn(x, sk, k, T, lys, ro, { slor, tall, tykk, n })` tegner. Med `ro` tegnes linjene stille.
+
+- En dråpe starter på en liten ring rundt lasten, trukket etter hvor mye som renner ut gjennom ringen akkurat der.
+- Ved et avløp går dråpen ut med sannsynligheten `_del`: ved en knute med en tynn vaier renner det meste forbi.
+- Spenningen er regnet i et rutenett, og retningene er litt unøyaktige. Kraften i støttene er mye sikrere. `_forMange` holder derfor igjen dråper på veier til støtter som har fått for mange.
+- Lukkede sløyfer er ekte. De viser et stag som bøyer seg uten å føre last videre. Dråper som går i ring, byttes etter ni sekunder.
+- Egenvekta er med i støttekreftene (prosentene), men har ingen egne dråper.
+
+`app.settElv(ja)` slår den av og på (`app.rennende`), og hver ny scene slår den av. Et forsøk med `elv: true` starter med den på. `kjorForsok('elv')` er en tur: brua, steinbuen, haugen og så benken, med en knapp i meldingen for hvert steg.
+
 ## Dalen (`src/dalen.js`, `src/dalenvis.js`)
 `iDalen(o)` sier hvilke oppdrag som har en tomt: de som skal holde noe oppe, og ikke har motor, vind eller sjø. `Hus(M, o, egne, gulv)` er ett byggverk i sin egen verden: `ro()` kalles til det gir `true` (loddene er satt ned, pressa trykker fullt, bilen har stoppet midt på brua), og så `uvaer(F)` til det gir `{ holdt, f, brudd }`. Uværet øker tyngden i verdenen (`w.g`), så også egenvekta blir med. `f` er den største økningen før det ga etter, altså sikkerhetsfaktoren. `uvaer(dag)` er dagens F og navn, likt for alle.
 

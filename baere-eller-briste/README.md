@@ -34,6 +34,7 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Verktøykassa:** alle måtene å tegne på, med en liten tegning som beveger seg og én setning om hver
 - **Fri benk** fra lommestørrelse til bru på 60 meter, elleve materialer fra isopor til stål, også spagetti, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
+- **Lastens vei:** se lasten renne som en elv fra loddet og ned til støttene. Dråpene følger de regnede kreftene, så støtten som bærer mest, får flest. Virker på alt du bygger, i Dalen og på plakaten
 - **Farger mens du skjærer:** formen regnes på nytt med lasten fra sist, så du ser med en gang hva som bærer nå
 - **Snitt** hvor som helst: normalkraft, skjærkraft, moment og spenning over tverrsnittet
 - **Slank den:** se formen vokse fram når alt som ikke bærer, forsvinner (topologioptimering, regnet mens du ser på)
@@ -69,6 +70,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | Stavkraft i fagverk mot snittmetoden | under 1 % |
 | «Din egen bjelke»: papiret mot bordet, 14 bjelker, også med delvis last og ytre moment (`node test/egen.mjs`) | under 4 % |
 | IPE 80 til 600 og HEB 100 til 300: I regnet fra målene mot tabellen, og bjelken på bordet mot papiret (`node test/egen.mjs`) | 0,1 % og under 3,5 % |
+| Lastens vei: andelen dråper til hver støtte mot kraften i støtten, tre bjelker, et fagverk og tretten oppdrag (`node test/elv.mjs`) | 5 prosentpoeng, og 9 på det verste oppdraget |
 | Uværet i Dalen: bruddet mot spenningen i ro, ni byggverk (`node test/dalen.mjs`) | under 10 % |
 | Ditt eget fagverk: 60 tilfeldige fagverk i likevekt i hver knute, og eksemplene bygd i akryl (`node test/fagverk.mjs`) | under 2 % mellom papiret og bordet |
 | Strikkhopp uten luftmotstand mot m·g·(L+x) = ½·k·x² (`node test/strikk.mjs`) | under 1 cm |
@@ -125,6 +127,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | `src/oppgavetekst.js`, `src/skisse.js` | lim inn en oppgave: leseren, kontrollen og skissen |
 | `src/egenbjelke.js`, `src/egenvis.js`, `src/profil.js` | din egen bjelke, på papiret og på bordet, og stålprofilene |
 | `src/dalen.js`, `src/dalenvis.js` | Dalen: byggverkene i ro, uværet, landskapet og folkene |
+| `src/elv.js` | lastens vei: feltet, dråpene og tegningen av dem |
 | `src/fagverk.js`, `src/fagverkvis.js` | ditt eget fagverk: likevekt, snitt, utregning, og det samme i akryl |
 | `src/blikk.js`, `src/blikkvis.js` | hvor ryker den: konstruksjonene, dagens liste og poengene |
 | `src/strikk.js`, `src/strikkspill.js` | strikkhopp: hoppet, papiret, og filmen av det |
