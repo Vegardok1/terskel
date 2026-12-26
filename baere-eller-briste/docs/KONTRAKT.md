@@ -277,7 +277,7 @@ Den loddrette delen av kreftene i et stoff er et strømningsfelt: v = −σ·d, 
 - Lukkede sløyfer er ekte. De viser et stag som bøyer seg uten å føre last videre. Dråper som går i ring, byttes etter ni sekunder.
 - Egenvekta er med i støttekreftene (prosentene), men har ingen egne dråper.
 
-`app.settElv(ja)` slår den av og på (`app.rennende`), og hver ny scene slår den av. Et forsøk med `elv: true` starter med den på. `kjorForsok('elv')` er en tur: brua, steinbuen, haugen og så benken, med en knapp i meldingen for hvert steg.
+`app.settElv(ja)` slår den av og på (`app.rennende`), og hver ny scene slår den av. Et forsøk med `elv: true` starter med den på. `kjorForsok('elv')` er en tur: brua, steinbuen, haugen og så benken, med en knapp i meldingen for hvert steg. På brua ligger en liten oppgave (`app.elvMal`): del elva likt, og så 60 mot 40. Den godtas når loddet står fritt i 0,7 s og andelen er innenfor 1,5 prosentpoeng.
 
 ## Dalen (`src/dalen.js`, `src/dalenvis.js`)
 `iDalen(o)` sier hvilke oppdrag som har en tomt: de som skal holde noe oppe, og ikke har motor, vind eller sjø. `Hus(M, o, egne, gulv)` er ett byggverk i sin egen verden: `ro()` kalles til det gir `true` (loddene er satt ned, pressa trykker fullt, bilen har stoppet midt på brua), og så `uvaer(F)` til det gir `{ holdt, f, brudd }`. Uværet øker tyngden i verdenen (`w.g`), så også egenvekta blir med. `f` er den største økningen før det ga etter, altså sikkerhetsfaktoren. `uvaer(dag)` er dagens F og navn, likt for alle.
