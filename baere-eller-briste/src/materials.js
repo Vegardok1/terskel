@@ -18,7 +18,10 @@ export const MATERIALER = {
   // Et rått egg, regnet som én myk skive. Tallene er valgt så det tåler et fall på noen centimeter, slik et ekte egg gjør
   egg: { id: 'egg', navn: 'Egg', skjult: 1, rykk: 34 /* N, målt på hele egg */, E: 9e6, nu: .4, rho: 2950, ft: .03e6, fc: .25e6, mu: .35, sprett: .05, farge: '#f6dcc0', klar: .06, orden: 2.5, sprutt: .3, ujevn: .1, lyd: 'kjeks', kilde: 'Tilpasset målt fallhøyde for rå egg' },
 };
-export const STOFFER = Object.values(MATERIALER).filter(m => !m.skjult).map(m => m.id); // det man kan bygge av
+// Sterkere stål, til regneoppgaver som sier det. De står ikke blant stoffene du tegner med
+for (const [k, ft] of [[275, 430], [355, 490], [420, 520], [460, 540]]) MATERIALER[`staal${k}`] = { ...MATERIALER.staal, id: `staal${k}`, navn: `Stål S${k}`, variant: 1, fy: k * 1e6, ft: ft * 1e6, fc: ft * 1e6, kilde: `S${k}, flytegrense ${k} MPa` };
+export const KVALITETER = Object.values(MATERIALER).filter(m => m.variant).map(m => m.id);
+export const STOFFER = Object.values(MATERIALER).filter(m => !m.skjult && !m.variant).map(m => m.id); // det man kan bygge av
 // Kc er bruddseighet (Pa·√m): hvor godt stoffet tåler et skarpt hakk. Hakk regnes som om verktøyet lager dem med 1 mm radius.
 export const hakkfast = (m, rho = 0) => (m.Kc ? Math.sqrt(m.Kc * m.Kc + m.ft * m.ft * Math.PI * Math.max(.001, rho) / 4) : Infinity);
 export const materiale = m => (typeof m === 'object' ? m : MATERIALER[m]) || MATERIALER.akryl;

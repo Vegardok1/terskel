@@ -72,7 +72,7 @@ export function bord(O, P = null) {
   else for (const [i, x] of [o.a, o.c].entries()) { const n = y - hVed(P, x); w.add({ type: 'fast', flate: G.circle(X(x), n - r0, r0, 40), mu: i ? 0 : .8 }); w.add({ type: 'fast', flate: G.rect(X(x), n - 2 * r0 - sok / 2, .075 * L, sok) }); }
   for (const l of r.P) w.add({ type: 'lodd', x: X(l.x), y, kg: l.F / g, str: .052 * L * Math.max(.62, Math.cbrt(l.F / Fm)) });
   for (const l of r.alleQ) { const n = Math.max(4, Math.round(13 * (l.x2 - l.x) / L)), d = (l.x2 - l.x) / n; for (let i = 0; i < n; i++) w.add({ type: 'lodd', x: X(l.x + (i + .5) * d), y, kg: l.q * d / g, str: d * .4 }); }
-  if (r.Y.length) b.vri = r.Y.map(l => ({ x: X(l.x) - b.x, y: y - .5 * hVed(P, l.x) - b.y, M: l.M, w: hm * .45 })); for (const t of w.ting) t.laast = 1; return { w, y, X, del: b, hm, under: y - hm - 2 * r0 - sok };
+  if (r.Y.length) b.vri = r.Y.map(l => ({ x: X(l.x) - b.x, y: y - .5 * hVed(P, l.x) - b.y, M: l.M, w: hm * .45 })); for (const t of w.ting) t.laast = 1; return { w, y, X, del: b, hm, under: y - hm - 2 * r0 - sok, stotter: r.fast ? [] : [['A', o.a], ['B', o.c]].map(([n, x]) => [n, X(x), y - hVed(P, x) - 2 * r0 - sok / 2]) };
 }
 // Lasten legges rolig på: tyngden i verdenen vokser, og momentene med den. f = 1 er lasten i oppgaven
 export function last(w, del, f, pl) { w.g = g * f; w.pw.setGravity(pl.Vec2(0, -w.g * w.S)); for (const t of w.ting) if (t.dyn) t.pb.setAwake(true); if (del?.vri) for (const v of del.vri) { v.M0 ??= v.M; v.M = v.M0 * f / Math.min(1, Math.max(.02, w.tid / .5)); } }

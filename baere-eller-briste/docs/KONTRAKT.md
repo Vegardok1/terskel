@@ -268,6 +268,18 @@ Sitter to bolter nærmere hverandre enn 18 % av tingen, regnes de som én innspe
 ## Avkapp mens det står
 `Runde._avkapp` følger de bitene som er sagd av etter Slipp. Henger en bit ikke lenger sammen med noe som bærer lasten (kontakt eller ledd) på .35 s, får den `avkapp`, og `w.masse()` hopper over den. `runde.kapp` er id-ene, og `spol()` tar dem ut av byggverket.
 
+## Tegn momentet (`src/moment.js`, `src/momentvis.js`)
+`oppgave(type, frø)` eller `sett(o)` (støtter og laster som i «Din egen bjelke») gir `{ o, r, K, S, topp, maks, hopp }`. `r` er `regn(o)`, `K` er knekkpunktene, og `S` er de sanne stykkene mellom dem: `{ x0, x1, q, a, b, c }` med momentet i hver ende og pilhøyden på midten (`q·l²/8`). Det du tegner, er en liste `D` med `{ a, b, c }` eller `null` per stykke.
+
+- `tolk(O, D, P)` gjør en frihåndsstrek om til rene stykker med minste kvadrater. Nesten rett blir rett, og nesten null blir null.
+- `profil(O, D)` er høyden i hvert punkt: `h = √(6 · 1,2 · |M| / (b · σ))`. Der momentet er null, blir den aldri tynnere enn 0,36 av det tykkeste, for skjærkraften skal også fram. Overgangene er myke, for et hakk samler kreftene.
+- `bord(O, P)` er verdenen, og `last(w, del, f, pl)` legger på en del av lasten ved å endre tyngden. `f = 1` er lasten i oppgaven.
+- `dom(O, D)` gir formen (0–100) og hvor mye den vil tåle. `rad(O, D)` gir høyst to råd med regnestykket fra den enden der det er kortest.
+
+Regneoppgaver som styrer seg selv, kan gi `regnO.steg(dt)` (før hvert steg i verdenen) og `regnO.knakk(e)` (første brudd).
+
+**Styrken nær en last (`world.js`):** formelen er for streng rett under en konsentrert last, så strekk der teller mindre. Det gjelder bare når trykket fra lasten er stort mot spenningen. Før gjaldt det alltid, og da tålte en utkraget bjelke med en rad lette lodd 1,7 ganger for mye.
+
 ## Lastens vei (`src/elv.js`)
 Den loddrette delen av kreftene i et stoff er et strømningsfelt: v = −σ·d, der d er retningen «ned». Likevekt sier at feltet ikke har kilder inne i stoffet, så alt som går inn under lasten, må ut i støttene. `new Elv(w, { antall, hale, terning })` leser `t.laster` og `t._s`. `kart()` finner kilder, avløp (`ut`) og overganger mellom deler, én gang per steg i verdenen. `steg(dt)` flytter dråpene, `linjer(n)` gir hele strømlinjer, og `tegn(x, sk, k, T, lys, ro, { slor, tall, tykk, n })` tegner. Med `ro` tegnes linjene stille.
 
