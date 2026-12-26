@@ -83,6 +83,11 @@ export class Bygg {
     if (o.type === 'bolt' && !o.ting) { const c = this._navet([o.x, o.y]); if (c) o = { ...o, x: c[0], y: c[1] }; const T = this.w.ting.filter(t => (t.dyn || t.type === 'fast') && t.type !== 'kasse' && t.type !== 'hjul' && this.w._b(t, o.x, o.y)), s = T.length === 1 && !T[0].laast && T[0].type === 'del' ? this.skill(T[0], [o.x, o.y], o.som) || this._navtil(T[0], [o.x, o.y]) : null; if (s) o = { ...o, ting: s, ...(s.p && { x: s.p[0], y: s.p[1], somt: 1 }) }; else if (o.fart && T.length > 1) { const D = T.filter(t => t.dyn).slice(-2).sort((a, b) => a.kg - b.kg), F = T.find(t => !t.dyn); o = { ...o, ting: D.length > 1 ? D : [D[0], F].filter(Boolean) }; } } /* motoren vrir den minste, samme vei uansett hva som ble tegnet først */ const l = this.w.join(o); if (l) { if (o.somt) l.som = 1; this._innLedd(l); tauplass(this.w); } return l; }
 
   // ---------- kutte ----------
+  // Skreller like mye av hele byggverket til det veier det det får lov til. Gir hvor mye tynnere hver strek ble, eller null
+  tynnUt(maks) {
+    const { w } = this, D = w.ting.filter(t => t.type === 'del' && !t.laast && !t.tann && !t.mat?.treg && !t.uknuselig); if (!D.length) return null; const F0 = D.map(t => w.verdensflate(t)), v = D.map(t => (t.t || w.t) * t.mat.rho), fast = w.masse() - D.reduce((s, t) => s + t.kg, 0), kg = F => F.reduce((s, q, i) => s + q.reduce((a, f) => a + G.area(f), 0) * v[i], fast), krymp = (f, d) => G.difference(f, f.flatMap(r => r.map((p, i) => [p, r[(i + 1) % r.length]]).filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-9).map(([a, b]) => G.bit(a, b, 2 * d))), w.tol * .25).filter(q => G.area(q) > 1e-9);
+    let F = F0.map(f => [f]), d = 0; for (let n = 0; n < 7 && kg(F) > maks; n++) { const om = F.reduce((s, q, i) => s + q.reduce((a, f) => a + G.perimeter(f), 0) * v[i], 0); d += Math.max((kg(F) - maks) / om * 1.01, w.bredde * 2e-6); F = F0.map(f => krymp(f, d)); if (F.some(q => q.length !== 1)) return null; /* da ville noe falt fra hverandre */ } if (kg(F) > maks || !d) return null; D.forEach((t, i) => this._bytt(t, F[i])); return 2 * d;
+  }
   smell(t) { if (this.gaar) this.w.hendelser.push({ type: 'smell', x: t.x, y: t.y, r: t.str, farge: t.farge }); this.fjern(t); }
   // linjer: veien kniven gikk. Tau og fjærer den krysset, ryker også
   kutt(kuttere, linjer = []) {

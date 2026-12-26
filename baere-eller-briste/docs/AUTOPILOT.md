@@ -55,7 +55,7 @@ Eieren: «Legge til noen flere ting for å lage ting i designdelen. Nytenkende t
 9. **Din egen bjelke, spagettibrua, marshmallowen, støtfangere og bolten ved en skjøt (3.2).** *(gjort)*
 10. **Stafetten (3.3).** Tolvte dommers forslag. *(gjort)*
 11. **Berg-og-dal-banen (3.4).** *(gjort)*
-12. **Neste, i denne rekkefølgen:** tykkelsen på hele spagettibrua på én gang (dommeren ble avvist tre ganger for et par hundre gram). «Uten bøyle» er vanskeligst, så gi et hint når man har prøvd et par ganger. Vibrasjonen på telefon må prøves på ordentlig. Skriver to maskiner framgang i nøyaktig samme øyeblikk, kan den ene måtte vente til neste gang siden åpnes før den er med (`lager.mjs` treffer på det av og til). En felles maskin for alle som har siden, hvis eieren vil dele den (lageret har allerede felles lister). Sprellemannen i flere forsøk. Lenke i stedet for kode når man deler, hvis plattformen får det til.
+12. **Neste, i denne rekkefølgen:** en egen økt for sprellemannen i flere forsøk. Vibrasjonen på telefon må prøves på ordentlig. Skriver to maskiner framgang i nøyaktig samme øyeblikk, kan den ene måtte vente til neste gang siden åpnes før den er med (`lager.mjs` treffer på det av og til). En felles maskin for alle som har siden, hvis eieren vil dele den (lageret har allerede felles lister). Sprellemannen i flere forsøk. Lenke i stedet for kode når man deler, hvis plattformen får det til.
 
 Tidligere plan (Heng den, plakat, Regn, svai, rekorder) er gjort i runde 9 og 10.
 
