@@ -308,6 +308,9 @@ En del kan ha `vri: [{ x, y, M, w }]` i egne koordinater. Det er et ytre moment 
 ## Lim inn en oppgave
 `lesBjelke(tekst)` gir `{ type, o, antatt, gjettet, ukjent, biter }`. `biter` er hele teksten delt i `[tekst, '' | 'brukt' | 'ukjent']`. Alt med tall og enhet som ikke ble brukt, er `ukjent`, og `gjettet` er setninger om det teksten ikke sa. `merk` er opplysninger, for eksempel at bjelken er speilvendt. Alt som leses, vises først som en skisse og en liste (`src/skisse.js`), og settes ikke opp før du har sagt at det stemmer. Rekkefølgen er: tverrsnitt, støtteslag, steder med navn (`rel`, `ende`), lengde, støtter, laster. Hvor en last står, regnes ut til slutt (`xAv`), når alle punktene er kjent. `test/oppgaver.json` har tekstene og fasiten. `NEI` er typene som får et nei med en grunn. Claude spørres bare når det som ble lest her, er usikkert.
 
+## Laster som ikke er like hele veien
+En fordelt last i «Din egen bjelke» er `{ q, x, x2 }`, eller `{ q, q2, x, x2 }` når den går jevnt fra `q` i `x` til `q2` i `x2`. `regn(o).D` har begge slagene som `{ q, q2, x, x2, k, Q, midt, jevn }`, der `k` er stigningen per meter, `Q` hele lasten og `midt` tyngdepunktet. På bordet blir den til en rad lodd som øker i størrelse, og hvert lodd står i tyngdepunktet av sin del. «Tegn momentet selv» er skjult når det er en trekant med, for der er diagrammet en tredjegradskurve.
+
 ## Ordboka (`src/ordbok.js`)
 `ORD` er en liste med `{ id, navn, re, t, tegn(p) }`. `t` er forklaringen (én til tre korte setninger), og `tegn` får en `Blyant` på 240 × 104 med `kropp`, `pil`, `bue`, `lodd`, `stotte`, `vegg` og `ord`, og `p.t` er sekunder. `re` er slik ordet står i løpende tekst. Uten `re` finnes ordet bare i lista.
 
