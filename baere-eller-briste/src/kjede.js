@@ -40,14 +40,16 @@ export class Kjede {
   constructor() { this.vent = null; this.n = 0; this.forst = this.sist = 0; this.front = null; this.sagt = false; }
   steg(w) {
     if (!this.vent) {
-      if (w.tid < .35) return; const S = w.S; this.vent = new Map(); let f = 0; for (const t of w.ting) if (t.dyn && !t.gruppe) { const v = t.pb.getLinearVelocity(), fart = Math.hypot(v.x, v.y) / S; if (fart < .012 * w.bredde && Math.abs(t.pb.getAngularVelocity()) < .25) this.vent.set(t, [t.x, t.y, t.a]); else if (fart > f) { f = fart; this.front = t; } } // det som alt er på vei, er det som setter det hele i gang
+      if (w.tid < .35) return; const S = w.S; this.vent = new Map(); let f = 0; for (const t of w.ting) if (t.dyn && !t.gruppe && !/^mann-/.test(t.merke || '')) { /* en sprellemann er én ting */ const v = t.pb.getLinearVelocity(), fart = Math.hypot(v.x, v.y) / S; if (fart < .012 * w.bredde && Math.abs(t.pb.getAngularVelocity()) < .25) this.vent.set(t, [t.x, t.y, t.a]); else if (fart > f) { f = fart; this.front = t; } } // det som alt er på vei, er det som setter det hele i gang
       for (const l of w.ledd) if (l.lite || l.fart) { this.vent.delete(l.a); this.vent.delete(l.b); } this.start = this.front ? 0 : null; return;
     }
     if (w.grip && this.vent.delete(w.grip.t) && this.start === null) { this.start = w.tid; this.front = w.grip.t; } // du dyttet selv
-    const d = .012 * w.bredde; for (const [t, [x, y, a]] of this.vent) if (Math.hypot(t.x - x, t.y - y) > d || Math.abs(t.a - a) > .22) { this.vent.delete(t); this.n++; this.forst ||= w.tid; this.start ??= w.tid; this.sist = w.tid; this.front = t; }
+    const d = .012 * w.bredde; for (const [t, [x, y, a]] of this.vent) if (Math.hypot(t.x - x, t.y - y) > d || Math.abs(t.a - a) > .12) { this.vent.delete(t); this.n++; this.forst ||= w.tid; this.start ??= w.tid; this.sist = w.tid; this.front = t; }
   }
   // En ekte kjede tar tid. En mur som raser i ett smell, er ikke det
   get sek() { return this.sist - (this.start || 0); }
-  get ekte() { return this.n >= 5 && this.sist - this.forst > .3; }
+  // den som satte i gang det hele, er også med i rekka
+  get antall() { return this.n + (this.front ? 1 : 0); }
+  get ekte() { return this.antall >= 5 && this.sist - this.forst > .3; }
   ferdig(w) { return this.ekte && w.tid - this.sist > 1.8; }
 }

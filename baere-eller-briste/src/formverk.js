@@ -1,6 +1,7 @@
 // Verktøyene som lager hele former for deg: bue, fri form, fagverk, skrift, runde hjørner og mønster.
 // Hvert verktøy har ned, flytt, opp og tegn, og låner magneten og målene av Verktoy (v). Geometrien ligger i lag.js.
 import { klokkeform } from './kjede.js';
+import { omriss as mannomriss, gulv } from './mann.js';
 import * as G from './geom.js';
 import * as L from './lag.js';
 import { stabel, vederlag, kasse, hengebru } from './stable.js';
@@ -129,6 +130,13 @@ export const NYE = {
     _pos(v, p) { return [p.x, Math.max(p.y, v.underlag({ x: p.x, y: p.y - .029, alt: p.alt }) + .0292)]; },
     opp(v) { v.app.settEgg(...this._pos(v, v.a)); return null; },
     tegn(v, x, T) { const p = v.a || v.svev; if (!p || (!v.a && v.app.modus !== 'bygger')) return; const [X0, Y0] = this._pos(v, p); x.beginPath(); vei(v, x, G.egg(X0, Y0)); x.fillStyle = 'rgba(246,220,192,.8)'; x.fill(); x.strokeStyle = T.na; x.lineWidth = 1.5; x.stroke(); const [u, w] = X(v, [X0 + .03, Y0]); v.app.lapp({ sx: u, sy: w, beroring: p.beroring }, ['60 g'], false, true); },
+  },
+  // Han stilles på det som er under
+  mann: {
+    ned(v, p) { v.a = v.b = p; return true; }, flytt(v, p) { v.a = v.b = p; },
+    _pos(v, p) { const h = v.app.mannhoyde; const y = p.y - h * .5, u = p.alt ? -1e9 : gulv(v.w, p.x, p.y) + v.w.bredde * 2e-4; return [p.x, y < u + h * .55 ? u : y, h]; }, // nær nok bordet stiller han seg på det
+    opp(v) { v.app.settMann(...this._pos(v, v.a)); return null; },
+    tegn(v, x, T) { const p = v.a || v.svev; if (!p || (!v.a && v.app.modus !== 'bygger')) return; for (const f of mannomriss(...this._pos(v, p))) { x.beginPath(); vei(v, x, f); x.fillStyle = 'rgba(214,92,70,.55)'; x.fill(); x.strokeStyle = T.na; x.lineWidth = 1.25; x.stroke(); } },
   },
   // Noe å sikte på
   klokke: {

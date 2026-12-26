@@ -16,6 +16,8 @@ const NAIV = {
   'bordet-rister': { 'smal søyle': [del(boks(-.03, 0, .03, .3))] },
   'bokhylla': { 'bare la den stå': [start('bokhylla')].map(f => del(f)) },
   'hoyhuset': { 'smalt tårn uten bolter': [del(boks(-.7, 0, .7, 8))] },
+  'krasjtesten': { 'uten noe': [] , 'en kort gummikloss': [[del(boks(-.735, .33, -.68, .4), { mat: 'gummi' })], [feste(-.735, .36)]] },
+  'leddet': { 'en planke som er for kort': [del(boks(-.5, .6302, -.2, .642))], 'bare en kloss på hylla': [del(boks(.11, .5202, .18, .6))] },
   'over-gapet': { 'altfor tynn strek': [del(strek(.004, [-.12, .028], [.12, .028]))], 'når ikke over': [del(boks(-.09, 0, .09, .03))] },
   'fire-ganger': { 'streken fra forrige oppdrag': [del(strek(.006, [-.115, .045], [.115, .045]))] },
   'svart': { 'bare et tynt bord': [del(uten(start('svart'), boks(-.7, -.01, .7, .42)))], 'for lite skåret': [del(uten(start('svart'), boks(-.2, .1, .2, .3)))] },
@@ -37,7 +39,7 @@ const NAIV = {
   'storebrua': { 'bare et dekke': [del(boks(-9.9, -.9, 9.9, -.06))] },
 };
 
-if (!bare) ok('16–36 oppdrag', OPPDRAG.length >= 16 && OPPDRAG.length <= 36, OPPDRAG.length); ok('ulike id-er', new Set(OPPDRAG.map(o => o.id)).size === OPPDRAG.length);
+if (!bare) ok('16–48 oppdrag', OPPDRAG.length >= 16 && OPPDRAG.length <= 48, OPPDRAG.length); ok('ulike id-er', new Set(OPPDRAG.map(o => o.id)).size === OPPDRAG.length);
 for (const o of OPPDRAG) {
   if (bare && !bare.includes(o.id)) continue; const n = o.navn, F0 = feil, s = sjekk(o); ok(`${n}: kontrollen godtar`, s === null, s);
   const setn = t => t.split(/[.!?](?:\s|$)/).filter(x => x.trim()).length; ok(`${n}: høyst to setninger, og én i forklaringen`, setn(o.tekst) <= 2 && setn(o.laer) === 1 && o.hint.length > 0 && !/\bai\b/i.test(o.tekst)); ok(`${n}: tåler JSON`, JSON.stringify(JSON.parse(JSON.stringify(o))) === JSON.stringify(o));

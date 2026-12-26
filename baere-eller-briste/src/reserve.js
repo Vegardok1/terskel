@@ -1,5 +1,6 @@
 // Reserver, så appen alltid går: en enkel tegner uten WebGL, små bilder av en scene, og tomme utgaver av det som er valgfritt.
 import { skala, slipper } from './optics.js';
+import { FARGE as MANNFARGE, tegn as tegnMenn } from './mann.js';
 import { utnyttelse } from './materials.js';
 import { principal } from './fem.js';
 
@@ -32,8 +33,9 @@ export function mini(c, w, { ramme, lys = false, sone = null } = {}) {
   const x = c.getContext('2d'), B = c.width, H = c.height, r = ramme || [-w.bredde / 2, -w.bredde * .1, w.bredde / 2, w.bredde * .5], k = Math.min(B * .86 / (r[2] - r[0]), H * .8 / (r[3] - r[1])), cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, B, H);
   const X = (a, b) => [B / 2 + (a - cx) * k, H / 2 - (b - cy) * k], e = B / 160; x.lineJoin = 'round';
   if (sone) { const [a, b] = X(sone[0], sone[3]), [q, s] = X(sone[2], sone[1]); x.setLineDash([3 * e, 3 * e]); x.lineWidth = e; x.strokeStyle = lys ? 'rgba(40,30,10,.3)' : 'rgba(255,230,190,.28)'; x.strokeRect(a, b, q - a, s - b); x.setLineDash([]); }
-  for (const t of w.ting) { x.beginPath(); for (const ring of w.verdensflate(t)) { ring.forEach((p, i) => { const q = X(...p); i ? x.lineTo(...q) : x.moveTo(...q); }); x.closePath(); } const del = t.type === 'del'; x.fillStyle = t.type === 'fast' ? (lys ? '#8b867d' : '#4a453e') : del ? (lys ? 'rgba(120,150,165,.35)' : 'rgba(210,228,235,.22)') : t.type === 'hjul' ? (lys ? '#2a2722' : '#8d8474') : '#d09a3a'; x.fill('evenodd'); if (del) { x.lineWidth = 1.1 * e; x.strokeStyle = lys ? '#43535c' : '#cfe0e6'; x.stroke(); } }
-  x.strokeStyle = lys ? '#7a5d22' : '#c8a35c'; x.lineWidth = 1.4 * e; for (const l of w.ledd) { x.beginPath(); if (l.type === 'tau') { x.moveTo(...X(...w._ver(l.a, l.la))); x.lineTo(...X(...w._ver(l.b, l.lb))); } else x.arc(...X(l.x, l.y), 2.2 * e, 0, 7); x.stroke(); }
+  for (const t of w.ting) { x.beginPath(); for (const ring of w.verdensflate(t)) { ring.forEach((p, i) => { const q = X(...p); i ? x.lineTo(...q) : x.moveTo(...q); }); x.closePath(); } const del = t.type === 'del'; x.fillStyle = t.mat?.id === 'leke' ? MANNFARGE[t.merke] : t.type === 'fast' ? (lys ? '#8b867d' : '#4a453e') : del ? (lys ? 'rgba(120,150,165,.35)' : 'rgba(210,228,235,.22)') : t.type === 'hjul' ? (lys ? '#2a2722' : '#8d8474') : '#d09a3a'; x.fill('evenodd'); if (del && t.mat?.id !== 'leke') { x.lineWidth = 1.1 * e; x.strokeStyle = lys ? '#43535c' : '#cfe0e6'; x.stroke(); } }
+  x.strokeStyle = lys ? '#7a5d22' : '#c8a35c'; x.lineWidth = 1.4 * e; for (const l of w.ledd) { x.beginPath(); if (l.type === 'tau') { x.moveTo(...X(...w._ver(l.a, l.la))); x.lineTo(...X(...w._ver(l.b, l.lb))); } else if (!l.lite) x.arc(...X(l.x, l.y), 2.2 * e, 0, 7); x.stroke(); }
+  tegnMenn(x, w, X, k, true);
 }
 
 // ---------- tomme utgaver ----------

@@ -4,8 +4,8 @@ Tegn hva som helst. Slipp det. Se kreftene inni som farger, og finn ut om det b�
 
 Fargene er de samme som ingeniører får når de legger klar plast mellom to polarisasjonsfiltre: svart betyr at stoffet ikke gjør noe, og tette striper betyr at det snart ryker. Skjær bort det svarte, og se hvor lett du kan få det.
 
-- **35 oppdrag** og ett nytt hver dag
-- **Duell:** to byggherrer, samme brett, like mye å bygge med og 45 sekunder hver. Så blir loddene tyngre, eller bakken rister, til en av dem mister loddet. Mot en venn på samme skjerm, mot maskinen, som blir flinkere hver gang du slår den, eller mot noen et helt annet sted: det du bygde, blir en kort kode de kan bygge mot
+- **37 oppdrag** og ett nytt hver dag
+- **Duell:** to byggherrer, samme brett, like mye å bygge med og 45 sekunder hver. Så blir lasten tyngre, bakken rister, eller det faller kuler på taket, til en av dem mister lasten eller egget. Fem brett: brua, huset over egget, tårnet, lenka og glassbrua, og tre av dem hver gang. Mot en venn på samme skjerm, mot maskinen, som blir flinkere hver gang du slår den, eller mot noen et helt annet sted: det du bygde, blir en kort kode de kan bygge mot
 - **Verktøy som lager for deg:** tegn en skjev bue og få en perfekt, dra ut et helt fagverk, skriv et ord som blir til en bru, rund av skarpe hjørner, og fyll en del med bikube, svamp eller et mønster som er tettest der det trengs mest, som inni et bein
 - **Maskiner:** motorer, fjærer og tannhjul med ekte tannform, og en penn som tegner veien et punkt går. Et strandbeist på 40 deler går av seg selv, med spenningen i hvert ledd regnet ut mens det går
 - **Vind og vann:** luft eller vann strømmer rundt det du har bygd, med virvler du kan se, og dytter på det. En bru med feil kant begynner å danse, som Tacoma Narrows gjorde i 1940
@@ -23,6 +23,7 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Kraftkjeder:** klem på en kasse med skiver og se kraften gå gjennom haugen som lyn, slik man først så det i gjennomsiktig plast og polarisert lys
 - **Kjedereaksjoner:** ei kule som velter dominobrikker som dytter ei kule som treffer en vippe som ringer i ei klokke som slipper løs fem ballonger. Kameraet følger med, og appen teller hvor mange ting du klarer å få i gang etter hverandre i dine egne
 - **Klokke:** heng den opp der du vil, og bygg noe som treffer den
+- **Sprellemannen:** en trefigur med ledd og en måler i brystet. Sett ham i det du bygger, og se hvor mange g han kjenner når det stopper. I «Krasjtesten» ruller vogna hans rett i veggen, og resten er opp til deg
 - **Bolter som forstår:** det du tegner oppå hverandre, limes sammen, og en bolt skiller det igjen der det skal svinge. To sirkler, en boks og en motor midt i hjulet er en bil som kjører
 - **Verktøykassa:** alle måtene å tegne på, med en liten tegning som beveger seg og én setning om hver
 - **Fri benk** fra lommestørrelse til bru på 60 meter, ti materialer fra isopor til stål, fire tyngdekrefter

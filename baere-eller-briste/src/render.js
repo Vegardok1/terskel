@@ -1,5 +1,6 @@
 // Tegningen: et lysbord med polarisasjonsfilter, i sanntid med WebGL2.
 // Spenningen lastes opp som tall og blir til farge først i hver piksel, så stripene er skarpe uansett zoom.
+import { FARGE as MANNFARGE } from './mann.js';
 import earcut from '../lib/earcut.js';
 import { GLSL, PROVER, RADER, KURVE, NMAX, tabell, skala, slipper, farge, srgb, hexLin } from './optics.js';
 import { utnyttelse } from './materials.js';
@@ -9,7 +10,7 @@ import { vekt, kraft, glatting, glatt, forflytt } from './lines.js';
 const RUTE = 1024; // bredden på teksturene som holder tallene per punkt
 const LAV = 3, LAV2 = 6; // css-piksler per piksel i det lille bildet som blir til skinn og skygger
 const SLAG = { akryl: 0, glass: 1, pla: 2, gran: 3, betong: 4, staal: 5, is: 6, pepperkake: 7, isopor: 8 };
-const FAST = 0, LODD = 1, KULE = 2, KASSE = 3, HJUL = 4, BLOKK = 5, STANG = 6, MAGNET = 7, BALLONG = 8, EGG = 9;
+const FAST = 0, LODD = 1, KULE = 2, KASSE = 3, HJUL = 4, BLOKK = 5, STANG = 6, MAGNET = 7, BALLONG = 8, EGG = 9, LEKE = 10;
 const TEGN = '0123456789,.-+kgNMtPam%'; // tegnene som kan graveres
 const klem = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -175,6 +176,8 @@ void main() {
     o = vec2(-q.y, q.x + .50); vec2 h = o - vec2(0., .092), b = o + vec2(0., .092); float ss = min(max(abs(length(h) - .104) - .036, min(h.x, -h.y)), max(abs(length(b) - .104) - .036, min(-b.x, b.y))); c = mix(c, vec3(.05, .055, .06), dekk(ss)); c = c * k + glo * .16;
   } else if (uSlag == ${EGG}) { // et eggeskall er ikke gjennomsiktig, så her får du ingen farger
     vec2 q = p / uA.x, w = vec2(uPos.z * q.x - uPos.w * q.y, uPos.w * q.x + uPos.z * q.y); float z = sqrt(max(.04, 1. - dot(q * vec2(1.28, 1.), q * vec2(1.28, 1.)))), ly = dot(normalize(vec3(w * vec2(1.28, 1.), z)), normalize(vec3(-.42, .62, .66))), n = texture(uStoy, p * uMal.x * 3.).b; c = vec3(.86, .60, .38) * (.16 + .78 * max(ly, 0.)) + vec3(1., .94, .86) * .22 * pow(max(ly, 0.), 9.); c *= 1. - .16 * ned(.02, .09, n); c = c * mix(.92, 1.15, L) + glo * .1;
+  } else if (uSlag == ${LEKE}) { // malt tre
+    float n = texture(uStoy, p * uMal.x * .8).g - .5; c = uA.yzw * (.50 + .10 * n) * mix(1., 1.35, L) * (.8 + .25 * k) + glo * .08;
   } else if (uSlag == ${BALLONG}) { // tynt, farget gummi med lyset bak
     vec2 q = p / uA.x, w = vec2(uPos.z * q.x - uPos.w * q.y, uPos.w * q.x + uPos.z * q.y); float rr = min(dot(q, q), .9999), z = sqrt(1. - rr); vec3 f = vec3(uA.y, uA.z, uA.w); float tykk = 1. / max(z, .16); vec3 gj = pow(f, vec3(.42 * tykk + .30));
     c = gj * mix(.50, .92, L) * (.72 + .28 * w.y) + f * .16 * (1. - z); c += vec3(1., .96, .9) * .62 * ned(.05, 1., length((w - vec2(-.38, .46)) * mat2(.80, -.60, .60, .80) * vec2(3.4, 6.2))); c += gj * .30 * smoothstep(.72, .98, sqrt(rr)) * max(0., dot(w, vec2(.5, -.85))); ut = ferdig(uLys.w > .5 ? mix(c, dot(c, LUM) * NA * 2.2, .25 + .65 * L) : c, mix(.74, .97, smoothstep(.55, 1., rr))); return;
@@ -369,7 +372,7 @@ export class Render {
     // Finn det som synes, last opp nye tall, og legg klar tekst
     const synes = (x, y, R) => Math.abs(x - cx) < B / 2 / k + R + 30 / k && Math.abs(y - cy) < H / 2 / k + R + 30 / k, liste = [], varsel = [];
     for (const t of w.ting) {
-      const v = t.vis, x = t.x + (v?.x || 0), y = t.y + (v?.y || 0), a = t.a + (v?.a || 0), del = t.type === 'del' && t.mat.id !== 'egg'; if (del && !(t.fem && t.s)) continue; const f = del ? this._delform(t.fem) : this._form(t.flate); if (!synes(x, y, f.R * 1.1) && t.type !== 'presse') continue; const q = { t, f, x, y, a, c: Math.cos(a), s: Math.sin(a), T0: this.dyn.tekst.n };
+      const v = t.vis, x = t.x + (v?.x || 0), y = t.y + (v?.y || 0), a = t.a + (v?.a || 0), del = t.type === 'del' && !t.mat.skjult; if (del && !(t.fem && t.s)) continue; const f = del ? this._delform(t.fem) : this._form(t.flate); if (!synes(x, y, f.R * 1.1) && t.type !== 'presse') continue; const q = { t, f, x, y, a, c: Math.cos(a), s: Math.sin(a), T0: this.dyn.tekst.n };
       if (del) { if (t.bruk > .85 && !w.uknuselig) varsel.push(q); }
       else if (t.type === 'lodd') { const r = t.str || f.R / 1.2, s = vekt(t.kg), h = Math.min(r * .50, r * 1.42 / (s.length * this._tegn.adv)); this._skriv(s, x + .40 * r * q.s, y - .40 * r * q.c, h, a); q.r = r; f.prof ||= profil(t.flate[0], r); }
       else if (t.mag || t.loft) q.r = t.str;
@@ -379,7 +382,7 @@ export class Render {
       q.T1 = this.dyn.tekst.n; liste.push(q);
     }
     // Nye tall for delene, høyst 4 ms per bilde. Er det for mange, får resten sine i neste bilde.
-    this._frist = performance.now() + 4; for (let i = 0, d = liste.filter(q => q.t.type === 'del' && q.t.mat.id !== 'egg'), n = d.length; i < n; i++) { const q = d[(i + this.bilde * 17) % n]; q.tall = this._tall(q.t); }
+    this._frist = performance.now() + 4; for (let i = 0, d = liste.filter(q => q.t.type === 'del' && !q.t.mat.skjult), n = d.length; i < n; i++) { const q = d[(i + this.bilde * 17) % n]; q.tall = this._tall(q.t); }
     this._smaating(w, view, o, varsel, { lys, L, tid, bredde }); const T2 = this.T2; for (const n in this.dyn) this._send(n);
 
     // 1 Alt i et lite bilde, gjort uskarpt to ganger: det blir skinnet og skyggene på bordet
@@ -404,7 +407,8 @@ export class Render {
         gl.uniform4f(u.uPos, q.x, q.y, q.c, q.s); gl.uniform1f(u.uG, t.ganger ?? 1); gl.uniform4f(u.uMat, m.orden / ref, m.klar, SLAG[m.id] ?? 0, 0); gl.uniform4f(u.uGrense, 1 / m.ft, 1 / m.fc, m.fy ? 1 / m.fy : 0, 1 / ref); gl.uniform4f(u.uRot, Math.cos(2 * q.a), Math.sin(2 * q.a), ...(t.aare || f.aare)); gl.uniform3f(u.uFarge, ...s.f); gl.bindVertexArray(f.fyll.vao); gl.drawElements(gl.TRIANGLES, f.fyll.n, f.fyll.t, 0);
         if (!lite) kant(f, q, s.br, 0, s.k, true, null, s.sk); continue;
       }
-      if (t.type === 'del') { fast(f, q, EGG, [.031]); if (!lite) kant(f, q, 1.4, 1, [.75, .58, .42]); }
+      if (t.type === 'del' && t.mat.id === 'leke') { const c = hexLin(MANNFARGE[t.merke] || t.mat.farge); fast(f, q, LEKE, [0, ...c]); if (!lite) kant(f, q, 2.2, 1, c.map(v => .10 + .85 * v)); }
+      else if (t.type === 'del') { fast(f, q, EGG, [.031]); if (!lite) kant(f, q, 1.4, 1, [.75, .58, .42]); }
       else if (t.type === 'fast') { fast(f, q, FAST, [hs, klem(10 / (hs * k) * -2 + 3, 0, 1)]); if (!lite) kant(f, q, 4.2, 1, GR); }
       else if (t.type === 'lodd') { fast(f, q, LODD, [q.r]); if (!lite) kant(f, q, 2.6, 1, ME); }
       else if (t.mag) { fast(f, q, MAGNET, [q.r]); if (!lite) kant(f, q, 1.6, 1, [.5, .5, .52]); }

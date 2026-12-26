@@ -188,6 +188,7 @@ Når `Bygg.leggTil` smelter noe sammen, husker delen formene den ble tegnet av (
 ## `src/duell.js` og `src/duellspill.js`
 `BRETT` er brettene, `brett(id, frø)` gir et vanlig oppdragsobjekt (`o`) og de to byggeområdene (`soner`). Venstre side er en nøyaktig, flyttet kopi av høyre, ikke et speilbilde, for da får de samme trekantnett og samme bru tåler like mye på begge sider. `maskin(id, P, nivå, side)` er flatene maskinen tegner. `Kamp` er dommeren: `steg(h)` etter hvert `w.step`, `brudd(e)` for hvert brudd, og `ut[side] = { verdi, hvorfor }` når en side har tapt. Den vet ikke noe om skjermen.
 En sprekk er ikke et tap i seg selv. Det er loddet som avgjør, men faller det innen halvannet sekund etter sprekken, er det verdien da den sprakk som teller. Det står en vegg i midten, så det den ene mister, ikke river ned den andre. En utfordring er `{ duell: { id, fro, navn, verdi }, scene }` og går gjennom `tilKode`/`fraKode`; `motstander(r)` gjør den til flater på høyre side.
+Hvert brett i `BRETT` har `prove`: `last` (lasten vokser), `skjelv` (bakken rister) eller `kule` (ei kule faller på taket hvert halvannet sekund, 1,4 ganger så tung hver gang). På «Egget» står et egg i et fast eggeglass, og den hvis egg ryker, har tapt. `ting`, `tapt` og `tall` er navnet i setninger, teksten når man taper, og hvor tallet står på brettet. En duell tar tre av de fem i `REKKE`, og `innst.duellbrett` husker hvor den neste begynner.
 `Duell` i `duellspill.js` er turene, klokka og maskinen som bygger. `app.duell` er satt mens den varer, og `_nyScene` rydder den vekk. Den andres deler er `laast` mens du bygger, så de kan ikke sages i, og de teller ikke i vekten din.
 
 ## Mykt mot hardt
@@ -201,3 +202,6 @@ En sprekk er ikke et tap i seg selv. Det er loddet som avgjør, men faller det i
 
 ## `src/byggefilm.js`
 `byggefilm(app, lagre)` spiller av angrehistorien (`steg(S)`, uten like steg) med `S._bruk`, og slipper til slutt. `app.bf` er satt mens den går, og et trykk eller en tast stopper den. `opptak(app, tittel)` tar opp bordet og det som er tegnet utenpå, og gir `{ blob, navn }`.
+
+## `src/mann.js`
+Sprellemannen er seks deler av materialet `leke` og fem bolter. `leke` er `skjult` (kan ikke velges, teller ikke i vekta, ingen farger) og har `treg`: `join` gir en bolt mellom to slike deler litt friksjon, så han står til noe dytter ham. Delene kjennes på `merke` (`mann`, `mann-hode`, `mann-arm`, `mann-bein`). Saga biter ikke på ham, og sletter du en arm, går hele mannen. `maal(w)` gir støtene siden sist: fartsendringen i brystet over en sekstidel, med tyngden lagt til, så 1 g er å stå stille. `t._maaler.storst` er det verste så langt. `tegn` maler ansikt, lue, knapper og støvler oppå, og ansiktet skifter når han faller og når det smalt. `krasjscene()` er både forsøket og oppdraget. Målet `{ type: 'mykt', merke, g, sek }` krever at han aldri kjenner mer enn `g`, og `poeng: 'g'` gir stjerner etter hvor mykt det var.

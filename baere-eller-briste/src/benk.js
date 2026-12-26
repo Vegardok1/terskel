@@ -1,4 +1,5 @@
 // Scenene appen selv har med: åpningsbildet, den tomme benken i fire størrelser, og prøvebenken med ferdige forsøk.
+import { krasj } from './mann.js';
 import { magnetkg } from './magnet.js';
 import { FARGER } from './ballong.js';
 import { kjedereaksjon } from './kjede.js';
@@ -104,6 +105,7 @@ function drage() {
   let f = d, p = R(C / 2, 0); for (let i = 0; i < 22; i++) { const q = [p[0] + .05, p[1] - .004], h = w.add({ type: 'del', flate: G.bit(p, q, .0085), mat: 'isopor' }); w.join({ type: 'bolt', lite: 1, x: p[0], y: p[1], ting: [f, h] }); f = h; p = q; } w.vind = { stoff: 'luft', fart: 5 }; return w;
 }
 export const FORSOK = [
+  { id: 'krasj', navn: 'Krasjtesten', tekst: 'Sprellemannen ruller rett i veggen, og måleren i brystet sier hvor hardt det var. Bygg en støtfanger foran på bilen, og prøv igjen.', ramme: [-1.3, -.08, 1.3, 1.06], lag: () => krasj(World) },
   { id: 'kjede', navn: 'Kjedereaksjonen', tekst: 'Ei kule setter i gang atten ting etter hverandre. Lag din egen: velter du fem ting eller flere på rad, teller appen dem.', ramme: [-1.22, -.04, 1.24, 1.27], kamera: true, lag: () => kjedereaksjon() },
   { id: 'svev', navn: 'Svev', tekst: 'Tre klosser med hver sin magnet, og ingen av dem rører hverandre. Dytt den øverste ned og slipp, eller sett et tyngre lodd på.', ramme: [-.34, -.02, .34, .56], lag: () => svev() },
   { id: 'ballong', navn: 'Til værs', tekst: 'Et trehus på 27 gram i en snor. Kutt snora med saga, så flyr det. Stikk hull på én og én ballong for å lande.', ramme: [-.6, -.02, .6, 1.36], lag: () => tilVaers() },

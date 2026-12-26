@@ -41,7 +41,7 @@ export class Bygg {
     if (o.sone) deler = deler.flatMap(d => G.intersection(d, [G.rect((o.sone[0] + o.sone[2]) / 2, (o.sone[1] + o.sone[3]) / 2, o.sone[2] - o.sone[0], o.sone[3] - o.sone[1])], tol));
     // Der det alt står noe annet, blir det ikke mer stoff
     const like = t => t.type === 'del' && !t.laast && !o.fast && t.mat.id === o.mat && Math.abs(t.t - (o.t || w.t)) < 1e-9;
-    const hindre = w.ting.filter(t => t.type === 'fast' || (t.type !== 'presse' && !o.egen && !like(t))), min = (w.bredde * .0035) ** 2;
+    const hindre = w.ting.filter(t => t.type === 'fast' || (t.type !== 'presse' && !o.egen && !like(t)) || (t.laast && t.mat?.skjult)), min = (w.bredde * .0035) ** 2;
     if (hindre.length) deler = deler.flatMap(d => { const b = boks(d), h = hindre.map(t => w.verdensflate(t)).filter(f => naer(b, boks(f), 0)); return h.length ? G.difference(d, h, tol) : [d]; });
     deler = deler.filter(d => G.area(d) > min);
     for (let d of deler) {
@@ -85,7 +85,7 @@ export class Bygg {
     const { w } = this, B = kuttere.map(boks); let n = 0, stk = 0; for (const l of [...w.ledd]) if (l.type === 'tau' && !l.laast) { const T = tauvei(w, l); if (linjer.some(L => L.some((p, i) => i && T.some((q, j) => j && krysser(L[i - 1], p, T[j - 1], q))))) { this.fjern(l); n++; } }
     for (const t of w.ting.filter(t => t.loft)) if (linjer.some(L => L.some((p, i) => i && G.segDist(t.x, t.y, ...L[i - 1], ...p) < t.str))) { this.smell(t); n++; }
     for (const t of [...w.ting]) {
-      if ((t.type !== 'del' && t.type !== 'fast') || t.laast) continue; const f = w.verdensflate(t), b = boks(f), k = kuttere.filter((_, i) => naer(b, B[i], 0)); if (!k.length) continue;
+      if ((t.type !== 'del' && t.type !== 'fast') || t.laast || t.mat?.treg /* sprellemannen er malt tre, og saga biter ikke på ham */) continue; const f = w.verdensflate(t), b = boks(f), k = kuttere.filter((_, i) => naer(b, B[i], 0)); if (!k.length) continue;
       const for_ = G.area(f), nye = G.difference(f, k, w.tol), etter = nye.reduce((s, q) => s + G.area(q), 0); if (for_ - etter < w.tol * w.tol * 4) continue; n++;
       if (t.type === 'del') stk += this._bytt(t, nye).length; else { w.remove(t); this._ut(t.id); for (const q of nye) if (G.area(q) > (w.bredde * .0035) ** 2) { const a = w.add({ type: 'fast', flate: q }); if (a) this._inn(a, { type: 'fast', flate: q }); } }
     }
@@ -117,7 +117,7 @@ export class Bygg {
   _bytt(t, flater) { const { w } = this, gml = t.former && flater.length ? this._formene(t) : null, l0 = w._ver(t, [0, 0]), g = { id: t.id, x: l0[0], y: l0[1], a: t.a }, nye = w.edit(t, flater).filter(Boolean); if (nye.length) { const stor = nye.reduce((a, b) => (b.areal > a.areal ? b : a)); for (const k of ['merke', 'navn', 'uknuselig']) if (t[k] && !stor[k]) stor[k] = t[k]; } this._arv(g, nye); this._byttI(g, nye); if (gml) for (const n of nye) if (n.type === 'del') { const b = boks(w.verdensflate(n)), F = gml.filter(q => naer(boks(q), b, 0)); /* bare boksene her, for saga kutter mange ganger i sekundet. skille() regner nøyaktig */ if (F.length > 1) this._minnFormer(n, F); } return nye; }
 
   // ---------- fjerne og flytte ----------
-  fjern(x) { const { w } = this; if (w.ledd.includes(x)) { const i = this._finnLedd(x); w.remove(x); if (i >= 0) this.bygg.ledd.splice(i, 1); return; } w.remove(x); this._ut(x.gruppe || x.id); }
+  fjern(x) { const { w } = this; if (x.mat?.treg) { for (const t of this.sammen(x)) if (t.mat?.treg) { w.remove(t); this._ut(t.id); } return; } /* hele mannen, ikke bare armen */ if (w.ledd.includes(x)) { const i = this._finnLedd(x); w.remove(x); if (i >= 0) this.bygg.ledd.splice(i, 1); return; } w.remove(x); this._ut(x.gruppe || x.id); }
   // Alt som henger fast i tingen med bolter og fester
   sammen(t) { const s = new Set([t]); for (let n = 0; n !== s.size;) { n = s.size; for (const l of this.w.ledd) if (l.type !== 'tau' && l.b && !l.laast) for (const [p, q] of [[l.a, l.b], [l.b, l.a]]) if (s.has(p) && !q.laast && q.type !== 'fast') s.add(q); } if (t.gruppe) for (const q of this.w.ting) if (q.gruppe === t.gruppe) s.add(q); return s; }
   flytt(ting, dx, dy, da = 0, p = [0, 0]) {
@@ -132,7 +132,7 @@ export class Bygg {
     const b = this.bygg; this.w = World.load(j); this.bygg = b; tauplass(this.w); return [...ids].map(i => this.w.ting.find(t => t.id === i)).filter(Boolean);
   }
   kopier(ting, dx, dy, da = 0, p = [0, 0]) {
-    const fl = (x, y) => { const q = rot(da, x - p[0], y - p[1]); return [p[0] + q[0] + dx, p[1] + q[1] + dy]; }, j = this.w.save(), ids = new Set([...ting].map(t => t.gruppe || t.id)), nye = new Map(), ut = []; for (const o of j.ting) if (ids.has(o.id)) { const { id, laast, merke, ...r } = o; const [x, y] = fl(o.x, o.y), n = { ...r, x, y, ...(da && { a: (o.a || 0) + da }) }, t = this.w.add(n); if (t) { nye.set(id, t); ut.push(t); this._innDel(t, n); } }
+    const fl = (x, y) => { const q = rot(da, x - p[0], y - p[1]); return [p[0] + q[0] + dx, p[1] + q[1] + dy]; }, j = this.w.save(), ids = new Set([...ting].map(t => t.gruppe || t.id)), nye = new Map(), ut = []; for (const o of j.ting) if (ids.has(o.id)) { const { id, laast, merke: m0, ...r } = o; if (m0 === 'klokke' || /^mann/.test(m0 || '')) r.merke = m0; /* en kopi av ei klokke skal også ringe */ const [x, y] = fl(o.x, o.y), n = { ...r, x, y, ...(da && { a: (o.a || 0) + da }) }, t = this.w.add(n); if (t) { if (r.merke) t.merke = r.merke; nye.set(id, t); ut.push(t); this._innDel(t, n); } }
     for (const l of j.ledd) if (l.type !== 'tau' && nye.has(l.ai) && (!l.bi || nye.has(l.bi))) { const [x, y] = fl(l.x, l.y), n = this.w.join({ type: l.type, x, y, ting: [nye.get(l.ai), nye.get(l.bi)].filter(Boolean), lite: l.lite, fart: l.fart, maks: l.maks }); if (n) this._innLedd(n); } return ut;
   }
 

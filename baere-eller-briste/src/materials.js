@@ -10,6 +10,8 @@ export const MATERIALER = {
   pepperkake: { id: 'pepperkake', navn: 'Pepperkake', E: .6e9, nu: .3, rho: 650, ft: .9e6, fc: 3e6, Kc: .08e6, mu: .7, sprett: .05, farge: '#b8713a', klar: .35, orden: 4, sprutt: .5, ujevn: .4, lyd: 'kjeks', kilde: 'Anslag fra målinger på tørr kjeks' },
   isopor: { id: 'isopor', navn: 'Isopor', E: 6e6, nu: .1, rho: 20, ft: .25e6, fc: .14e6, Kc: 6e4, mu: .5, sprett: .25, farge: '#f2f5f8', klar: .22, orden: 3, sprutt: .35, ujevn: .06, lyd: 'gran', kilde: 'EPS 100, vanlig hvit isopor på 20 kg/m³' },
   gummi: { id: 'gummi', navn: 'Gummi', E: 4e6, nu: .47, rho: 1080, ft: 12e6, fc: 40e6, Kc: 4e5, mu: 1, sprett: .78, farge: '#e8b45c', klar: 1, orden: 90, sprutt: 0, ujevn: .05, lyd: 'gummi', kilde: 'Klar polyuretan, den som brukes til å vise spenninger i undervisning' },
+  // Malt tre til sprellemannen. treg: hvor stive leddene er, målt mot tyngden
+  leke: { id: 'leke', navn: 'Sprellemann', skjult: 1, treg: .11, E: 9e9, nu: .35, rho: 620, ft: 1e12, fc: 1e12, Kc: 1e12, mu: .55, sprett: .12, farge: '#c4311f', klar: .05, orden: 1, sprutt: 0, ujevn: .1, lyd: 'tre', kilde: 'Bjørk, og for sterk til å ryke' },
   // Et rått egg, regnet som én myk skive. Tallene er valgt så det tåler et fall på noen centimeter, slik et ekte egg gjør
   egg: { id: 'egg', navn: 'Egg', skjult: 1, rykk: 34 /* N, målt på hele egg */, E: 9e6, nu: .4, rho: 2950, ft: .03e6, fc: .25e6, mu: .35, sprett: .05, farge: '#f6dcc0', klar: .06, orden: 2.5, sprutt: .3, ujevn: .1, lyd: 'kjeks', kilde: 'Tilpasset målt fallhøyde for rå egg' },
 };
