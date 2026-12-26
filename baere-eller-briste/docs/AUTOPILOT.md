@@ -51,7 +51,8 @@ Eieren: «Legge til noen flere ting for å lage ting i designdelen. Nytenkende t
 5. **Seigt stål, Stable, Gjenta, Bygg videre (2.6)** og **Tegn med ord, Riv den (2.7).** *(gjort)*
 6. **Magneter, ballonger og egg (2.8)** og **bånd, gummi og Slipp høyere (2.9).** *(gjort)*
 7. **Duell, verktøykassa, bolter som skiller, kjedereaksjoner, klokka, filmen om hvordan det ble til, og «Med ord» på egne tegninger (3.0).** *(gjort)*
-8. **Neste, i denne rekkefølgen:** ny dommer på 3.0 med rettelsene. Flere brett i duellen. Et oppdrag der en kjede mangler ett ledd. Passasjerer i «Til værs». En lenke i stedet for en kode når man deler.
+8. **Sprellemannen, krasjtesten, to nye duellbrett og «Ett ledd mangler» (3.1).** *(gjort)*
+9. **Neste, i denne rekkefølgen:** ny dommer på 3.1, fortsatt med vekt på forståelig og moro. Egne mål i «Regn først», så en student kan skrive inn bjelken sin. Vekta i toppen skal følge med når man tegner mens det står. Sprellemannen i flere forsøk (katapult, «Til værs», strandbeistet). Breddeglideren på telefon er kuttet i høyre kant. Lenke i stedet for kode når man deler, hvis plattformen får det til.
 
 Tidligere plan (Heng den, plakat, Regn, svai, rekorder) er gjort i runde 9 og 10.
 
