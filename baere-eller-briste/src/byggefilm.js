@@ -3,11 +3,17 @@ const vent = ms => new Promise(r => setTimeout(r, ms));
 export const kanFilme = app => app.side === 'benk' && !app.regnO && !app.heng && !app.duell && !app.slanking && !app.avler && app.S.fortid.filter(e => !e.bygg).length >= 3;
 
 // Tar opp det som er på skjermen: bordet, det som er tegnet utenpå, og navnet nede i hjørnet
-export function opptak(app, tittel = '') {
-  const type = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => globalThis.MediaRecorder?.isTypeSupported?.(t)), c = document.createElement('canvas'); if (!type || !c.captureStream) return null;
-  const f = Math.min(1, 1600 / Math.max(app.c.width, app.c.height)), W = c.width = Math.round(app.c.width * f / 2) * 2, H = c.height = Math.round(app.c.height * f / 2) * 2, x = c.getContext('2d'), k = W / app.view.w, R = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 9e6 }), D = []; R.ondataavailable = e => e.data.size && D.push(e.data); const ferdig = new Promise(r => { R.onstop = r; }); let gaar = true;
-  const bilde = () => { if (!gaar) return; x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(app.c, 0, 0, W, H); x.drawImage(app.over, 0, 0, W, H); x.setTransform(k, 0, 0, k, 0, 0); const lys = app.lysbord > .2, h = H / k, b = W / k; x.textBaseline = 'alphabetic'; x.fillStyle = lys ? '#1b1813' : '#f3ecdf'; x.textAlign = 'left'; x.font = '750 20px "Schibsted Grotesk", sans-serif'; if (tittel) x.fillText(tittel, 24, h - 26); x.textAlign = 'right'; x.globalAlpha = .7; x.font = '800 15px "Schibsted Grotesk", sans-serif'; if (b > 420 || !tittel) x.fillText('Bære eller briste', b - 24, h - 26); x.globalAlpha = 1; requestAnimationFrame(bilde); }; bilde(); R.start();
-  return { async stopp() { gaar = false; if (R.state !== 'inactive') R.stop(); await ferdig; return D.length ? { blob: new Blob(D, { type: type.split(';')[0] }), navn: `slik-ble-det.${type.includes('mp4') ? 'mp4' : 'webm'}` } : null; } };
+// Med o.utsnitt blir filmen kvadratisk og viser bare den delen av bordet, og med o.lyd følger lyden med
+export function opptak(app, tittel = '', o = {}) {
+  const lyd = !!o.lyd, type = [...(lyd ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus'] : ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9']), 'video/webm'].find(t => globalThis.MediaRecorder?.isTypeSupported?.(t)), c = document.createElement('canvas'); if (!type || !c.captureStream) return null;
+  const f = Math.min(1, 1600 / Math.max(app.c.width, app.c.height)), W = c.width = o.utsnitt ? 1080 : Math.round(app.c.width * f / 2) * 2, H = c.height = o.utsnitt ? 1080 : Math.round(app.c.height * f / 2) * 2, x = c.getContext('2d'), st = c.captureStream(30); if (lyd) for (const t of o.lyd.getAudioTracks()) st.addTrack(t); const k = o.utsnitt ? 1.5 : W / app.view.w, R = new MediaRecorder(st, { mimeType: type, videoBitsPerSecond: 9e6 }), D = []; R.ondataavailable = e => e.data.size && D.push(e.data); const ferdig = new Promise(r => { R.onstop = r; }); let gaar = true;
+  const bilde = () => {
+    if (!gaar) return; const lys = app.lysbord > .2, h = H / k, b = W / k; x.setTransform(1, 0, 0, 1, 0, 0);
+    if (o.utsnitt) { const [a, q, br, ho] = o.utsnitt(), e = app.c.width / app.view.w; x.fillStyle = lys ? '#f4f0e6' : '#0d0c0a'; x.fillRect(0, 0, W, H); for (const l of [app.c, app.over]) x.drawImage(l, a * e, q * e, br * e, ho * e, 0, 0, W, H); }
+    else { x.drawImage(app.c, 0, 0, W, H); x.drawImage(app.over, 0, 0, W, H); }
+    x.setTransform(k, 0, 0, k, 0, 0); if (o.tegn) { x.save(); o.tegn(x, b, h, lys); x.restore(); } x.textBaseline = 'alphabetic'; x.fillStyle = lys ? '#1b1813' : '#f3ecdf'; x.textAlign = 'left'; x.font = '750 20px "Schibsted Grotesk", sans-serif'; if (tittel) x.fillText(tittel, 24, h - 26); x.textAlign = 'right'; x.globalAlpha = .7; x.font = '800 15px "Schibsted Grotesk", sans-serif'; if (b > 420 || !tittel) x.fillText('Bære eller briste', b - 24, o.tegn ? 38 : h - 26); x.globalAlpha = 1; requestAnimationFrame(bilde);
+  }; bilde(); R.start();
+  return { async stopp() { gaar = false; if (R.state !== 'inactive') R.stop(); await ferdig; return D.length ? { blob: new Blob(D, { type: type.split(';')[0] }), navn: `${o.navn || 'slik-ble-det'}.${type.includes('mp4') ? 'mp4' : 'webm'}` } : null; } };
 }
 
 // Stegene, uten dem der ingenting ble endret

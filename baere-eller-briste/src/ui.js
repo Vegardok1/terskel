@@ -325,7 +325,7 @@ export class Ui {
   }
   _knapper() {
     const { app } = this, g = app.modus === 'gar', S = app.S; if (this._gk !== g) { this._gk = g; this.bSlipp.querySelector('.ikon').innerHTML = ikon(g ? 'pause' : 'slipp', 18); sett(this.bSlipp.lastChild, g ? 'Pause' : 'Slipp'); } const f = app.modus === 'pause'; if (!g) sett(this.bSlipp.lastChild, app.duell?.knappetekst || (f ? 'Fortsett' : 'Slipp')); this.bSlipp.disabled = !!app.duell && !g && !app.duell.knappetekst && app.duell.fase !== 'prove';
-    this.bSpol.disabled = app.modus === 'bygger' || !!app.duell; this.bFrys.hidden = !app.kanByggeVidere(); this.bSlipp.classList.toggle('puls', app.modus === 'bygger' && !!app.oppdrag && !Object.keys(app.framgang).length && S.fortid.length > 0); this.bSakte.setAttribute('aria-pressed', app.sakte); for (const b of [this.b1, this.a1]) b.disabled = !S.fortid.length; for (const b of [this.b2, this.a2]) b.disabled = !S.framtid.length;
+    this.bSpol.disabled = app.modus === 'bygger' || !!app.duell; this.bFrys.hidden = !app.kanByggeVidere(); this.bSlipp.classList.toggle('puls', app.modus === 'bygger' && !!app.oppdrag && !Object.keys(app.framgang).length && S.fortid.length > 0); this.bSakte.setAttribute('aria-pressed', app.sakte); for (const b of [this.b1, this.a1]) b.disabled = !S.fortid.length; for (const b of [this.b2, this.a2]) b.disabled = !S.framtid.length; app.heng?._piler?.();
   }
 
   // ---------- fargestripa ----------
