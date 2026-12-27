@@ -48,7 +48,9 @@ export class Bygg {
     deler = deler.filter(d => G.area(d) > min);
     for (let d of deler) {
       if (o.fast) { const t = w.add({ type: 'fast', flate: d }); if (t) { ut.push(t); this._inn(t, { type: 'fast', flate: d }); } continue; }
-      const med = [], d0 = d; if (!o.egen) for (const t of w.ting.filter(like)) { const f = w.verdensflate(t); if (!naer(boks(d), boks(f), tol)) continue; const u = G.union(d, [f], tol); if (u.length === 1 && G.area(u[0]) < G.area(d) + G.area(f) + min) { d = u[0]; med.push(t); } }
+      // Bare det streken selv er borti, limes. Et hjul som svinger om en bolt på noe annet streken treffer, får fortsette å rulle
+      const roer = o.egen ? [] : w.ting.filter(like).filter(t => { const f = w.verdensflate(t); if (!naer(boks(d), boks(f), tol)) return false; const u = G.union(d, [f], tol); return u.length === 1 && G.area(u[0]) < G.area(d) + G.area(f) + min; }), svinger = t => roer.some(c => c !== t && c.areal > t.areal && w.ledd.filter(l => l.type === 'bolt' && ((l.a === t && l.b === c) || (l.a === c && l.b === t))).length === 1);
+      const med = [], d0 = d; for (const t of roer.filter(t => !svinger(t))) { const f = w.verdensflate(t), u = G.union(d, [f], tol); if (u.length === 1 && G.area(u[0]) < G.area(d) + G.area(f) + min) { d = u[0]; med.push(t); } }
       if (!med.length) { const t = w.add({ type: 'del', flate: d, mat: o.mat, t: o.t, tann: o.tann }); if (t) { ut.push(t); this._innDel(t); } continue; }
       const [forst, ...andre] = med.sort((a, b) => w.ting.indexOf(a) - w.ting.indexOf(b)), ledd = w.ledd.filter(l => andre.includes(l.a) || andre.includes(l.b)).map(spes), F = [...med.flatMap(t => this._formene(t)), d0]; let nye = this._bytt(forst, [d]); if (nye.length === 1 && F.length < 60) this._minnFormer(nye[0], F);
       if (!nye.length) continue; for (const t of andre) { w.remove(t); this._ut(t.id); } for (const l of ledd) { const n = w.join(l); if (n) this._innLedd(n); } ut.push(...nye);

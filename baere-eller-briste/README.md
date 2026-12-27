@@ -34,7 +34,7 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Verktøykassa:** alle måtene å tegne på, med en liten tegning som beveger seg og én setning om hver
 - **Fri benk** fra lommestørrelse til bru på 60 meter, elleve materialer fra isopor til stål, også spagetti, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
-- **Musikk på åpningsbildet:** laget av siden selv, note for note. Den tones ut når du begynner, og note-knappen skrur den av
+- **Musikk på åpningsbildet og i Dalen:** laget av siden selv, note for note. Drar du i kroken, blir den tettere, og i Dalen følger den uværet. Den tones ut når du begynner, og note-knappen skrur den av
 - **Ordboka:** moment, skjærkraft, MPa og 28 andre ord. De kan trykkes på der de står i teksten, og hvert har én forklaring og en liten tegning som beveger seg
 - **Tegn momentet:** du tegner momentdiagrammet for hånd, og så løftes det opp og blir til en bjelke av glass. Den lages akkurat så høy hvert sted som diagrammet ditt sier. Tegnet du riktig, er den like hardt brukt hele veien og bærer. Tegnet du for lite et sted, ryker den der. Tre om dagen, like for alle, øving på seks typer, og din egen bjelke. **Skjærkraften** kan også tegnes: da blir hvert stykke av diagrammet et skråstag i et fagverk, like tykt som du tegnet det. Snur du fortegnet, heller staget feil vei, blir trykket og knekker ut
 - **Lastens vei:** se lasten renne som en elv fra loddet og ned til støttene. Dråpene følger de regnede kreftene, så støtten som bærer mest, får flest. Virker på alt du bygger, i Dalen og på plakaten
@@ -43,7 +43,7 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Slank den:** se formen vokse fram når alt som ikke bærer, forsvinner (topologioptimering, regnet mens du ser på)
 - **Regn først:** statikkoppgaver i eksamensstil med a, b og c. Svar, slipp lasten, og se om det stemmer
 - **Din egen bjelke:** skriv inn lengden, tverrsnittet og lastene fra øvingen din. Tverrsnittet er et rektangel, et rør, eller en IPE, HEA eller HEB fra tabellen. Lastene kan være krefter, last over en del av bjelken, trekantlast eller ytre momenter, og støttene kan holde igjen begge veier. Papiret og bordet regnes hver for seg og står ved siden av hverandre, med hele utregningen, også bøyelinja ledd for ledd. Skjærkraft og moment tegnes under bjelken mens du skriver
-- **Dalen:** alt du klarer, blir stående i det samme vinterlandskapet, med folk og hytter. Har du bygd ei bru, går de over den. Hver dag kommer det et uvær som gjør alt gradvis tyngre, likt for alle. Du ser hvor mange ganger lasten hvert byggverk tåler, altså sikkerhetsfaktoren, og kan bygge det svakeste om
+- **Dalen:** alt du klarer, blir stående i det samme vinterlandskapet, med folk og hytter. Har du bygd ei bru, går de over den. Hver dag kommer det et uvær som gjør alt gradvis tyngre, likt for alle. Du ser hvor mange ganger lasten hvert byggverk tåler, altså sikkerhetsfaktoren, og kan bygge det svakeste om. Skipene ligger i fjorden i øst, og der er det bølgene som vokser.
 - **Lim inn en oppgave:** teksten til en bjelke blir til en skisse og en liste, så du ser hva som ble lest, og så til en bjelke med de samme tallene. Det som ikke ble forstått, er rødt. Finnes Claude i siden, leser den teksten, og da går fagverk også
 - **Ditt eget fagverk:** tegn staver mellom knuter, sett støtter og laster, og se strekk og trykk i samme øyeblikk. Dra en strek gjennom det, så skilles det i to med kreftene i snittet. Utregningen følger med, knute for knute eller med snittet. Faller det sammen, vises det hvordan. «Bygg den» lager det samme fagverket i akryl med lodd i, og måler kreftene i hver stav
 - **Diagram:** skjærkraft og moment tegner seg selv under hva som helst, også mens bilen kjører over
@@ -133,6 +133,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | `src/oppgavetekst.js`, `src/skisse.js` | lim inn en oppgave: leseren, kontrollen og skissen |
 | `src/egenbjelke.js`, `src/egenvis.js`, `src/profil.js` | din egen bjelke, på papiret og på bordet, og stålprofilene |
 | `src/dalen.js`, `src/dalenvis.js` | Dalen: byggverkene i ro, uværet, landskapet og folkene |
+| `src/fjorden.js` | Fjorden i Dalen: skipene, bølgene i uværet, vannet, brygga og fyret |
 | `src/moment.js`, `src/momentvis.js` | tegn momentet: tolkingen av streken, bjelken den blir til, dommen og bildet |
 | `src/elv.js` | lastens vei: feltet, dråpene og tegningen av dem |
 | `src/fagverk.js`, `src/fagverkvis.js` | ditt eget fagverk: likevekt, snitt, utregning, og det samme i akryl |
