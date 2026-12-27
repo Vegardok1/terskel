@@ -157,8 +157,10 @@ class App {
   // ---------- hvor ryker den? ----------
   async aapneBlikk(dagens = true) { const m = await hent('./blikkvis.js'); if (!m) return; this.oppdrag = null; this.lukkAapning(); this.blikk = new m.Blikk(this, dagens); this.blikk.neste(); }
   // ---------- dalen ----------
-  async aapneDalen(id = null) {
-    const m = await hent('./dalenvis.js'); if (!m || !this.M) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 60, t: 1, mat: 'staal' }), H = new m.Dalen(this); if (id) H.valgt = H.tomter.find(q => q.o.id === id) || null; this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.trygt(() => H.hent()); this.rordBilde(1200);
+  // Hele dalen som konsert. Har du ikke bygd så mye ennå, er den satt opp på forhånd, så du ser og hører hvordan den kan bli
+  dalkonsert() { const n = this.oppdragene.filter(o => this.framgang[o.id] && (iDalen(o) || iFjorden(o))).length; return this.aapneDalen(null, { spill: true, visning: n < 6 }); }
+  async aapneDalen(id = null, o = {}) {
+    const m = await hent('./dalenvis.js'); if (!m || !this.M) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 60, t: 1, mat: 'staal' }), H = new m.Dalen(this, o); if (id) H.valgt = H.tomter.find(q => q.o.id === id) || null; this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.trygt(() => H.hent()); this.rordBilde(1200);
   }
   // ---------- strikkhopp ----------
   async aapneMoment(o = {}) { const m = await hent('./momentvis.js'); if (!m) return; this.oppdrag = null; this.lukkAapning(); this.moment = new m.Moment(this, o); this.moment.neste(); }
@@ -812,7 +814,7 @@ x.lineCap = x.lineJoin = 'round'; const sti = new Path2D(); for (const k of b.ki
   }
   // Musikken hører til åpningsbildet og Dalen. Nettleseren slipper ingen lyd før noen har trykket på noe, så den begynner ved det første trykket
   async _musikk(trykk = false) {
-    if (trykk) { this._harTrykket = true; this._forst = performance.now(); } this.ui?.visMusikk?.(); const vil = !this._harTrykket || this.innst.musikk === false || !this.innst.lyd ? null : this.side === 'aapning' && !$('aapning').hidden ? 'hjem' : this.heng?.tomter ? 'dalen' : null, M = this.musikker ||= {};
+    if (trykk) { this._harTrykket = true; this._forst = performance.now(); } this.ui?.visMusikk?.(); const vil = !this._harTrykket || (this.innst.musikk === false && !this.heng?.spiller) || !this.innst.lyd ? null : this.side === 'aapning' && !$('aapning').hidden ? 'hjem' : this.heng?.tomter ? 'dalen' : null, M = this.musikker ||= {};
     for (const s in M) if (s !== vil) M[s].stopp(); this.lyd.stemt = vil === 'hjem'; if (!vil) return; if (!M[vil]) { const m = await hent('./musikk.js'); if (!m) return; M[vil] ||= new m.Musikk(this.lyd, { stil: vil, maal: vil === 'hjem' ? () => klem((this.lyd._b - .5) / .42, 0, 1) ** 1.3 : () => (this.heng?.status === 'uvaer' ? .8 : 0) }); this.lyd.naarBrudd = () => { for (const s in M) M[s].brudd(); }; return this._musikk(); } M[vil].start();
   }
   lukkAapning() { if (this.ui && !this.ui.skuff.hidden) this.ui.lukk(); $('aapning').hidden = true; this._musikk(); this.over.focus({ preventScroll: true }); }
