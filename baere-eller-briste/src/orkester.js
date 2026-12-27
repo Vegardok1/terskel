@@ -3,7 +3,7 @@
 import { klang, slag, note, midi } from './tone.js';
 
 const klem = (v, a, b) => Math.max(a, Math.min(b, v)), myk = u => (u = klem(u, 0, 1)) * u * (3 - 2 * u), hz = m => 440 * 2 ** ((m - 69) / 12);
-export const HENG = { glass: 1.7, staal: 2.4, is: 1.2, betong: .6, gran: .36, akryl: .5, pla: .42, pepperkake: .34, isopor: .16 }; // sekunder tonen henger ved 440 Hz
+export const HENG = { glass: 1.7, staal: 2.4, is: 1.2, betong: .6, gran: .36, akryl: .5, pla: .42, pepperkake: .34, isopor: .16, gummi: .24 }; // sekunder tonen henger ved 440 Hz
 export const LYS = ['#f3e2a4', '#f0a93c', '#d8476a', '#7a49c4', '#3a7fe0', '#35c4a4', '#b9dd55'];
 export const TAKTER = 20, STEMME = 3.4; // takter før sluttakkorden, og sekundene de stemmer seg
 
@@ -16,6 +16,12 @@ export function staver(w, antall = 3) {
 }
 // Deltonene i forhold til grunntonen: [forhold, styrke, sekunder ved 440 Hz]. De som ligger tett på grunntonen, er svake, så tonen blir klar
 export function deltoner(f, a, mat) { const T = HENG[mat] ?? .4, a0 = Math.abs(a[0]) || 1; return f.map((h, i) => { const r = h / f[0], s = i ? klem(Math.abs(a[i]) / a0, 0, 1) * (r < 1.9 ? .08 : .34) * r ** -.35 : 1; return [r, s, T * r ** -.85]; }).filter(([r, s]) => s > .015 && r < 14); }
+
+// Delen s (fra staver) T sekunder etter et slag, som en ting tegneren kan vise: formen skjelver, og stripene med den
+export function skjelv(s, T, styrke = 1, utslag = .012, tau = .42, farge = 1) {
+  const t = s.t; const f = t.fem, N = f.n; if (!s.vis) { s.M = s.k.modi.slice(0, 4).map((m, i) => { const S = new Float32Array(3 * N); f.stress(m.u, S); return { m, S, r: Math.min(5, s.k.hz[i] / s.k.hz[0]), a: (s.del[i]?.[1] ?? .1) ** .7 * (i ? .5 : 1) }; }); let um = 0, sm = 0; const q0 = s.M[0]; for (let i = 0; i < N; i++) { um = Math.max(um, Math.hypot(q0.m.u[2 * i], q0.m.u[2 * i + 1])); sm = Math.max(sm, Math.hypot(q0.S[3 * i] - q0.S[3 * i + 1], 2 * q0.S[3 * i + 2])); } const v = s.vis = Object.create(t); v.u = new Float32Array(2 * N); v.s = new Float32Array(3 * N); v.ganger = 1; v.rev = 1; v.vis = { x: 0, y: 0, a: 0 }; s.uk = t.bbox / (um || 1); s.sk = 2.6 * t.mat.ft / t.mat.orden / (sm || 1); }
+    const v = s.vis; v.u.fill(0); v.s.fill(0); const d = Math.exp(-T / tau) * Math.min(1, T / .03 + .3) * styrke; for (const q of s.M) { const c = q.a * d * Math.cos(2 * Math.PI * 2.1 * q.r * T); for (let i = 0; i < v.u.length; i++) v.u[i] += c * s.uk * utslag * q.m.u[i]; for (let i = 0; i < v.s.length; i++) v.s[i] += c * farge * s.sk / 6 * q.S[i]; } v.rev++; return v;
+}
 
 export class Orkester {
   constructor(dal) { Object.assign(this, { dal, M: null, S: [], hendt: [], venter: [], flammer: [], sist: new Map(), nr: 0, naa: 0, t0: Infinity, t1: Infinity, slutt: Infinity }); }
@@ -55,8 +61,7 @@ export class Orkester {
   _farge(m) { return LYS[Math.round(m * 7 / 12 * 4) % 7]; }
   // Verdenen med svingningen i den delen som ble slått, så stripene skjelver i den (samme regning som «Bank på»)
   verden(q) {
-    const e = q.slag, w = q.hus.w; if (!e || this.dal.app.ro) return w; const T = this.dal.tid - e.v0, s = e.s, t = s.t; if (T > 1.1 || !w.ting.includes(t)) return w; const f = t.fem, N = f.n; if (!s.vis) { s.M = s.k.modi.slice(0, 4).map((m, i) => { const S = new Float32Array(3 * N); f.stress(m.u, S); return { m, S, r: Math.min(5, s.k.hz[i] / s.k.hz[0]), a: (s.del[i]?.[1] ?? .1) ** .7 * (i ? .5 : 1) }; }); let um = 0, sm = 0; const q0 = s.M[0]; for (let i = 0; i < N; i++) { um = Math.max(um, Math.hypot(q0.m.u[2 * i], q0.m.u[2 * i + 1])); sm = Math.max(sm, Math.hypot(q0.S[3 * i] - q0.S[3 * i + 1], 2 * q0.S[3 * i + 2])); } const v = s.vis = Object.create(t); v.u = new Float32Array(2 * N); v.s = new Float32Array(3 * N); v.ganger = 1; v.rev = 1; v.vis = { x: 0, y: 0, a: 0 }; s.uk = .012 * t.bbox / (um || 1); s.sk = 2.6 * t.mat.ft / t.mat.orden / (sm || 1); }
-    const v = s.vis; v.u.fill(0); v.s.fill(0); const d = Math.exp(-T / .42) * Math.min(1, T / .03 + .3) * klem(e.a / .07, .55, 1.25); for (const q of s.M) { const c = q.a * d * Math.cos(2 * Math.PI * 2.1 * q.r * T); for (let i = 0; i < v.u.length; i++) v.u[i] += c * s.uk * q.m.u[i]; for (let i = 0; i < v.s.length; i++) v.s[i] += c * s.sk / 6 * q.S[i]; } v.rev++; return Object.assign(Object.create(w), { ting: w.ting.map(u => (u === t ? v : u)) });
+    const e = q.slag, w = q.hus.w; if (!e || this.dal.app.ro) return w; const T = this.dal.tid - e.v0, t = e.s.t; if (T > 1.1 || !w.ting.includes(t)) return w; const v = skjelv(e.s, T, klem(e.a / .07, .55, 1.25)); return Object.assign(Object.create(w), { ting: w.ting.map(u => (u === t ? v : u)) });
   }
   punkt(e) { const { q, s } = e, p = q.hus.w._ver(s.t, s.p), cx = (q.a[0] + q.a[2]) / 2; return [q.x + (p[0] - cx) * q.s, q.y - .16 + (p[1] - q.a[1]) * q.s]; }
   // Lyset rundt det som ble slått, ringene og navnet på tonen, og gnisten som stiger opp til nordlyset
