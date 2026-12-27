@@ -178,7 +178,7 @@ export class Lyd {
         this._spill('brudd', f, { niva: niva * STYRKE.brudd[f] * this._skjelv(.1), rate: rate * this._skjelv(.07), pan, om, lys: 4500 + 19000 * niva * niva });
         if (nr < 3) this._spill('kropp', 'alle', { niva: niva * KROPP[f] * stor, rate: klem(rate, .7, 1.3) * this._skjelv(.08), pan: pan * .5, om });
         if (LAG.dryss[f] && nr < 4) for (let i = 0, n = 1 + ((h.biter?.length || 0) > 2 && nr < 2); i < n; i++) this._spill('dryss', f, { niva: STYRKE.dryss[f] * niva * this._skjelv(.25) * (i ? .7 : 1), rate: klem(rate, .8, 1.3) * this._skjelv(.16), pan: pan + (this.r() - .5) * .5, om: om + .012 + this.r() * .05 + i * .16 });
-        this._stum = naa + .35; this._streng(0);
+        this._stum = naa + .35; this._streng(0); this.naarBrudd?.(h);
       } else if (h.type === 'stot') {
         const F = tall(h.F, 0) / ref, niva = klem(.58 + .19 * Math.log10(Math.max(F, 1e-9)), 0, 1); if (niva < .05) return;
         const f = klangfarge(h.mat, 'lodd'), tung = tall(h.tung, f === 'lodd' ? 1e9 : 0) / (ref / 9.81 / 4), dunk = f === 'lodd' || tung > .12;
@@ -243,7 +243,9 @@ export class Lyd {
       s.ut.gain.cancelScheduledValues(naa + 1e-4); s.ut.gain.setTargetAtTime(klem(niva, 0, 1) * .046, naa, niva > .002 ? .09 : .035); s.ut.gain.setTargetAtTime(0, naa + .3, .12);
     });
   }
-  _tone(i, b) { const f = 146.83 * Math.pow(2, 1.25 * b), skjev = b * b * b; return f * [1, 1.0024 + .006 * skjev, 1.5 * (1 + .009 * skjev), 2 * (1 - .007 * skjev)][i]; }
+  // Med musikk på faller strengen på toner som passer til den (D, E, Fiss, A og H). Rett før brudd slipper den taket og blir sur
+  _trinn(b) { const m = 15 * b, sist = this._note ?? 0; if (Math.abs(m - sist) > 1.7) { let v = 0; for (let o = 0; o < 24; o += 12) for (const s of [0, 2, 4, 7, 9]) if (Math.abs(o + s - m) < Math.abs(v - m)) v = o + s; this._note = v; } return Math.pow(2, ((this._note ?? 0) + 1.3 * trapp(b, .86, 1)) / 12); }
+  _tone(i, b) { const f = 146.83 * (this.stemt ? this._trinn(b) : Math.pow(2, 1.25 * b)), skjev = b * b * b; return f * [1, 1.0024 + .006 * skjev, 1.5 * (1 + .009 * skjev), 2 * (1 - .007 * skjev)][i]; }
 
   // Regner ut én lyd per bilde for materialene som er i bruk, så det første bruddet ikke hakker
   _varm(w) {
