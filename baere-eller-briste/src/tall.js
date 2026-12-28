@@ -14,3 +14,8 @@ export const med = (v, f) => { const t = f(v); return v > 0 && !/^0\D*$/.test(t)
 export function lesKg(s) { const m = String(s).toLowerCase().replace(',', '.').replace('−', '-').match(/([\d.]+)\s*(t|kg|g)?/); if (!m) return null; const v = parseFloat(m[1]) * (m[2] === 't' ? 1e3 : m[2] === 'g' ? 1e-3 : 1); return v > 0 && v < 1e7 ? v : null; }
 // «6», «6 mm», «1,2 cm», «0,3 m» → meter. Uten enhet er det millimeter
 export function lesLengde(s) { if (/^\s*[-−]/.test(s)) return null; const m = String(s).toLowerCase().replace(',', '.').match(/([\d.]+)\s*(mm|cm|m)?/); if (!m) return null; const v = parseFloat(m[1]) * { mm: 1e-3, cm: 1e-2, m: 1 }[m[2] || 'mm']; return v > 0 && v < 100 ? v : null; }
+// Et bart tall i et lengdefelt: «3,5» i en bjelke på 4 m er 3,5 m, ikke 3,5 mm. foer: det som sto i feltet. L: hvor lang bjelken er. slag: 'snitt' for høyde og tykkelse, 'lengde' for selve lengden
+export function medEnhet(s, foer = '', L = 0, slag = '') {
+  const m = String(s).match(/^\s*(\d+(?:[.,]\d*)?|[.,]\d+)\s*$/); if (!m) return s; const n = parseFloat(m[1].replace(',', '.')), im = /\dm\s*$|\d\s+m\s*$/.test(foer);
+  const meter = slag === 'snitt' ? n < 1 || (im && n < 10) : (im && n < 100) || n < (slag === 'lengde' ? 10 : 1) || (slag !== 'lengde' && n <= L); return `${m[1]} ${meter ? 'm' : 'mm'}`;
+}

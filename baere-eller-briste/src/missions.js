@@ -75,7 +75,7 @@ export class Runde {
     Object.assign(this, { o, w, tid: 0, brudd: [], svar: null, kg: w.masse(), B: w.bredde }); this._sett = new Set(); this._laaste = new WeakSet(); this._ledd = new WeakSet(); this.energi = 0;
     // Lytt der bruddene skjer. Da spiller det ingen rolle hvem som tømmer w.drain(), eller når.
     const lytter = e => this._nyttBrudd(e); if (w._bruddlyttere) w._bruddlyttere = [lytter]; else { w._bruddlyttere = [lytter]; const brist = w.brist; w.brist = function (...a) { const e = brist.apply(this, a); if (e) for (const f of this._bruddlyttere) f(e); return e; }; }
-    this.mal = o.mal.map(m => ({ m, ting: m.merke ? this._finn(m.merke) : [], ok: false, del: 0 }));
+    this._ystart = new Map(w.ting.filter(t => t.type === 'del').map(t => [t.id, t.y])); this.mal = o.mal.map(m => ({ m, ting: m.merke ? this._finn(m.merke) : [], ok: false, del: 0 }));
     if (!o.fall) { for (const q of this.mal) if (q.m.type === 'hold') for (const t of q.ting) if (t.type === 'lodd') t.mykt = true; if (w.ting.some(t => t.mykt)) for (const t of w.ting) if (t.type === 'del' && t.dyn) t.mykt = true; } // alt senkes rolig på plass, så det er vekta som avgjør, ikke fallet
     for (const q of this.mal) if (q.m.type === 'hoyt') { const m = settMarsh(w); q.ting = m ? [m] : []; } for (const q of this.mal) { q.y0 = q.ting.map(t => t.y); q.x0 = q.ting[0]?.x ?? 0; q.best = 0; q.sist = 0; if (q.m.type === 'ut') stafettut(q, 0, w); }
   }
@@ -97,6 +97,8 @@ export class Runde {
     const baretung = !hvorfor && resten && (tung || !alt); if (baretung && !this.levende) hvorfor = `Det holdt, men det er for tungt: ${kgTekst(this.kg)}.`; /* levende: i appen kan man sage videre mens det står, og klarer det i det vekta er lav nok */
     if (!hvorfor && !alt && !baretung && this.tid > 90) hvorfor = 'Det skjedde ikke noe mer.';
     if (hvorfor && !o.start && !this.kg && !w.ledd.some(l => !l.laast) && /falt\.$/.test(hvorfor) && !w.ting.some(t => t.type === 'del' && t.dyn && !t.laast)) hvorfor = 'Det var ingenting under. Tegn noe først.';
+    // Ingenting røk, og alt du tegnet, falt med: da var det for kort, eller lå ikke på noe fast
+    if (hvorfor && !o.start && !o.fall && /falt\.$/.test(hvorfor) && !this.brudd.length && !w.ledd.some(l => !l.laast)) { const D = w.ting.filter(t => t.type === 'del' && t.dyn && !t.laast); if (D.length && D.every(t => this._ystart.has(t.id) && this._ystart.get(t.id) - t.y > .07 * this.B)) hvorfor += D.length === 1 ? ' Det du tegnet, falt med. Det må nå fram til noe fast på begge sider.' : ' Alt du tegnet, falt med. Noe av det må hvile på noe fast.'; }
     const tids = this.mal.filter(q => q.m.type !== 'hel' && q.m.type !== 'under'), framdrift = tids.length ? tids.reduce((s, q) => s + q.del, 0) / tids.length : alt ? 1 : 0;
     return this.svar = { status: hvorfor ? 'feil' : baretung ? 'tung' : alt ? 'klart' : 'gar', hvorfor: hvorfor || '', framdrift: hvorfor || !alt ? Math.min(.99, framdrift) : 1, delmal, kg: this.kg, stjerner: alt && !hvorfor && !baretung ? stjerner(o, this._av()) : 0 };
   }
