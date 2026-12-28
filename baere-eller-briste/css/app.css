@@ -498,3 +498,4 @@ body.filmer #laatpanel { display: none; }
 .snittmaal { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; } .snittmaal[hidden] { display: none; } .snittmaal .maalfelt input { padding: 0 8px; text-align: center; } #snittpanel .fagdom .lenke { font-size: inherit; min-height: 0; padding: 0; }
 @media (max-width: 559px), (max-width: 759px) and (min-height: 481px) { #snittpanel { max-height: 50vh; } #snittpanel .snittlast { order: 1; } #snittpanel > .fagdom { order: 2; } #snittpanel > .fagtoy { order: 3; } #snittpanel > .snittmaal { order: 4; } #snittpanel > .snitttall { order: 5; } #snittpanel > details { order: 6; } #snittpanel > .liminn { order: 7; } }
 #snittpanel .knapper button { white-space: nowrap; padding-inline: 8px; }
+.ordveier { display: flex; flex-wrap: wrap; gap: 4px 18px; }
