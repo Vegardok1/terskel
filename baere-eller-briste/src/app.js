@@ -186,6 +186,9 @@ class App {
   async aapneSnitt(d = null, o = {}) {
     const m = await hent('./tverrsnittvis.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 400, t: 1, mat: 'staal' }), H = new m.Tverrsnitt(this, d, o); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.regnType = 'tverrsnitt'; this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.tilpass(true); this.rordBilde(1200);
   }
+  async aapneBolge(d = null) {
+    const m = await hent('./bolgevis.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: .6, t: .01, mat: 'akryl' }), H = new m.Bolgespill(this, d); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.tilpass(true); this.rordBilde(1200); setTimeout(() => H.forste(), this.ro ? 0 : 800);
+  }
   async aapneStrikk() {
     const m = await hent('./strikkspill.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 60, t: 1, mat: 'staal' }), H = new m.Strikkspill(this); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.regnType = 'strikkhopp'; this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.tilpass(true); this.rordBilde(1200);
   }

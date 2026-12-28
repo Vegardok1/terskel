@@ -30,6 +30,7 @@ export const GRUPPER = [
     ['lese', 'Les i dalen', 'Lofi og en lykt for hvert minutt mens du jobber.', a => a.leseokt()],
     ['klangtun', 'Klangtunet', 'Spill med fingrene på klokker, glasstaver og en marimba.', a => a.klangtunet()],
     ['dalen', 'Dalen', 'Alt du klarer, blir stående her. Hver dag kommer det et uvær.', a => a.aapneDalen()],
+    ['bolge', 'Bølgen', 'Slå på noe, og se slaget løpe gjennom det, titusen ganger saktere.', a => a.aapneBolge()],
     ['elv', 'Lastens vei', 'Se lasten renne som en elv, helt ned til støttene.', forsok('elv')],
     ['bjeller', 'Bjelleklang', 'En sprettball som spiller på glasstaver.', a => a.spillBjeller()]]],
   ['lag', 'Lag noe selv', [
