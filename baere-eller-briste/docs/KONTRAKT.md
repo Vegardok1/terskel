@@ -305,6 +305,9 @@ Det du sist klarte et oppdrag med, lagres som `dal-<id>`. Finnes det ikke, bruke
 ## Ytre momenter og treghet
 En del kan ha `vri: [{ x, y, M, w }]` i egne koordinater. Det er et ytre moment (pluss er mot klokka) som settes på i løpet av et halvt sekund og følger biten det sitter i hvis delen ryker. `treg: n` gjør en del n ganger tregere uten at den blir tyngre. Sammen med at ingenting spretter i verdener med `uvekt` eller `treg`, gjør det at en lett bjelke under tunge lodd ligger i ro.
 
+## Fasiten for det som regnes
+`test/bjelkefasit.mjs` summerer bjelken i små biter og sammenlikner støttekrefter, største moment og nedbøyning. Så slår den inn hvert regnestykke i utregningen med tallene som står der. `test/fagverkfasit.mjs` ser på likevekten i hver knute og løser hver likning på nytt. Mellomsvar vises derfor med fire eller fem sifre. Rund aldri av til tre der tallet skal brukes videre.
+
 ## Lim inn en oppgave
 `test/formuler.mjs [frø] [antall]` lager oppgavetekster av tilfeldige ledd, med fasit. Et feil svar uten varsel skal aldri forekomme. Når en ny skrivemåte skal forstås, legges den inn der først.
 `lesBjelke(tekst)` gir `{ type, o, antatt, gjettet, ukjent, biter }`. `biter` er hele teksten delt i `[tekst, '' | 'brukt' | 'ukjent']`. Alt med tall og enhet som ikke ble brukt, er `ukjent`, og `gjettet` er setninger om det teksten ikke sa. `merk` er opplysninger, for eksempel at bjelken er speilvendt. Alt som leses, vises først som en skisse og en liste (`src/skisse.js`), og settes ikke opp før du har sagt at det stemmer. Rekkefølgen er: tverrsnitt, støtteslag, steder med navn (`rel`, `ende`), lengde, støtter, laster. Hvor en last står, regnes ut til slutt (`xAv`), når alle punktene er kjent. `test/oppgaver.json` har tekstene og fasiten. `NEI` er typene som får et nei med en grunn. Claude spørres bare når det som ble lest her, er usikkert.
@@ -333,6 +336,9 @@ En fordelt last i «Din egen bjelke» er `{ q, x, x2 }`, eller `{ q, q2, x, x2 }
 Takten går på lydklokka: hvert 40. ms legges det som kommer de neste 0,17 s, og ruta lyser når lyden faktisk høres. «Spill inn» legger slagene i steget som er nærmest det du hører, og hopper over det slaget når takten kommer dit, så det ikke klinger to ganger. `lagre()` spiller åtte takter i en `OfflineAudioContext` og skriver en WAV. `film()` legger tingene i to rader, gjemmer panelet og tar opp fire takter med lyd gjennom `opptak()` i `byggefilm.js`, i 1080 × 1080.
 Låta ligger i `innst.laat`, den du har fått i `innst.laatVenn`, og i koder som `{ laat }` (`kort()` pakker den til noen få tall). Alt som kommer utenfra, går gjennom `vask()`. En `heng` kan ha `tast(k)`, `escape()` (sann når den har tatt imot), `gjorom()`, `slagverk` (flere fingre er flere slag) og `_piler()` (setter angreknappene).
 Prøven er `test/laat.mjs`: glasstaven mot håndbokformelen, saga, tonene, takten, innspillingen, koden, lydfila, filmen, og at panelet får plass på telefon.
+
+## Alt du kan prøve (`src/utforsk.js`)
+`GRUPPER` er lista: `[bilde, navn, setning, åpne(app)]`. En ny ting legges inn her, med to bilder i `bilder/` (`<id>-m.webp` og `<id>-l.webp`, 480 × 300, se `verktoy/bilder/`). `RESTEN` er forsøkene i `benk.js` som ikke har et eget kort. De tegnes med `app.mini()` først når de kommer til syne. Siden bor i `#kart`, som oppdragene, og åpnes med `ui.visUtforsk()`. Første side viser fire snarveier og en dør hit. Prøven er `test/utforsk.mjs`: den åpner hvert eneste kort.
 
 ## Musikken (`src/musikk.js`)
 `Musikk(lyd)` spiller bakgrunnsmusikken på åpningsbildet: seksten takter i D-dur på 76 slag i minuttet, satt sammen note for note, så det er ingen lydfil. `start()` og `stopp()` toner inn og ut, og alt går gjennom `lyd.master`, så lydstyrken og «Lyd» gjelder også her. `app._musikk()` bestemmer om den skal gå: bare på åpningsbildet, bare etter det første trykket (nettleseren slipper ingen lyd før det), og bare når `innst.musikk` ikke er `false`.

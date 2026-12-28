@@ -137,6 +137,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | `src/dalen.js`, `src/dalenvis.js` | Dalen: byggverkene i ro, uværet, landskapet og folkene |
 | `src/orkester.js` | Dalen spiller: hvem tar hvilken tone, og lyset som følger med |
 | `src/laat.js`, `src/laatvis.js` | Lag en låt: tegnede instrumenter med ekte egentoner, takten og lydfila |
+| `src/utforsk.js` | Alt du kan prøve: ett kort for hver ting, med bildene i `bilder/` |
 | `src/fjorden.js` | Fjorden i Dalen: skipene, bølgene i uværet, vannet, brygga og fyret |
 | `src/moment.js`, `src/momentvis.js` | tegn momentet: tolkingen av streken, bjelken den blir til, dommen og bildet |
 | `src/elv.js` | lastens vei: feltet, dråpene og tegningen av dem |
