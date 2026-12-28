@@ -175,7 +175,7 @@ export class World {
       if (mag) magnetsteg(this, h, pl, i === DELSTEG - 1); if (this._bal.length) ballongsteg(this, h, pl);
       if (this.vind) for (const t of this.ting) if (t.dyn && t._vind) { const v = t._vind; t.pb.applyForceToCenter(V(v.fx * S, (v.fy + (v.opp || 0) * Math.max(0, Math.min(1, (this.blaas.topp - t.pb.getPosition().y / S) / (.03 * this.bredde) + .5))) * S), true); t.pb.applyTorque(v.m * S * S, true); }
       if (this.hav) for (const t of this.ting) if (t.dyn && t._sjo) this.sjo.dytt(t, pl);
-      for (const t of this.ting) if (t.vri && t.dyn) for (const v of t.vri) t.pb.applyTorque(v.M * Math.min(1, this.tid / .5) * S * S, true); // et ytre moment, som fra en nøkkel. Settes på rolig
+      for (const t of this.ting) if (t.vri && t.dyn) for (const v of t.vri) { const k = Math.min(1, this.tid / .5); if (v.M) t.pb.applyTorque(v.M * k * S * S, true); if (v.F) { const p = this._ver(t, [v.x, v.y]); t.pb.applyForce(V(0, v.F * k * S), V(p[0] * S, p[1] * S), true); } } // et ytre moment, som fra en nøkkel, eller en kraft rett opp. Settes på rolig
       if (q) { q.t += h; const e = Math.min(1, q.t / .6, Math.max(0, (q.sek - q.t) / .8)); q.ax = q.t >= 0 ? e * q.a * (this.g || 9.81) * Math.sin(6.2832 * q.f * q.t) : 0; this.pw.setGravity(V(-q.ax * S, -this.g * S)); }
       for (const p of this.ting) if (p.type === 'presse') this._presse(p, h);
       for (const t of this.ting) if (t.dyn) { const v = t.pb.getLinearVelocity(); t._fx = v.x; t._fy = v.y; t._fo = t.pb.getAngularVelocity(); }
@@ -276,7 +276,7 @@ export class World {
     if (this.vind) for (const t of this.ting) if (t.fem && t._vind) for (const p of t._vind.pkt) { legg(t, p, p[2], p[3], this.blaas.v.dx * 1.5, undefined, undefined, LOS); const l = t.laster.at(-1); if (l) l.strom = true; }
     if (this.hav) for (const t of this.ting) if (t.fem && t._sjo) for (const p of t._sjo.pkt) { legg(t, p, p[2], p[3], this.sjo.dx * 2, undefined, undefined, LOS); const l = t.laster.at(-1); if (l) l.strom = true; }
     if (this._mag?.length) magnetlaster(this, legg, LOS);
-    for (const t of this.ting) if (t.vri && t.fem && t.dyn) for (const v of t.vri) legg(t, this._ver(t, [v.x, v.y]), 0, 0, v.w || this.boltR, true, v.M * Math.min(1, this.tid / .5), LOS);
+    for (const t of this.ting) if (t.vri && t.fem && t.dyn) for (const v of t.vri) { const k = Math.min(1, this.tid / .5); legg(t, this._ver(t, [v.x, v.y]), 0, (v.F || 0) * k, v.w || this.boltR, true, (v.M || 0) * k, LOS); }
     if (this.grip) legg(this.grip.t, [this.grip.x, this.grip.y], this.grip.fx, this.grip.fy, this.boltR, true, undefined, LOS);
     for (const t of this.ting) if (t.fem) t.kraft = Math.max((t.kraft || 0) * .97, sum(t.laster) / 2); // kraften gjennom tingen, husker toppen litt
   }
