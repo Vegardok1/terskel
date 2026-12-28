@@ -503,3 +503,11 @@ body.filmer #laatpanel { display: none; }
 @media (max-width: 559px), (max-width: 759px) and (min-height: 481px) { #snittpanel > .snittvei { order: 2; } }
 .snittfoer { color: var(--dempet); }
 @media (min-width: 760px), (min-width: 560px) and (max-height: 480px) { body.henger.snitter #kort.info { left: calc(50vw - 194px); max-width: min(560px, calc(100vw - 420px)); transform: translateX(-50%); } }
+/* Leseøkt: nesten bare dalen og klokka */
+#dalpanel input[type=text] { width: 100%; box-sizing: border-box; }
+.lestid { display: flex; align-items: baseline; gap: 12px; } .lestid b { font-size: 46px; line-height: 1; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .lestid span { color: var(--dempet); font-size: 15px; overflow-wrap: anywhere; }
+body.leser #dalpanel { width: auto; max-width: min(420px, calc(100vw - 48px)); border: 0; background: radial-gradient(farthest-side, rgb(10 13 18 / .72) 55%, transparent); padding: 22px 34px 24px; margin: 0 0 -12px -20px; }
+body.leser #dalpanel .knapper, body.leser #topp { transition: opacity .8s; }
+body.leser #dalpanel, body.leser .lestid span { color: #fff; }  body.leserro #dalpanel .knapper, body.leserro #topp { opacity: 0; } body.leser .lestid { text-shadow: 0 0 12px rgb(6 8 12 / .9), 0 1px 3px rgb(6 8 12 / .8); } body.leserro { cursor: none; } body.leserro canvas { cursor: none; }
+@media (max-width: 559px), (max-width: 759px) and (min-height: 481px) { body.leser #dalpanel { max-width: none; margin: 0; padding: 12px 16px calc(14px + var(--sb)); background: linear-gradient(0deg, rgb(10 13 18 / .78), rgb(10 13 18 / .3) 70%, transparent); } }
+@media (prefers-reduced-motion: reduce) { body.leser #dalpanel, body.leser #dalpanel .knapper, body.leser #topp { transition: none; } }

@@ -45,6 +45,7 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Din egen bjelke:** skriv inn lengden, tverrsnittet og lastene fra øvingen din. Tverrsnittet er et rektangel, et rør, eller en IPE, HEA eller HEB fra tabellen. Lastene kan være krefter, last over en del av bjelken, trekantlast eller ytre momenter, og støttene kan holde igjen begge veier. Papiret og bordet regnes hver for seg og står ved siden av hverandre, med hele utregningen, også bøyelinja ledd for ledd. Skjærkraft og moment tegnes under bjelken mens du skriver
 - **Dalen:** alt du klarer, blir stående i det samme vinterlandskapet, med folk og hytter. Har du bygd ei bru, går de over den. Hver dag kommer det et uvær som gjør alt gradvis tyngre, likt for alle. Du ser hvor mange ganger lasten hvert byggverk tåler, altså sikkerhetsfaktoren, og kan bygge det svakeste om. Skipene ligger i fjorden i øst, og der er det bølgene som vokser.
 - **Dalen spiller:** en konsert der byggverkene er instrumentene, med overtonene som formen og stoffet gir dem. Trykk på et byggverk for å spille med. Den kan også spille låta du har laget i «Lag en låt».
+- **Les i dalen:** en klokke for den som skal jobbe. Lofi, nordlys og en lykt for hvert minutt, og klokkene ringer når tiden er ute. Hver hele økt blir en fast lykt i dalen.
 - **Klangtunet:** løser du et av toneoppdragene, blir løsningen til et helt instrument i dalen. Planken din skåret ut i ti størrelser er en marimba, og glasstaven og klokkene får hvert sitt stativ. Spill med fingrene eller tallene.
 - **Lag en låt:** tegn instrumentene selv. Formen og stoffet bestemmer tonen, og saga endrer den. Tenn ruter, dra dem opp og ned til en melodi, eller spill inn med fingrene, med trommer, bass og akkorder bak. Lagre den som film eller lyd, eller send den som kode.
 - **Lim inn en oppgave:** teksten til en bjelke blir til en skisse og en liste, så du ser hva som ble lest, og så til en bjelke med de samme tallene. Det som ikke ble forstått, er rødt. Finnes Claude i siden, leser den teksten, og da går fagverk også
@@ -139,6 +140,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | `src/oppgavetekst.js`, `src/skisse.js` | lim inn en oppgave: leseren, kontrollen og skissen |
 | `src/egenbjelke.js`, `src/egenvis.js`, `src/profil.js` | din egen bjelke, på papiret og på bordet, og stålprofilene |
 | `src/dalen.js`, `src/dalenvis.js` | Dalen: byggverkene i ro, uværet, landskapet og folkene |
+| `src/lese.js` | Leseøkt i dalen: klokka, lyktene og regnskapet |
 | `src/klangtun.js` | Klangtunet: én form i mange størrelser, stemt av størrelsen alene |
 | `src/orkester.js` | Dalen spiller: hvem tar hvilken tone, og lyset som følger med |
 | `src/laat.js`, `src/laatvis.js` | Lag en låt: tegnede instrumenter med ekte egentoner, takten og lydfila |

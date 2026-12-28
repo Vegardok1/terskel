@@ -112,7 +112,7 @@ class App {
   // ---------- løkka ----------
   rordBilde(ms = 250) { this.rord = Math.max(this.rord, performance.now() + ms); }
   bilde(naa) {
-    requestAnimationFrame(t => this.bilde(t)); if (document.hidden) { this._sist = naa; return; } const raa = (naa - this._sist) / 1000, dt = klem(raa, 0, .1); this._sist = naa; const gar = this.modus === 'gar' && !this.stans && !this.film && !this.slanking && !this.avler && !this.gjensyn && !this.heng; if (this.avler) this._avlGang(dt); if (this.gjensyn?.gaar) this.rordBilde(60); if (this.heng) this._hengSteg(dt);
+    requestAnimationFrame(t => this.bilde(t)); if (document.hidden) { this._sist = naa; return; } if (naa - this._sist < 30 && this.heng?.lese?.gaar && document.body.classList.contains('leserro')) return; /* halv fart i en leseøkt, så batteriet varer */ const raa = (naa - this._sist) / 1000, dt = klem(raa, 0, .1); this._sist = naa; const gar = this.modus === 'gar' && !this.stans && !this.film && !this.slanking && !this.avler && !this.gjensyn && !this.heng; if (this.avler) this._avlGang(dt); if (this.gjensyn?.gaar) this.rordBilde(60); if (this.heng) this._hengSteg(dt);
     this._filterGang(dt); if (this.maalv) { const m = this.maalv, v = this.view, f = 1 - Math.exp(-dt / .075); v.k *= (m.k / v.k) ** f; v.cx += (m.cx - v.cx) * f; v.cy += (m.cy - v.cy) * f; if (Math.abs(m.k / v.k - 1) < .001 && Math.hypot(m.cx - v.cx, m.cy - v.cy) * v.k < .3) this.maalv = null; this.rordBilde(); }
     if (gar) { this.akk += Math.abs(dt - STEG) < .004 ? STEG : dt; let n = 0; const f = naa < this.sakteTil ? .25 : this.sakte ? .25 : 1; while (this.akk >= STEG * .999 && n < 3) { this.steg(STEG * f); this.akk -= STEG; n++; if (this.modus !== 'gar') break; } if (n === 3) this.akk = Math.min(this.akk, STEG); this.o.tid += dt * f; if (n) this._husk(); if (!this.folg && this.side === 'benk' && !(this.S.w.bilsjekk > performance.now())) this._kjorer(); if (this.kam) this._kamera(dt); else if (this.folg) this._folgEtter(dt); else if (this.S.w._bal?.length) this._folgOpp(dt); this.rordBilde(60); this._takt(raa); }
     if (!gar && !this.film && naa > this.rord && !this.smuler.length) return; this.tegn(naa, dt);
@@ -165,6 +165,8 @@ class App {
   // Hele dalen som konsert. Har du ikke bygd så mye ennå, er den satt opp på forhånd, så du ser og hører hvordan den kan bli
   // laat: en låt fra «Lag en låt» som dalen skal spille
   dalkonsert(laat = null) { const n = this.oppdragene.filter(o => this.framgang[o.id] && (iDalen(o) || iFjorden(o) || iTunet(o))).length; return this.aapneDalen(null, { spill: true, visning: n < 6, laat }); }
+  // Les eller jobb i dalen, med en lykt for hvert minutt
+  leseokt() { const n = this.oppdragene.filter(o => this.framgang[o.id] && (iDalen(o) || iFjorden(o) || iTunet(o))).length; return this.aapneDalen(null, { visning: n < 10, lese: true }); }
   // Klangtunet i dalen: ditt eget hvis du har løst et av toneoppdragene, ellers et som er satt opp for deg
   klangtunet() { const L = this.oppdragene.filter(iTunet), mitt = ['marimbaen', 'stemden', 'ringpaa'].find(id => this.framgang[id] && L.some(o => o.id === id)); return this.aapneDalen(mitt || 'marimbaen', { visning: !mitt }); }
   async aapneDalen(id = null, o = {}) {
@@ -826,7 +828,7 @@ x.lineCap = x.lineJoin = 'round'; const sti = new Path2D(); for (const k of b.ki
   }
   // Musikken hører til åpningsbildet og Dalen. Nettleseren slipper ingen lyd før noen har trykket på noe, så den begynner ved det første trykket
   async _musikk(trykk = false) {
-    if (trykk) { this._harTrykket = true; this._forst = performance.now(); } this.ui?.visMusikk?.(); const vil = !this._harTrykket || (this.innst.musikk === false && !this.heng?.spiller) || !this.innst.lyd ? null : this.side === 'aapning' && !$('aapning').hidden ? 'hjem' : this.heng?.tomter ? 'dalen' : null, M = this.musikker ||= {};
+    if (trykk) { this._harTrykket = true; this._forst = performance.now(); } this.ui?.visMusikk?.(); const vil = !this._harTrykket || (this.innst.musikk === false && !this.heng?.spiller && !this.heng?.lese?.spiller) || !this.innst.lyd ? null : this.side === 'aapning' && !$('aapning').hidden ? 'hjem' : this.heng?.tomter ? (this.heng.lese ? this.heng.lese.spiller : 'dalen') : null, M = this.musikker ||= {};
     for (const s in M) if (s !== vil) M[s].stopp(); this.lyd.stemt = vil === 'hjem'; if (!vil) return; if (!M[vil]) { const m = await hent('./musikk.js'); if (!m) return; M[vil] ||= new m.Musikk(this.lyd, { stil: vil, maal: vil === 'hjem' ? () => klem((this.lyd._b - .5) / .42, 0, 1) ** 1.3 : () => (this.heng?.status === 'uvaer' ? .8 : 0) }); this.lyd.naarBrudd = () => { for (const s in M) M[s].brudd(); }; return this._musikk(); } M[vil].start();
   }
   lukkAapning() { if (this.ui && !this.ui.skuff.hidden) this.ui.lukk(); $('aapning').hidden = true; this._musikk(); this.over.focus({ preventScroll: true }); }
