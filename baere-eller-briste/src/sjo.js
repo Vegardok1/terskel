@@ -22,7 +22,7 @@ export class Sjo {
     const d1 = Math.exp(-dt * .9), d2 = Math.exp(-dt * .35); for (let i = 0; i < M; i++) { const k = Math.min(1, Math.min(i, M - 1 - i) / 12) * .1 + .9; krv[i] *= d1 * k; kr[i] = Math.max(-maks, Math.min(maks, kr[i] * d2 * k)); liv = Math.max(liv, Math.abs(kr[i])); } this.liv = liv;
   }
   // Noe som går ned i vannflata, løfter vannet på begge sider
-  _fortreng(a, b, ned, dt) { const { kr, M, dk, x0 } = this, n = 5, dh = Math.max(-.02, Math.min(.02, ned * dt * (b - a) * .28 / (n * dk) / this.w.bredde)) * this.w.bredde; if (Math.abs(dh) < 1e-6 * this.w.bredde) return; for (const [x, s] of [[a, -1], [b, 1]]) { const i0 = Math.round((x - x0) / dk) + s; for (let k = 0; k < n; k++) { const i = i0 + s * k; if (i > 0 && i < M - 1) kr[i] += dh * (1 - k / n) * 1.6; } } }
+  _fortreng(a, b, ned, dt) { const { kr, M, dk, x0 } = this, n = 5, dh = Math.max(-.02, Math.min(.02, ned * dt * (b - a) * .28 / (n * dk) / this.w.bredde)) * this.w.bredde; if (Math.abs(dh) < 1e-6 * this.w.bredde) return; for (const [x, s] of [[a, -1], [b, 1]]) { const i0 = Math.round((x - x0) / dk) + s; for (let k = 0; k < n; k++) { const i = i0 + s * k; if (i > 0 && i < M - 1) kr[i] += dh * (1 - k / n) * .85; } } } // Dobbelt så mye så finere ut, men da dyttet bølgene tilbake i takt, og alt som fløt, begynte å hoppe av seg selv
   _opp() { const s = Math.min(1, this.tid / 2.5); return s * s * (3 - 2 * s); }
   // Farten på vannet i bølgen: det går i ring, og roer seg nedover
   fartVed(x, y) { const a = .5 * this.hoyde * this._opp() * this.om * Math.exp(Math.min(0, y - this.y) * this.kb), f = this.kb * x - this.om * this.tid; return [a * Math.sin(f), -a * Math.cos(f)]; }
