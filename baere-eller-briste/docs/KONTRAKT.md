@@ -346,6 +346,10 @@ Oppdragene `ringpaa`, `stemden` og `marimbaen` (`iTunet(o)`) står i dalen som i
 I konserten tar et instrument bare toner det har (`Orkester._tun`), og klokkene bare rollen `klokke`. `Dalen._stav(q, x, y)` finner staven under fingeren, `slaa(q, s)` slår på den, `skala(q)` spiller opp og ned, og `tast(k)` tar tallene.
 **Låta di:** `forDalen(d)` i `laat.js` gir `{ tempo, rader, akkord(k), takt(k) }`. `app.dalkonsert(laat)` og `Dalen.spill(laat)` spiller den, og `Musikk._laatkonsert` legger inn takten. Radene heter `rad0` til `rad4` og fordeles på byggverkene som er i bildet.
 
+## Bølgen (`src/bolge.js` og `src/bolgevis.js`)
+`new Bolge([{ R: ringer, m: materiale }], [x0, y0, x1, y1], { ruter, stotter })` er et rutenett der fart og spenning ligger forskjøvet en halv rute (Virieux 1986), i plan spenning. Lufta rundt har verken stoff eller spenning, så kantene er frie av seg selv. `slaa({ x, y, rx, ry, F, varer, smell, holder })` legger på et kort dytt, et smell til alle kanter, eller en last som blir stående, i newton per meter tykkelse. `gaa(n)` regner n steg på `dt`, `demp` bremser (per sekund), `fast[i].F` er kraften i støtte i, og `knus(taler)` lar ruter der strekket er større enn `taler` ryke. Støttene kan vippe: det er farten i snitt over klossen som er null. `fart(m)` gir lydfarten i en stang (`stang`), og den raske og den trege bølgen i en plate.
+Skjermen er en `app.heng` med fire deler (`hva`: `slaa`, `last`, `lop`, `finn`). `app.aapneBolge({ R, mat })` åpner den med en form fra benken: den tegnes 40 cm bred, og tidene ganges med `skala` så de gjelder den ekte størrelsen. Fargene males i et lite bilde fra en tabell, uten skjermkortet. `steg` regner så mye den rekker innenfor en tidsgrense, så trege maskiner får saktere film, ikke hakking.
+
 ## Kameraet i en regneoppgave
 `app._diaramme(r)` finner plassen når det er diagrammer under bjelken: målene over, bjelken og de to diagrammene (`_diamaal()`, faste piksler) skal få plass mellom menyen og det som ligger nederst. `tilpass` bruker den foran det vanlige. Skal noe tegnes lavere enn tallet under momentdiagrammet, må `D` økes.
 
