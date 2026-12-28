@@ -21,6 +21,7 @@ export const GRUPPER = [
     ['oppgave', 'Lim inn en oppgave', 'Teksten blir til en bjelke, med utregningen linje for linje.', a => a.ui.visOppgavetekst()],
     ['egen', 'Din egen bjelke', 'Skriv mål og laster, og se skjærkraft og moment mens du skriver.', a => a.regnEgen()],
     ['fagverk', 'Ditt eget fagverk', 'Tegn det, og få kraften i hver stav. Dra et snitt tvers gjennom.', a => a.aapneFagverk()],
+    ['snitt', 'Tverrsnittet', 'Tegn enden av en bjelke, og se hvilken del av stoffet som gjør nytte.', a => a.aapneSnitt()],
     ['moment', 'Tegn momentet', 'Diagrammet du tegner, blir til en bjelke. Holder den, var det riktig.', a => a.aapneMoment()],
     ['regn', 'Regn først', 'Regn ut svaret på papir, og la bordet måle om det stemmer.', a => a.regn()]]],
   ['hor', 'Hør og se', [

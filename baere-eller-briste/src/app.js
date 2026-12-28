@@ -168,6 +168,10 @@ class App {
   }
   // ---------- strikkhopp ----------
   async aapneMoment(o = {}) { const m = await hent('./momentvis.js'); if (!m) return; this.oppdrag = null; this.lukkAapning(); this.moment = new m.Moment(this, o); this.moment.neste(); }
+  // ---------- tverrsnittet ----------
+  async aapneSnitt(d = null, o = {}) {
+    const m = await hent('./tverrsnittvis.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 400, t: 1, mat: 'staal' }), H = new m.Tverrsnitt(this, d, o); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.regnType = 'tverrsnitt'; this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.tilpass(true); this.rordBilde(1200);
+  }
   async aapneStrikk() {
     const m = await hent('./strikkspill.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 60, t: 1, mat: 'staal' }), H = new m.Strikkspill(this); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.regnType = 'strikkhopp'; this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.tilpass(true); this.rordBilde(1200);
   }
@@ -219,7 +223,7 @@ class App {
   // ---------- regn først ----------
   async regn(type, fro) {
     if (!type && ['moment', 'blikk', 'strikkhopp'].includes(this.regnO?.type || this.regnType)) type = 'egen'; // «Regn» fører alltid til noe du kan regne på, ikke tilbake til spillet du står i
-    if ((type || this.regnType) === 'egen') return this.regnEgen(); if ((type || this.regnType) === 'egetfagverk') return this.aapneFagverk(); if ((type || this.regnType) === 'strikkhopp') return this.aapneStrikk(); if ((type || this.regnType) === 'blikk') return this.aapneBlikk(); if ((type || this.regnType) === 'moment') return this.aapneMoment(); const m = await hent('./regn.js'); if (!m) return; this.oppdrag = null; this.lukkAapning(); type = type || this.regnType || 'bjelke'; this.regnType = type; const O = m.oppgave(type, fro || 1 + Math.floor(Math.random() * 1e6)), w = O.verden(); for (const t of w.ting) t.laast = 1; for (const l of w.ledd) l.laast = 1; for (const q of O.sporsmal) Object.assign(q, { svart: '', rett: null, vist: false, bom: false, maalt: null });
+    if ((type || this.regnType) === 'egen') return this.regnEgen(); if ((type || this.regnType) === 'egetfagverk') return this.aapneFagverk(); if ((type || this.regnType) === 'strikkhopp') return this.aapneStrikk(); if ((type || this.regnType) === 'tverrsnitt') return this.aapneSnitt(); if ((type || this.regnType) === 'blikk') return this.aapneBlikk(); if ((type || this.regnType) === 'moment') return this.aapneMoment(); const m = await hent('./regn.js'); if (!m) return; this.oppdrag = null; this.lukkAapning(); type = type || this.regnType || 'bjelke'; this.regnType = type; const O = m.oppgave(type, fro || 1 + Math.floor(Math.random() * 1e6)), w = O.verden(); for (const t of w.ting) t.laast = 1; for (const l of w.ledd) l.laast = 1; for (const q of O.sporsmal) Object.assign(q, { svart: '', rett: null, vist: false, bom: false, maalt: null });
     this.ui.lukk(); this._nyScene(w, { ramme: O.ramme }); this.regnO = { ...O, m, slapp: false }; this.velgVerktoy('hand', true); this.ui.visRegn(this.regnO); this.tilpass(true);
   }
   // Din egen bjelke. behold: panelet står, og bare bordet byttes ut

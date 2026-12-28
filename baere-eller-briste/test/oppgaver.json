@@ -211,7 +211,7 @@
 ["En fritt opplagt bjelke på 4 m av konstruksjonsvirke C24, 48x223, bærer 3 kN/m.", "L4 a0 c4 q3000", 0],
 ["En fritt opplagt bjelke på 4 m av aluminium med tverrsnitt 50 x 100 mm bærer en punktlast på 2 kN på midten.", "L4 a0 c4 2 kN@2", 0],
 ["En fritt opplagt bjelke i S355, HEA 160, har spennvidde 5 m og bærer 12 kN/m.", "L5 a0 c5 q12000", 0],
-["En fritt opplagt bjelke på 6 m har et hulprofil 100x100x5 og bærer 2 kN/m.", "L6 a0 c6 q2000", 1],
+["En fritt opplagt bjelke på 6 m har et hulprofil 100x100x5 og bærer 2 kN/m.", "L6 a0 c6 q2000", 0],
 ["En aluminiumsbjelke med lengde 3 m er fritt opplagt og har tverrsnitt 40 x 80 mm. Den bærer en punktlast på 1 kN midt på. E = 70 GPa.", "L3 a0 c3 1 kN@1.5", 0],
 ["Ei stang av aluminium, 2 m lang, er fast innspent i venstre ende og har en last på 200 N ytterst. Tverrsnittet er 30 x 60 mm.", "L2 fast 200 N@2", 0],
 ["En fritt opplagt bjelke er 10 m lang. Fra A til midten virker 2 kN/m, og videre til B virker 6 kN/m.", "L10 a0 c10 q2000:0-5 q6000:5-10", 0],
