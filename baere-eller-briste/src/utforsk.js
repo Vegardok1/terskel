@@ -41,7 +41,9 @@ const STORE = new Set(['bane', 'krasj', 'kjede', 'elv', 'bjeller', 'navn', 'heng
 export const RESTEN = FORSOK.filter(f => !STORE.has(f.id));
 
 export function utforsk(app, lukk) {
-  const lys = app.o.tema === 'lys', bilde = id => h('img', { src: `bilder/${id}-${lys ? 'l' : 'm'}.webp`, alt: '', width: 480, height: 300, loading: 'lazy', decoding: 'async' }), aapne = f => () => { lukk(); f(app); };
+  const lys = app.o.tema === 'lys', bilde = id => h('img', { src: `bilder/${id}-${lys ? 'l' : 'm'}.webp`, alt: '', width: 480, height: 300, loading: 'lazy', decoding: 'async' }), aapne = f => () => { // åpner det en skuff eller oppdragskartet, går krysset der tilbake hit. Det samme gjør Avslutt i det som fyller hele skjermen
+    const topp = app.ui.kart.scrollTop; lukk(); Promise.resolve(f(app)).then(() => { const { ui } = app; if (!ui.skuff.hidden || !ui.kart.hidden) ui.fra = topp; else if (app.heng) app.heng.fra = topp; });
+  };
   const kort = ([id, navn, tekst, f]) => h('button.ukort', { 'data-id': id, onclick: aapne(f) }, bilde(id), h('strong', {}, navn), h('small', {}, typeof tekst === 'function' ? tekst(app) : tekst));
   const smaa = f => { const c = h('canvas', { width: 200, height: 132, 'aria-hidden': 'true' }); c._lag = () => app.mini(c, () => f.lag(app.font), { ramme: f.ramme, id: 'f:' + f.id }); return h('button.usmaa', { 'data-id': f.id, onclick: aapne(a => a.forsok(f)) }, c, h('strong', {}, f.navn)); };
   const ekstra = { lag: [app.C?.klar && ['Tegn med ord', () => app.ordStart()]], regn: [['Ordboka', () => app.ordbok?.alle()]] };
