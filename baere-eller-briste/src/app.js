@@ -189,6 +189,9 @@ class App {
   async aapneBolge(d = null) {
     const m = await hent('./bolgevis.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: .6, t: .01, mat: 'akryl' }), H = new m.Bolgespill(this, d); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.tilpass(true); this.rordBilde(1200); setTimeout(() => H.forste(), this.ro ? 0 : 800);
   }
+  async aapneFyrverk() {
+    const m = await hent('./fyrverkvis.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 164, t: 1, mat: 'staal' }), H = new m.Fyrspill(this); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.tilpass(true); this.rordBilde(1200);
+  }
   async aapneStrikk() {
     const m = await hent('./strikkspill.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 60, t: 1, mat: 'staal' }), H = new m.Strikkspill(this); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.regnType = 'strikkhopp'; this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.tilpass(true); this.rordBilde(1200);
   }
@@ -844,7 +847,7 @@ x.lineCap = x.lineJoin = 'round'; const sti = new Path2D(); for (const k of b.ki
   }
   // Musikken hører til åpningsbildet og Dalen. Nettleseren slipper ingen lyd før noen har trykket på noe, så den begynner ved det første trykket
   async _musikk(trykk = false) {
-    if (trykk) { this._harTrykket = true; this._forst = performance.now(); } this.ui?.visMusikk?.(); const vil = !this._harTrykket || (this.innst.musikk === false && !this.heng?.spiller && !this.heng?.lese?.spiller) || !this.innst.lyd ? null : this.side === 'aapning' && !$('aapning').hidden ? 'hjem' : this.heng?.tomter ? (this.heng.lese ? this.heng.lese.spiller : 'dalen') : null, M = this.musikker ||= {};
+    if (trykk) { this._harTrykket = true; this._forst = performance.now(); } this.ui?.visMusikk?.(); const vil = !this._harTrykket || (this.innst.musikk === false && !this.heng?.spiller && !this.heng?.lese?.spiller) || !this.innst.lyd ? null : this.side === 'aapning' && !$('aapning').hidden ? 'hjem' : this.heng?.tomter ? (this.heng.lese ? this.heng.lese.spiller : 'dalen') : this.heng?.nattsky ? 'dalen' : null, M = this.musikker ||= {};
     for (const s in M) if (s !== vil) M[s].stopp(); this.lyd.stemt = vil === 'hjem'; if (!vil) return; if (!M[vil]) { const m = await hent('./musikk.js'); if (!m) return; M[vil] ||= new m.Musikk(this.lyd, { stil: vil, maal: vil === 'hjem' ? () => klem((this.lyd._b - .5) / .42, 0, 1) ** 1.3 : () => (this.heng?.status === 'uvaer' ? .8 : 0) }); this.lyd.naarBrudd = () => { for (const s in M) M[s].brudd(); }; return this._musikk(); } M[vil].start();
   }
   lukkAapning() { if (this.ui && !this.ui.skuff.hidden) this.ui.lukk(); $('aapning').hidden = true; this._musikk(); this.over.focus({ preventScroll: true }); }

@@ -87,6 +87,13 @@ const LAG = {
   plask: {
     vann(b) { b.feie(0, 210, 78, .05, .07, .9, .004); b.sus(0, 180, 1500, .045, .8, .004); b.sus(.012, 900, 7500, .1, .42, .012); b.korn(22, .06, .55, 1.3, (t, s) => { const f = b.mellom(420, 1500); b.feie(t, f, f * b.mellom(1.15, 1.7), .02, b.mellom(.008, .022), .3 * s, .002); }); b.korn(16, .1, .6, 1.2, (t, s) => b.sus(t, 2500, 9000, .002, .22 * s)); return b.ferdig(1); },
   },
+  // Fyrverkeri: dunket når raketten går, smellet, ekkoet som ruller mellom fjellene, og knitringen fra titan og glødende kull
+  fyr: {
+    avfyr(b) { b.feie(0, 150, 58, .03, .08, .9); b.sus(0, 200, 2200, .045, .6); b.sus(.02, 1100, 5200, .16, .2, .09); return b.ferdig(1.2); },
+    smell(b) { b.sus(0, 90, 1300, .05, 1.7, .0012); b.feie(0, 130, 40, .055, .2, 1.1, .002); b.sus(.006, 45, 420, .3, .8, .008); b.sus(0, 1200, 6500, .011, .4); return b.ferdig(1.7); },
+    rull(b) { b.sus(0, 50, 330, .3, 1, .09); b.sus(.34, 45, 260, .24, .6, .12); return b.ferdig(.8); },
+    knitter(b) { b.korn(120, 0, 1.4, .8, (t, s) => { const lo = b.mellom(1700, 4200); b.sus(t, lo, lo * 3, b.mellom(.0006, .0024), s * b.mellom(.08, 1)); }); return b.ferdig(1.2); },
+  },
   klikk: {
     sett(b) { b.sus(0, 1500, 7000, .0008, .3); b.toner(0, [780, 1720, 2900], [.017, .012, .007], [.6, .4, .18], 0); return b.ferdig(1); },
     kutt(b) { b.sus(0, 2600, 9000, .02, .55, .006); b.sus(.028, 1500, 7000, .0011, .8); b.toner(.028, [1240, 2650], [.012, .008], [.35, .25], 0); return b.ferdig(1); },
@@ -99,7 +106,7 @@ const LAG = {
 };
 // En liten messingskål som får et lett slag
 Benk.prototype.klang = function (t, f, tau, a) { this.tone(t, f, tau, a * .7, .0015); this.tone(t, f * 1.0022, tau * .9, a * .3, .0015); this.tone(t, f * 2.71, tau * .32, a * .17, .001); this.tone(t, f * 5.15, tau * .12, a * .07); this.sus(t, 2500, 9000, .0009, a * .05); };
-const LENGDE = { brudd: 1.1, dryss: .9, stot: .7, tung: .8, kropp: .4, knirk: .95, klikk: 2.2, plask: .95, smell: .5 }, ANTALL = { plask: 3, smell: 3, brudd: 3, dryss: 2, stot: 2, knirk: 2 };
+const LENGDE = { brudd: 1.1, dryss: .9, stot: .7, tung: .8, kropp: .4, knirk: .95, klikk: 2.2, plask: .95, smell: .5, fyr: 2.4 }, ANTALL = { fyr: 2, plask: 3, smell: 3, brudd: 3, dryss: 2, stot: 2, knirk: 2 };
 
 // Hvor sterkt hver lyd spilles, stilt så materialene høres omtrent like sterke ut
 const STYRKE = {
@@ -211,6 +218,8 @@ export class Lyd {
     });
   }
 
+  // Fyrverkeriet. Skjermen sier selv når smellet er framme
+  fyr(navn, o = {}) { this._trygt(() => { if (this._klar()) this._spill('fyr', navn, { ...o, niva: (o.niva ?? 1) * this._skjelv(.08), rate: (o.rate ?? 1) * this._skjelv(.05) }); }); }
   // Små lyder i verktøyene. Flere stjerner på rad går oppover.
   klikk(slag) {
     this._trygt(() => {

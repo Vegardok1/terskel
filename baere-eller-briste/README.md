@@ -47,6 +47,7 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Dalen spiller:** en konsert der byggverkene er instrumentene, med overtonene som formen og stoffet gir dem. Trykk på et byggverk for å spille med. Den kan også spille låta du har laget i «Lag en låt».
 - **Les i dalen:** en klokke for den som skal jobbe. Lofi, nordlys og en lykt for hvert minutt, og klokkene ringer når tiden er ute. Hver hele økt blir en fast lykt i dalen.
 - **Bølgen:** slå på glass, stål eller noe du har tegnet selv, og se slaget løpe gjennom det 35 000 ganger saktere. Hører du etter med tre følere, kan du finne ut hvor det smalt. Sett på en last, og se at støttene ikke vet om den med en gang. La seks stoffer kappløpe. Slå hardt, og se at glasset ryker på baksiden.
+- **Fyrverkeri:** trykk på himmelen over fjorden for å skyte opp, eller tegn noe på den, så går det av i den formen. Fargene kommer fra stoffene som brukes i ekte fyrverkeri, lyset faller på fjellene og speiles i vannet, og smellet kommer så lenge etter lyset som lyden bruker. Showet går på takten til musikken, ender med ordet ditt og kan lagres som film. På nyttårsaften telles det ned, og showet starter ved midnatt.
 - **Klangtunet:** løser du et av toneoppdragene, blir løsningen til et helt instrument i dalen. Planken din skåret ut i ti størrelser er en marimba, og glasstaven og klokkene får hvert sitt stativ. Spill med fingrene eller tallene.
 - **Lag en låt:** tegn instrumentene selv. Formen og stoffet bestemmer tonen, og saga endrer den. Tenn ruter, dra dem opp og ned til en melodi, eller spill inn med fingrene, med trommer, bass og akkorder bak. Lagre den som film eller lyd, eller send den som kode.
 - **Lim inn en oppgave:** teksten til en bjelke blir til en skisse og en liste, så du ser hva som ble lest, og så til en bjelke med de samme tallene. Det som ikke ble forstått, er rødt. Finnes Claude i siden, leser den teksten, og da går fagverk også
@@ -82,6 +83,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | IPE 80 til 600, HEA og HEB 100 til 300: I regnet fra målene mot tabellen, og bjelken på bordet mot papiret (`node test/egen.mjs`) | 0,1 % og under 3,5 % |
 | Bølgen: farten i fem stoffer mot √(E/ρ), og den raske bølgen i en plate (`node test/bolge.mjs`) | under 4 % og 2 % |
 | Bølgen når den har falt til ro: støttekreftene mot vektstangregelen, og bøyespenningen mot bjelkeformelen | under 1 % |
+| Fyrverkeri: banen til stjernene med luftmotstand, vind og tyngde mot steg-for-steg-regning, og tiden fra lys til smell (`node test/fyrverk.mjs`) | under 1 mm og 0,02 s |
 | Tverrsnittet: tyngdepunkt, arealmoment og avstand til kantene i 3000 tilfeldige snitt mot en sum rute for rute, og 36 000 linjer i utregningen slått inn på nytt (`node test/tverrsnitt.mjs`) | 0 og under 0,06 % |
 | Et T-snitt i «Din egen bjelke»: bordet mot papiret | under 6 % |
 | Tegn momentet: tolv bjelker laget av riktige diagrammer ryker ved 1,1 til 1,2 ganger lasten (de lages med 1,2). Sju med et for lite sted ryker ved den lasten formelen sier (`node test/moment.mjs`) | under 9 % |
@@ -144,6 +146,7 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | `src/egenbjelke.js`, `src/egenvis.js`, `src/profil.js` | din egen bjelke, på papiret og på bordet, og stålprofilene |
 | `src/dalen.js`, `src/dalenvis.js` | Dalen: byggverkene i ro, uværet, landskapet og folkene |
 | `src/bolge.js`, `src/bolgevis.js` | Bølgen: elastiske bølger i et rutenett, og skjermen med slag, last, kappløp og «Finn det» |
+| `src/fyrverk.js`, `src/fyrverkvis.js` | Fyrverkeri: banene, formene og showet, og himmelen med lys på fjell, røyk og vann |
 | `src/lese.js` | Leseøkt i dalen: klokka, lyktene og regnskapet |
 | `src/klangtun.js` | Klangtunet: én form i mange størrelser, stemt av størrelsen alene |
 | `src/orkester.js` | Dalen spiller: hvem tar hvilken tone, og lyset som følger med |
