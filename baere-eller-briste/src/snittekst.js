@@ -3,7 +3,7 @@ import { fraMal, mal, vask, regn } from './tverrsnitt.js';
 
 const V = '(\\d+(?:[.,]\\d+)?)', E = '(mm|cm|m)', M = { mm: 1, cm: 10, m: 1e3 }, tall = s => parseFloat(s.replace(',', '.')), ks = v => String(+v.toFixed(2)).replace('.', ','), SLUTT = '(?![a-zæøå²³⁴^/])';
 const ORD = '(?:-| )?(?:profil|tverrsnitt|snitt|bjelke|formet|forma|stål|section|beam|shape)[a-zæøå]*', FORM = [
-  ['boks', /hul(?:e|t)?(?: |-)?(?:profil|firkant|rektang|kvadrat|tverrsnitt|bjelke)[a-zæøå]*|firkantr[øo]r[a-zæøå]*|(?:rektangul[æa]r|kvadratisk)[a-zæøå]* (?:hul|r[øo]r)[a-zæøå]*|(?:boks|kasse)(?:-| )?(?:profil|tverrsnitt|bjelke)[a-zæøå]*|\b(?:rhs|shs|hup|kfhup)\b/],
+  ['boks', /hul(?:e|t)?(?: |-)?(?:profil|firkant|rektang|kvadrat|tverrsnitt|snitt|bjelke)[a-zæøå]*|firkantr[øo]r[a-zæøå]*|(?:rektangul[æa]r|kvadratisk)[a-zæøå]* (?:hul|r[øo]r)[a-zæøå]*|(?:boks|kasse)(?:-| )?(?:profil|tverrsnitt|bjelke)[a-zæøå]*|\b(?:rhs|shs|hup|kfhup)\b/],
   ['t', new RegExp(`(?<![a-zæøå])t${ORD}`)], ['i', new RegExp(`(?<![a-zæøå])(?:i|h)${ORD.replace('(?:-| )?', '-')}|(?<![a-zæøå])i(?:profil|bjelke)[a-zæøå]*`)], ['u', new RegExp(`(?<![a-zæøå])u${ORD}`)], ['l', new RegExp(`(?<![a-zæøå])l${ORD.replace('(?:-| )?', '-')}|vinkel(?:profil|jern|stål)[a-zæøå]*|(?<![a-zæøå])l(?:profil)[a-zæøå]*`)]];
 
 // l er teksten med små bokstaver. Gir null når det ikke står noe slikt der, og { feil } når formen er nevnt uten at målene er til å forstå
