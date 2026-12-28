@@ -35,7 +35,7 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Fri benk** fra lommestørrelse til bru på 60 meter, elleve materialer fra isopor til stål, også spagetti, fire tyngdekrefter
 - **Se igjen:** bruddet i sakte film. Sprekken løper, og spenningen rundt spissen er regnet ut for hvert eneste bilde. Kan lagres som film
 - **Musikk på åpningsbildet og i Dalen:** laget av siden selv, note for note. Drar du i kroken, blir den tettere, og i Dalen følger den uværet. Den tones ut når du begynner, og note-knappen skrur den av
-- **Ordboka:** moment, skjærkraft, MPa og 28 andre ord. De kan trykkes på der de står i teksten, og hvert har én forklaring og en liten tegning som beveger seg
+- **Ordboka:** moment, skjærkraft, MPa og 34 andre ord. De kan trykkes på der de står i teksten, og hvert har én forklaring og en liten tegning som beveger seg
 - **Tegn momentet:** du tegner momentdiagrammet for hånd, og så løftes det opp og blir til en bjelke av glass. Den lages akkurat så høy hvert sted som diagrammet ditt sier. Tegnet du riktig, er den like hardt brukt hele veien og bærer. Tegnet du for lite et sted, ryker den der. Tre om dagen, like for alle, øving på seks typer, og din egen bjelke. **Skjærkraften** kan også tegnes: da blir hvert stykke av diagrammet et skråstag i et fagverk, like tykt som du tegnet det. Snur du fortegnet, heller staget feil vei, blir trykket og knekker ut
 - **Lastens vei:** se lasten renne som en elv fra loddet og ned til støttene. Dråpene følger de regnede kreftene, så støtten som bærer mest, får flest. Virker på alt du bygger, i Dalen og på plakaten
 - **Farger mens du skjærer:** formen regnes på nytt med lasten fra sist, så du ser med en gang hva som bærer nå
@@ -47,9 +47,10 @@ Fargene er de samme som ingeniører får når de legger klar plast mellom to pol
 - **Dalen spiller:** en konsert der byggverkene er instrumentene, med overtonene som formen og stoffet gir dem. Trykk på et byggverk for å spille med.
 - **Lag en låt:** tegn instrumentene selv. Formen og stoffet bestemmer tonen, og saga endrer den. Tenn ruter, dra dem opp og ned til en melodi, eller spill inn med fingrene, med trommer, bass og akkorder bak. Lagre den som film eller lyd, eller send den som kode.
 - **Lim inn en oppgave:** teksten til en bjelke blir til en skisse og en liste, så du ser hva som ble lest, og så til en bjelke med de samme tallene. Det som ikke ble forstått, er rødt. Finnes Claude i siden, leser den teksten, og da går fagverk også
+- **Tverrsnittet:** tegn enden av en bjelke, bøy den, og se hvilken del av stoffet som gjør nytte. Tyngdepunkt, arealmoment (med Steiners setning), motstandsmoment og spenning, linje for linje. Klarer du å få like mye stoff åtte ganger så stivt?
 - **Ditt eget fagverk:** tegn staver mellom knuter, sett støtter og laster, og se strekk og trykk i samme øyeblikk. Dra en strek gjennom det, så skilles det i to med kreftene i snittet. Utregningen følger med, knute for knute eller med snittet. Faller det sammen, vises det hvordan. «Bygg den» lager det samme fagverket i akryl med lodd i, og måler kreftene i hver stav
 - **Diagram:** skjærkraft og moment tegner seg selv under hva som helst, også mens bilen kjører over
-- **Fra bilde:** tegn på papir, ta bilde, og sett tegningen på bordet
+- **Fra bilde:** tegn på papir, ta bilde, og sett tegningen på bordet. Har du ingen tusj, ligger det tre ark klare
 - **Heng den, snu den:** heng en kjetting fra taket, se den i speilet, og snu den til en bue som bare trykker, slik Gaudí gjorde
 - **Se hvordan det ble til:** alt du gjorde, spilt av steg for steg og sluppet til slutt. Kan lagres som film
 - **Plakat:** det du har bygget, eller en sprekk midt i farta, klar til å skrives ut
@@ -76,6 +77,8 @@ Alt er regnet i SI-enheter og kontrollert mot formler (`node test/fasit.mjs`, `n
 | «Din egen bjelke»: papiret mot bordet, 14 bjelker, også med delvis last og ytre moment (`node test/egen.mjs`) | under 4 % |
 | Trekantlast: støttekrefter, største moment og nedbøyning mot formlene i boka, og bordet mot papiret (`node test/egen.mjs`) | 0,001 % og under 3,5 % |
 | IPE 80 til 600, HEA og HEB 100 til 300: I regnet fra målene mot tabellen, og bjelken på bordet mot papiret (`node test/egen.mjs`) | 0,1 % og under 3,5 % |
+| Tverrsnittet: tyngdepunkt, arealmoment og avstand til kantene i 3000 tilfeldige snitt mot en sum rute for rute, og 36 000 linjer i utregningen slått inn på nytt (`node test/tverrsnitt.mjs`) | 0 og under 0,06 % |
+| Et T-snitt i «Din egen bjelke»: bordet mot papiret | under 6 % |
 | Tegn momentet: tolv bjelker laget av riktige diagrammer ryker ved 1,1 til 1,2 ganger lasten (de lages med 1,2). Sju med et for lite sted ryker ved den lasten formelen sier (`node test/moment.mjs`) | under 9 % |
 | Tegn skjærkraften: seks fagverk laget av riktige diagrammer ryker ved 1,10 til 1,17 ganger lasten. Med halv skjærkraft ett sted ryker skråstaget der ved den lasten formelen sier, og med snudd fortegn knekker det ved Eulerlasten (`node test/moment.mjs`) | 2 % og 8 % |
 | Lastens vei: andelen dråper til hver støtte mot kraften i støtten, tre bjelker, et fagverk og tretten oppdrag (`node test/elv.mjs`) | 5 prosentpoeng, og rundt 10 på det verste oppdraget |

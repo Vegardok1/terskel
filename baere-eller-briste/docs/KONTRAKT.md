@@ -315,6 +315,16 @@ En del kan ha `vri: [{ x, y, M, w }]` i egne koordinater. Det er et ytre moment 
 ## Laster som ikke er like hele veien
 En fordelt last i «Din egen bjelke» er `{ q, x, x2 }`, eller `{ q, q2, x, x2 }` når den går jevnt fra `q` i `x` til `q2` i `x2`. `regn(o).D` har begge slagene som `{ q, q2, x, x2, k, Q, midt, jevn }`, der `k` er stigningen per meter, `Q` hele lasten og `midt` tyngdepunktet. På bordet blir den til en rad lodd som øker i størrelse, og hvert lodd står i tyngdepunktet av sin del. «Tegn momentet selv» er skjult når det er en trekant med, for der er diagrammet en tredjegradskurve.
 
+## Tverrsnittet (`src/tverrsnitt.js`, `src/tverrsnittvis.js`, `src/snittekst.js`)
+Et snitt er `{ R: [[s, x0, y0, x1, y1], …] }` i millimeter, y oppover. `s` er 1 for stoff og 0 for hull, og det siste rektangelet gjelder der de dekker hverandre. `mal` og `v` følger med når det kommer fra en av de seks ferdige formene. `baand(R)` deler det i vannrette bånd, og det er de som blir delene i utregningen, så et T-snitt alltid blir to deler. `regn(d)` gir `A`, `yT`, `xT`, `I`, `Iy`, `Ixy`, `o` og `u` (fra tyngdepunktet til topp og bunn), `c`, `W`, `biter` (løse biter, må være 1), `skjev` og `stiv` (målt mot en firkant med like mye stoff). `steg(d, M)` er utregningen, `omrisset(R)` er kantene som ringer, og `dom(d)` er utfordringen. Alt utenfra går gjennom `vask()`.
+
+Skjermen er en `app.heng`. Bjelken bakover er noen hundre skiver tegnet bak hverandre i ett lerret, og bare på nytt når noe er endret. Fargen er `skala()` fra `optics.js`, så den er den samme som på bordet. Bøyingen er overdrevet, men i riktig forhold mellom snittene.
+
+I en bjelke er snittet `prof: { slag: 'snitt', R }`. På bordet får bjelken høyden til snittet og den tykkelsen som gir samme `I`. Er det lengre ut til den ene kanten, ganges den målte spenningen med `ytterst`, for bordet er alltid likt oppe og nede. `snittAv(tekst)` finner formen og målene i en oppgave, og `lesTverrsnitt(tekst)` tar oppgaver uten noen bjelke i.
+
+## Oppgaveleseren: områder, navn og vakta
+`omraade()` finner hvor en last ligger («mellom punktlastene», «den midterste tredjedelen», «de 2 første meterne fra B», «resten»). Står det et stedsord igjen som ingen har brukt, blir det rødt, heller enn at lasten stille legges over hele bjelken. `o.navn` er oppgavens egne støttebokstaver, og `stnavn(o)` i `egenbjelke.js` brukes overalt der de vises. Aluminium og limtre finnes bare til å regne med.
+
 ## Ordboka (`src/ordbok.js`)
 `ORD` er en liste med `{ id, navn, re, t, tegn(p) }`. `t` er forklaringen (én til tre korte setninger), og `tegn` får en `Blyant` på 240 × 104 med `kropp`, `pil`, `bue`, `lodd`, `stotte`, `vegg` og `ord`, og `p.t` er sekunder. `re` er slik ordet står i løpende tekst. Uten `re` finnes ordet bare i lista.
 
@@ -338,6 +348,7 @@ Låta ligger i `innst.laat`, den du har fått i `innst.laatVenn`, og i koder som
 Prøven er `test/laat.mjs`: glasstaven mot håndbokformelen, saga, tonene, takten, innspillingen, koden, lydfila, filmen, og at panelet får plass på telefon.
 
 ## Alt du kan prøve (`src/utforsk.js`)
+Det som åpnes herfra, husker hvor du var (`ui.fra`, eller `heng.fra`), så krysset og Avslutt går tilbake hit. Bruk `ui.kryss()` for et kryss og `ui.lukk()` når noe annet skal åpnes.
 `GRUPPER` er lista: `[bilde, navn, setning, åpne(app)]`. En ny ting legges inn her, med to bilder i `bilder/` (`<id>-m.webp` og `<id>-l.webp`, 480 × 300, se `verktoy/bilder/`). `RESTEN` er forsøkene i `benk.js` som ikke har et eget kort. De tegnes med `app.mini()` først når de kommer til syne. Siden bor i `#kart`, som oppdragene, og åpnes med `ui.visUtforsk()`. Første side viser fire snarveier og en dør hit. Prøven er `test/utforsk.mjs`: den åpner hvert eneste kort.
 
 ## Musikken (`src/musikk.js`)
