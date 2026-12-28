@@ -320,10 +320,12 @@ Et snitt er `{ R: [[s, x0, y0, x1, y1], …] }` i millimeter, y oppover. `s` er 
 
 Skjermen er en `app.heng`. Bjelken bakover er noen hundre skiver tegnet bak hverandre i ett lerret, og bare på nytt når noe er endret. Fargen er `skala()` fra `optics.js`, så den er den samme som på bordet. Bøyingen er overdrevet, men i riktig forhold mellom snittene.
 
-I en bjelke er snittet `prof: { slag: 'snitt', R }`. På bordet får bjelken høyden til snittet og den tykkelsen som gir samme `I`. Er det lengre ut til den ene kanten, ganges den målte spenningen med `ytterst`, for bordet er alltid likt oppe og nede. `snittAv(tekst)` finner formen og målene i en oppgave, og `lesTverrsnitt(tekst)` tar oppgaver uten noen bjelke i.
+`styrke(r, M, m)` måler strekk mot `ft` og trykk mot `fc` hver for seg, og `kap` er momentet som bruker opp alt. `oppgave(frø)` lager en øvingsoppgave, `lesSvar()` tåler «17,4 · 10^6» og «1741 cm4», og `tips()` kjenner igjen svaret du får når du har gjort en vanlig feil.
+
+I en bjelke er snittet `prof: { slag: 'snitt', R }`. På bordet får bjelken høyden til snittet og den tykkelsen som gir samme `I`. Er det lengre ut til den ene kanten, ganges den målte spenningen med `ytterst`, for bordet er alltid likt oppe og nede. Styrken på bordet skaleres samtidig, så den ryker ved den lasten papiret sier. `snittAv(tekst)` finner formen og målene i en oppgave, og `lesTverrsnitt(tekst)` tar oppgaver uten noen bjelke i.
 
 ## Oppgaveleseren: områder, navn og vakta
-`omraade()` finner hvor en last ligger («mellom punktlastene», «den midterste tredjedelen», «de 2 første meterne fra B», «resten»). Står det et stedsord igjen som ingen har brukt, blir det rødt, heller enn at lasten stille legges over hele bjelken. `o.navn` er oppgavens egne støttebokstaver, og `stnavn(o)` i `egenbjelke.js` brukes overalt der de vises. Aluminium og limtre finnes bare til å regne med.
+`omraade()` finner hvor en last ligger («mellom punktlastene», «den midterste tredjedelen», «de 2 første meterne fra B», «resten»). Står det et stedsord igjen som ingen har brukt, blir det rødt, heller enn at lasten stille legges over hele bjelken. `o.navn` er oppgavens egne støttebokstaver, og `stnavn(o)` i `egenbjelke.js` brukes overalt der de vises. Aluminium og limtre finnes bare til å regne med. `stottebokstaver()` finner hvilke punkter som er støtter, og et punkt som er plassert uten å bli brukt til noe, gir et varsel. `faktorer()`, `stolpe()` og `skraaKraft()` skriver om teksten før den leses, og sier hva de gjorde. `spurt` er det oppgaven spør om et bestemt sted.
 
 ## Ordboka (`src/ordbok.js`)
 `ORD` er en liste med `{ id, navn, re, t, tegn(p) }`. `t` er forklaringen (én til tre korte setninger), og `tegn` får en `Blyant` på 240 × 104 med `kropp`, `pil`, `bue`, `lodd`, `stotte`, `vegg` og `ord`, og `p.t` er sekunder. `re` er slik ordet står i løpende tekst. Uten `re` finnes ordet bare i lista.

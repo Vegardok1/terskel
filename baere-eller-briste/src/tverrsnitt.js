@@ -45,13 +45,18 @@ export const MALER = [
   { id: 'l', navn: 'L', felt: [['b', 'Bredde b', 100], ['h', 'Høyde h', 100], ['t', 'Tykk t', 12]], lag: ({ b, h, t }) => [[1, -b / 2, 0, b / 2, t], [1, -b / 2, t, -b / 2 + t, h]], feil: v => v.t >= Math.min(v.b, v.h) ? 'Veggene er for tykke.' : null },
 ];
 export const mal = id => MALER.find(m => m.id === id), standard = id => Object.fromEntries(mal(id).felt.map(([k, , v]) => [k, v]));
-export const fraMal = (id, v) => ({ R: mal(id).lag(v).map(r => r.map(rund)), mal: id, v: { ...v } });
-export const snu = d => { const r = regn(d); return r.tom ? d : { R: d.R.map(([s, x0, y0, x1, y1]) => [s, x0, rund(r.topp + r.bunn - y1), x1, rund(r.topp + r.bunn - y0)]) }; };
+export const fraMal = (id, v, snudd = false) => { const d = { R: mal(id).lag(v).map(r => r.map(rund)), mal: id, v: { ...v } }; return snudd ? snu(d) : d; };
+export const snu = d => { const r = regn(d); return r.tom ? d : { R: d.R.map(([s, x0, y0, x1, y1]) => [s, x0, rund(r.topp + r.bunn - y1), x1, rund(r.topp + r.bunn - y0)]), ...(d.mal && { mal: d.mal, v: d.v, ...(!d.snudd && { snudd: 1 }) }) }; };
 // Legg til eller ta bort et rektangel. Rektangler som er helt dekket, glemmes
 export const legg = (d, s, a, b) => { const q = [s, Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; if (q[3] - q[1] < MIN || q[4] - q[2] < MIN) return d; const R = d.R.filter(r => !(r[1] >= q[1] && r[2] >= q[2] && r[3] <= q[3] && r[4] <= q[4])); if (s || R.some(r => r[0])) R.push(q); while (R.length && !R[0][0]) R.shift(); return ren({ R }); };
 // Mange strøk etter hverandre skrives om til få rektangler
 export const ren = d => (d.R.length < 12 ? d : { R: baand(d.R).flatMap(b => b.seg.map(s => [1, s[0], b.y0, s[1], b.y1])) });
-export function vask(d) { const R = Array.isArray(d?.R) ? d.R.slice(0, 200).filter(r => Array.isArray(r) && r.length === 5 && r.every(Number.isFinite) && Math.max(...r.map(Math.abs)) <= 5000 && r[3] - r[1] >= MIN && r[4] - r[2] >= MIN).map(r => [r[0] ? 1 : 0, ...r.slice(1).map(rund)]) : []; if (!R.some(r => r[0])) return null; const m = mal(d.mal), v = m && m.felt.every(([k]) => d.v?.[k] > 0 && d.v[k] <= 5000) && !m.feil(d.v) ? Object.fromEntries(m.felt.map(([k]) => [k, +d.v[k]])) : null; return { R, ...(v && { mal: d.mal, v }) }; }
+export function vask(d) { const R = Array.isArray(d?.R) ? d.R.slice(0, 200).filter(r => Array.isArray(r) && r.length === 5 && r.every(Number.isFinite) && Math.max(...r.map(Math.abs)) <= 5000 && r[3] - r[1] >= MIN && r[4] - r[2] >= MIN).map(r => [r[0] ? 1 : 0, ...r.slice(1).map(rund)]) : []; if (!R.some(r => r[0])) return null; const m = mal(d.mal), v = m && m.felt.every(([k]) => d.v?.[k] > 0 && d.v[k] <= 5000) && !m.feil(d.v) ? Object.fromEntries(m.felt.map(([k]) => [k, +d.v[k]])) : null; return { R, ...(v && { mal: d.mal, v, ...(d.snudd && { snudd: 1 }) }) }; }
+
+// Strekk og trykk hver for seg når M gir trykk øverst. m er { ft, fc, fy } i Pa. kap er momentet som bruker opp alt, i Nmm
+export function styrke(r, M, m) {
+  const topp = M * r.o / r.I, bunn = M * r.u / r.I, ft = (m.fy || m.ft) / 1e6, fc = (m.fy || m.fc) / 1e6, bt = topp / fc, bs = bunn / ft; return { topp, bunn, ft, fc, trykk: bt, strekk: bs, bruk: Math.max(bt, bs), iTrykk: bt > bs, kap: 1 / Math.max(r.o / r.I / fc, r.u / r.I / ft) };
+}
 
 // ---------- utregningen ----------
 const tusen = s => s.replace(/^(−?)(\d{5,})/, (_, m, q) => m + q.replace(/\B(?=(\d{3})+$)/g, NB)), nn = (v, n = 5) => { if (Math.abs(v) < 1e-9) return '0'; const a = Math.abs(v), s = a >= 10 ** (n - 1) ? String(Math.round(+v.toPrecision(Math.max(n, 1)))) : String(+v.toPrecision(n)); return tusen(s.replace('.', ',').replace('-', '−')); }, SENK = '₁₂₃₄₅₆₇₈₉'; export const nr = i => (i < 9 ? SENK[i] : `₍${i + 1}₎`);
