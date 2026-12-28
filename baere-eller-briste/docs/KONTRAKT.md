@@ -346,6 +346,15 @@ Oppdragene `ringpaa`, `stemden` og `marimbaen` (`iTunet(o)`) står i dalen som i
 I konserten tar et instrument bare toner det har (`Orkester._tun`), og klokkene bare rollen `klokke`. `Dalen._stav(q, x, y)` finner staven under fingeren, `slaa(q, s)` slår på den, `skala(q)` spiller opp og ned, og `tast(k)` tar tallene.
 **Låta di:** `forDalen(d)` i `laat.js` gir `{ tempo, rader, akkord(k), takt(k) }`. `app.dalkonsert(laat)` og `Dalen.spill(laat)` spiller den, og `Musikk._laatkonsert` legger inn takten. Radene heter `rad0` til `rad4` og fordeles på byggverkene som er i bildet.
 
+## Kameraet i en regneoppgave
+`app._diaramme(r)` finner plassen når det er diagrammer under bjelken: målene over, bjelken og de to diagrammene (`_diamaal()`, faste piksler) skal få plass mellom menyen og det som ligger nederst. `tilpass` bruker den foran det vanlige. Skal noe tegnes lavere enn tallet under momentdiagrammet, må `D` økes.
+
+## Tilbake-knappen
+Alt som åpnes over forsiden eller benken, kaller `app._inn()`, som legger ett steg i loggen til nettleseren. `popstate` lukker én ting om gangen, og går videre ut først når ingenting er åpent. Et nytt panel som ikke bruker `_skuff`, må selv kalle `_inn()`. Prøvd i `test/tilbake.mjs`.
+
+## Snarveier i egne skjermbilder
+Har `app.heng` en `tast(k)`, får den tastene først. Ellers slipper bare mellomrom, pluss, minus og 0 gjennom, og ikke engang de tre siste når skjermbildet styrer kameraet selv (det har `til`).
+
 ## Leseøkt (`src/lese.js`)
 `app.leseokt()` åpner dalen med `lese: true`, og `Dalen.lese` er da en `Leseokt` som eier panelet. `slag` er `velg`, `gaar`, `ferdig` eller `pause`. Tiden er `brukt` pluss det som har gått siden `fra` (klokka på maskinen, ikke bildene), og `_puls` ser etter hvert halve sekund også når fanen ligger bak. `ring(lyd, om)` legger klokkene i lydkøen når økta begynner, og gir en funksjon som tar dem tilbake ved pause.
 `plasser(n, slutt, skilt)` gir hvor lyktene står, og `sted(X, t)` hvor lyktetenneren er. `lykt(…)` tegner én lykt, og `faste(n, slutt, skilt)` gir de som blir stående i dalen, én for hver hele økt.
