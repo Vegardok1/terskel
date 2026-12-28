@@ -290,7 +290,7 @@ class App {
     this.lyd.klikk('stjerne'); this.ui.visKort({ slag: 'info gaudi', id: 'rist', tittel: 'Den sto.', tekst: `Bakken ristet med ${g} sidelengs, og alt er der det var.`, tid: 16000, knapper: [this._kanLoftes(w) && ['Løft det og slipp', () => { this.ui.visKort(null); this.loftOgSlipp(); }], this.kanRive() && ['Riv det', () => this.riv()], R.a < 2.8 && ['Rist hardere', rist(R.a * 1.5), 'hoved']].filter(Boolean) });
   }
   // ---------- fra bilde ----------
-  velgFoto() { this.ui.si('Velg et bilde av en tegning. De mørke strekene blir til stoff.', 7000); const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => { if (i.files?.[0]) this.foto(i.files[0]); }; i.click(); }
+  velgFoto(si = true) { if (si) this.ui.si('Velg et bilde av en tegning. De mørke strekene blir til stoff.', 7000); const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => { if (i.files?.[0]) this.foto(i.files[0]); }; i.click(); }
   async foto(blob) {
     const m = await hent('./foto.js'); if (!m || !/^image\//.test(blob?.type || '')) return; let b; try { b = await m.les(blob); } catch { this.ui.si('Bildet lar seg ikke lese. Prøv et vanlig foto (JPG eller PNG).', 5000); return; }
     if (this.side !== 'benk') this.nyBenk(this.benk); this.ui.visFoto(b, m);

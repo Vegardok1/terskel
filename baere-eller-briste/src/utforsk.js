@@ -33,21 +33,24 @@ export const GRUPPER = [
     ['benk', 'Fri benk', 'Tomt bord og elleve stoffer, med motorer, magneter, vind og sjø.', a => a.ui.visBenk()],
     ['navn', 'Navnet ditt som bru', 'Skriv et ord, og se hvor mye det tåler.', a => a.ordbru()],
     ['heng', 'Heng den, snu den', 'Heng en kjetting fra taket. I speilet blir den en perfekt bue.', a => a.hengDen()],
-    ['bilde', 'Fra et bilde', 'Ta bilde av en tegning på papir. Strekene blir til stoff.', a => a.velgFoto()],
+    ['bilde', 'Fra et bilde', 'Ta bilde av en tegning på papir. Strekene blir til stoff.', a => a.ui.visFotostart()],
     ['beist', 'Strandbeistet', 'Slipp det, så går det av seg selv.', forsok('beist')]]],
 ];
 // Forsøkene som allerede har et stort bilde, tas ikke med en gang til
 const STORE = new Set(['bane', 'krasj', 'kjede', 'elv', 'bjeller', 'navn', 'heng', 'beist', 'krok']);
 export const RESTEN = FORSOK.filter(f => !STORE.has(f.id));
 
+// Første setning, og den neste også når den første er kort
+const kortTekst = t => { const S = t.split(/(?<=[.?!]) /); return S[0].length < 38 && S[1] ? `${S[0]} ${S[1]}` : S[0]; };
+
 export function utforsk(app, lukk) {
   const lys = app.o.tema === 'lys', bilde = id => h('img', { src: `bilder/${id}-${lys ? 'l' : 'm'}.webp`, alt: '', width: 480, height: 300, loading: 'lazy', decoding: 'async' }), aapne = f => () => { // åpner det en skuff eller oppdragskartet, går krysset der tilbake hit. Det samme gjør Avslutt i det som fyller hele skjermen
     const topp = app.ui.kart.scrollTop; lukk(); Promise.resolve(f(app)).then(() => { const { ui } = app; if (!ui.skuff.hidden || !ui.kart.hidden) ui.fra = topp; else if (app.heng) app.heng.fra = topp; });
   };
   const kort = ([id, navn, tekst, f]) => h('button.ukort', { 'data-id': id, onclick: aapne(f) }, bilde(id), h('strong', {}, navn), h('small', {}, typeof tekst === 'function' ? tekst(app) : tekst));
-  const smaa = f => { const c = h('canvas', { width: 200, height: 132, 'aria-hidden': 'true' }); c._lag = () => app.mini(c, () => f.lag(app.font), { ramme: f.ramme, id: 'f:' + f.id }); return h('button.usmaa', { 'data-id': f.id, onclick: aapne(a => a.forsok(f)) }, c, h('strong', {}, f.navn)); };
-  const ekstra = { lag: [app.C?.klar && ['Tegn med ord', () => app.ordStart()]], regn: [['Ordboka', () => app.ordbok?.alle()]] };
-  const del = (id, navn, ...inn) => h('section', { id: `u-${id}`, 'aria-label': navn }, h('h3', {}, navn), ...inn), G = [...GRUPPER.map(([id, navn, K]) => del(id, navn, h('div.ukorter', {}, ...K.map(kort)), ekstra[id]?.some(Boolean) && h('p.uekstra', {}, ...ekstra[id].filter(Boolean).map(([n, f]) => h('button.lenke', { onclick: aapne(f) }, n))))), del('forsok', 'Forsøk', h('p.svak', {}, 'Ferdige ting å slippe løs, dra i og kutte i.'), h('div.usmaaer', {}, ...RESTEN.map(smaa)))];
+  const smaa = f => { const c = h('canvas', { width: 200, height: 132, 'aria-hidden': 'true' }); c._lag = () => app.mini(c, () => f.lag(app.font), { ramme: f.ramme, id: 'f:' + f.id }); return h('button.usmaa', { 'data-id': f.id, onclick: aapne(a => a.forsok(f)) }, c, h('strong', {}, f.navn), h('small', {}, kortTekst(f.tekst))); };
+  const ekstra = { lag: [app.C?.klar && ['Tegn med ord', () => app.ordStart(), 'Si hva du vil ha, så tegner Claude det.']], regn: [['Ordboka', () => app.ordbok?.alle(), 'Slå opp ordene fra faget, med en tegning til hvert.']] };
+  const del = (id, navn, ...inn) => h('section', { id: `u-${id}`, 'aria-label': navn }, h('h3', {}, navn), ...inn), G = [...GRUPPER.map(([id, navn, K]) => del(id, navn, h('div.ukorter', {}, ...K.map(kort)), ekstra[id]?.some(Boolean) && h('p.uekstra', {}, ...ekstra[id].filter(Boolean).map(([n, f, t]) => h('span', {}, h('button.lenke', { onclick: aapne(f) }, n), ' ', t))))), del('forsok', 'Forsøk', h('p.svak', {}, 'Ferdige ting å slippe løs, dra i og kutte i.'), h('div.usmaaer', {}, ...RESTEN.map(smaa)))];
   const hopp = h('div.uhopp', { role: 'group', 'aria-label': 'Hopp til' }, ...[...GRUPPER.map(g => [g[0], g[1]]), ['forsok', 'Forsøk']].map(([id, n]) => h('button', { onclick: () => document.getElementById(`u-${id}`)?.scrollIntoView({ behavior: app.ro ? 'auto' : 'smooth', block: 'start' }) }, n)));
   const e = h('div.inn.utforsk', {}, ...G); // de små tegnes først når de kommer til syne
   const S = globalThis.IntersectionObserver ? new IntersectionObserver(L => { for (const q of L) if (q.isIntersecting) { S.unobserve(q.target); q.target._lag(); } }, { rootMargin: '200px' }) : null; for (const c of e.querySelectorAll('canvas')) S ? S.observe(c) : c._lag(); return [hopp, e];
