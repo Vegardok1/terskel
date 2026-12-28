@@ -1,6 +1,7 @@
 // Dalen spiller: byggverkene er instrumentene. Hver del klinger med sine egne overtoner, regnet av formen og stoffet (tone.js).
 // Tonen flyttes til den som står i melodien, og får henge litt lenger enn den ville gjort på et bord, som med et rør under.
 import { klang, slag, note, midi } from './tone.js';
+import { tunstaver } from './klangtun.js';
 
 const klem = (v, a, b) => Math.max(a, Math.min(b, v)), myk = u => (u = klem(u, 0, 1)) * u * (3 - 2 * u), hz = m => 440 * 2 ** ((m - 69) / 12);
 export const HENG = { glass: 1.7, staal: 2.4, is: 1.2, betong: .6, gran: .36, akryl: .5, pla: .42, pepperkake: .34, isopor: .16, gummi: .24 }; // sekunder tonen henger ved 440 Hz
@@ -34,18 +35,20 @@ export class Orkester {
     this.t0 = t0; this.t1 = this.t0 + TAKTER * this.M.lengde; this.slutt = this.t1 + 7; let i = 0; const forst = this.grupper[0].L, n = forst.length; for (const q of forst) { const t = c.currentTime + .5 + i++ * Math.min(.5, 2.4 / n); this.venter.push({ stem: q, t }); } return this;
   }
   gruppe(t) { return this.grupper[klem(Math.floor((t - this.t0) / (this.t1 - this.t0) * this.grupper.length), 0, this.grupper.length - 1)]; }
-  _klar(q) { if (q.hus && q.ferdig && q.staver?.w !== q.hus.w) { q.staver = staver(q.hus.w); q.staver.w = q.hus.w; } return q.staver?.length ? q.staver : null; }
+  _klar(q) { if (q.hus && q.ferdig && q.staver?.w !== q.hus.w) { q.staver = q.tun ? tunstaver(q.hus.w, q.o.id, deltoner) : staver(q.hus.w); q.staver.w = q.hus.w; } return q.staver?.length ? q.staver : null; }
   // Hvem tar tonen: en som er i bildet, som ikke nettopp spilte, og som har en del nær den tonen. Melodien vil ha noe som henger
   _velg(m, t, rolle) {
-    let best = null; for (const q of this.gruppe(t).L) { const L = this._klar(q); if (!L) continue; const siden = t - (this.sist.get(q) ?? -9); for (const s of L) { const d = Math.abs(((m - s.m0) % 12 + 18) % 12 - 6), h = HENG[s.t.mat.id] ?? .4, v = -d * .12 - (siden < .2 ? 3 : siden < .7 ? .5 : 0) + (rolle === 'sang' ? 1.2 * Math.min(1.2, h) : -.3 * h) + ((this.nr * 7919 + q.i * 31 + Math.round(m) * 13) % 17) / 17 * .7; if (!best || v > best.v) best = { v, q, s }; } } return best;
+    const G = this.gruppe(t).L, rad = rolle.startsWith('rad') ? G[+rolle[3] % G.length] : null; let best = null; for (const q of G) { const L = this._klar(q); if (!L) continue; const siden = t - (this.sist.get(q) ?? -9); if (rolle === 'klokke' && !q.tun) continue; if (q.tun) { const v = this._tun(q, L, m, rolle); if (v && (!best || v.v > best.v)) best = v; continue; } for (const s of L) { const d = Math.abs(((m - s.m0) % 12 + 18) % 12 - 6), h = HENG[s.t.mat.id] ?? .4, v = -d * .12 - (rad ? (q === rad ? -2.5 : 0) : siden < .2 ? 3 : siden < .7 ? .5 : 0) + (rolle === 'sang' ? 1.2 * Math.min(1.2, h) : -.3 * h) + ((this.nr * 7919 + q.i * 31 + Math.round(m) * 13) % 17) / 17 * .7; if (!best || v > best.v) best = { v, q, s }; } } return best;
   }
+  // Instrumentene på klangtunet er stemt, så de tar bare toner de har. Glasset synger, planken plukker, og klokkene slår når akkorden skifter
+  _tun(q, L, m, rolle) { const kl = L[0].klokke, vil = kl ? (rolle === 'klokke' ? 9 : rolle === 'slutt' ? 1 : -9) : q.o.id === 'stemden' ? (rolle === 'sang' ? 4 : rolle === 'dobbel' ? -9 : 1) : rolle === 'sang' ? 1.5 : 3; if (vil < 0 && !(kl && rolle === 'rad4') || (rolle === 'klokke' && !kl)) return null; for (const d of [0, 12, -12]) { const s = L.find(s => s.stemt === m + d); if (s) return { v: vil - Math.abs(d) / 24, q, s, m: m + d }; } return null; }
   // En tone fra musikken. Gir false når ingen kan ta den, så glasset spiller den i stedet
   spill(m, t, a, lengde = 1, rolle = '') {
-    this.nr++; const b = this._velg(m, t, rolle); if (!b) return false; this._slaa(b.q, b.s, m, t, a, lengde, rolle); return true;
+    this.nr++; const b = this._velg(m, t, rolle); if (!b) return false; this._slaa(b.q, b.s, b.m ?? m, t, a, lengde, rolle); return true;
   }
   _slaa(q, s, m, t, a, lengde, rolle) { this.sist.set(q, t); const V = this.dal.app.view, pan = klem((q.x - this.gruppe(t).x) / (V.w / 2 / V.k) * .7, -.75, .75), f = hz(m), T = (440 / f) ** .45 * (rolle === 'sang' ? Math.max(1, Math.min(2.2, lengde * .9)) : 1); this.M.modal(f, s.del.map(([r, k, tau]) => [r, k, klem(tau * T, .05, 4)]), t, a, pan); this.venter.push({ q, s, m, t, a, rolle }); }
   // Du kan slå selv: byggverket du trykker på, tar den nærmeste tonen i akkorden som spilles nå
-  medspill(q) { const L = this._klar(q); if (!L) return false; const c = this.c, P = this.M.akkord(c.currentTime), s = L[this.nr++ % L.length], m = [...P].sort((a, b) => Math.abs(a - s.m0) % 12 - Math.abs(b - s.m0) % 12)[this.nr % 2]; this._slaa(q, s, m + (this.nr % 3 ? 0 : 12), c.currentTime + .01, .085, 1.5, 'sang'); return true; }
+  medspill(q, s0 = null) { const L = this._klar(q); if (!L) return false; const c = this.c; if (s0) { this._slaa(q, s0, s0.m0, c.currentTime + .01, .085, 1.5, 'sang'); return true; } const P = this.M.akkord(c.currentTime), s = L[this.nr++ % L.length], m = [...P].sort((a, b) => Math.abs(a - s.m0) % 12 - Math.abs(b - s.m0) % 12)[this.nr % 2]; this._slaa(q, s, m + (this.nr % 3 ? 0 : 12), c.currentTime + .01, .085, 1.5, 'sang'); return true; }
 
   // Kalles for hvert bilde: slipper løs det du skal se, i samme øyeblikk som du hører det
   steg() {
@@ -54,21 +57,21 @@ export class Orkester {
     if (naa > this.slutt) dal.konsertSlutt();
   }
   // Utenom konserten: ett slag, og da klinger det i sin egen, ekte tone
-  ekte(q) { const s = this._klar(q)?.[0]; if (!s) return null; const e = { q, s, m: s.m0, a: .07, rolle: 'ekte', v0: this.dal.tid }; this.hendt.push(e); this.flammer.push(e); q.slag = e; return { hz: s.k.hz, tau: s.k.tau, a: slag(s.t, s.k, ...s.p), f: s.k.hz[0] }; }
+  ekte(q, s = this._klar(q)?.[0]) { if (!s) return null; const e = { q, s, m: s.m0, a: .07, rolle: 'ekte', v0: this.dal.tid }; this.hendt.push(e); this.flammer.push(e); q.slag = e; return s.stemt ? { hz: s.del.map(d => d[0] * hz(s.m0)), tau: s.del.map(d => d[2] * (s.klokke ? 1 : (440 / hz(s.m0)) ** .45)), a: s.del.map(d => d[1]), f: hz(s.m0) } : { hz: s.k.hz, tau: s.k.tau, a: slag(s.t, s.k, ...s.p), f: s.k.hz[0] }; }
   // Slaget i takten, 0 til 1, og hvor mye folk danser
   get slagfase() { return ((this.naa - this.t0) / this.M.slag % 1 + 1) % 1; }
   get dans() { return !this.M ? 0 : myk((this.naa - this.t0 - 2 * this.M.lengde) / 3) * myk((this.t1 + 1.5 - this.naa) / 1.5); }
   _farge(m) { return LYS[Math.round(m * 7 / 12 * 4) % 7]; }
   // Verdenen med svingningen i den delen som ble slått, så stripene skjelver i den (samme regning som «Bank på»)
   verden(q) {
-    const e = q.slag, w = q.hus.w; if (!e || this.dal.app.ro) return w; const T = this.dal.tid - e.v0, t = e.s.t; if (T > 1.1 || !w.ting.includes(t)) return w; const v = skjelv(e.s, T, klem(e.a / .07, .55, 1.25)); return Object.assign(Object.create(w), { ting: w.ting.map(u => (u === t ? v : u)) });
+    const e = q.slag, w = q.hus.w; if (!e || this.dal.app.ro) return w; if (q.tun) { const M = new Map(); for (const h of this.hendt) if (h.q === q && this.dal.tid - h.v0 < 1.1 && w.ting.includes(h.s.t)) M.set(h.s.t, h); /* flere kan skjelve samtidig */ const V = new Map([...M].slice(-6).map(([t, h]) => [t, skjelv(h.s, this.dal.tid - h.v0, klem(h.a / .07, .55, 1.25), .02)])); return V.size ? Object.assign(Object.create(w), { ting: w.ting.map(u => V.get(u) || u) }) : w; } const T = this.dal.tid - e.v0, t = e.s.t; if (T > 1.1 || !w.ting.includes(t)) return w; const v = skjelv(e.s, T, klem(e.a / .07, .55, 1.25)); return Object.assign(Object.create(w), { ting: w.ting.map(u => (u === t ? v : u)) });
   }
-  punkt(e) { const { q, s } = e, p = q.hus.w._ver(s.t, s.p), cx = (q.a[0] + q.a[2]) / 2; return [q.x + (p[0] - cx) * q.s, q.y - .16 + (p[1] - q.a[1]) * q.s]; }
+  punkt(e) { const { q, s } = e, p = q.hus.w._ver(s.t, s.stemt ? [0, 0] : s.p), cx = (q.a[0] + q.a[2]) / 2; return [q.x + (p[0] - cx) * q.s, q.y - .16 + (p[1] - q.a[1]) * q.s]; }
   // Lyset rundt det som ble slått, ringene og navnet på tonen, og gnisten som stiger opp til nordlyset
   tegn(x, sk, k, T, lys) {
-    const { dal } = this, Y0 = sk(0, 0)[1], nyest = new Map(); for (const e of this.hendt) (nyest.get(e.q) || nyest.set(e.q, []).get(e.q)).unshift(e); x.save(); x.textAlign = 'center'; x.textBaseline = 'middle'; for (const e of this.hendt) {
-      if (!e.q.hus || !e.s) continue; const u = dal.tid - e.v0, [X, Y] = sk(...(e.P ||= this.punkt(e))), f = this._farge(e.m), styrke = klem(e.a / .06, .5, 1.3), v = 1 - myk(u / 1.1); if (X < -90 || X > dal.app.view.w + 90) continue; const nr = nyest.get(e.q).indexOf(e);
-      if (v > 0 && nr < 3) { const r = (.55 + .5 * styrke) * k * (1 + .5 * u), g = x.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, f + (lys ? 'cc' : '99')); g.addColorStop(1, f + '00'); x.globalCompositeOperation = lys ? 'multiply' : 'lighter'; x.globalAlpha = v * [.85, .4, .2][nr]; x.fillStyle = g; x.fillRect(X - r, Y - r, 2 * r, 2 * r); x.globalCompositeOperation = 'source-over'; if (!dal.app.ro) { x.strokeStyle = f; for (const d of [0, .16]) { const w = u - d; if (w <= 0 || w > 1) continue; x.globalAlpha = (1 - w) ** 1.6 * (d ? .5 : .9); x.lineWidth = Math.max(1, (lys ? .085 : .05) * k * (1 - w)); x.beginPath(); x.arc(X, Y, (.12 + 1.15 * (1 - (1 - w) ** 2) * styrke) * k, 0, 7); x.stroke(); } } }
+    const { dal } = this, Y0 = sk(0, 0)[1], nyest = new Map(); const hvem = e => (e.q.tun ? e.s : e.q); for (const e of this.hendt) (nyest.get(hvem(e)) || nyest.set(hvem(e), []).get(hvem(e))).unshift(e); x.save(); x.textAlign = 'center'; x.textBaseline = 'middle'; for (const e of this.hendt) {
+      if (!e.q.hus || !e.s) continue; const u = dal.tid - e.v0, [X, Y] = sk(...(e.P ||= this.punkt(e))), f = this._farge(e.m), styrke = klem(e.a / .06, .5, 1.3) * (e.q.tun ? .55 : 1), v = 1 - myk(u / 1.1); if (X < -90 || X > dal.app.view.w + 90) continue; const nr = nyest.get(hvem(e)).indexOf(e);
+      if (v > 0 && nr < 3) { const r = (e.q.tun ? .75 : 1) * (.55 + .5 * styrke) * k * (1 + .5 * u), g = x.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, f + (lys ? 'cc' : '99')); g.addColorStop(1, f + '00'); x.globalCompositeOperation = lys ? 'multiply' : 'lighter'; x.globalAlpha = v * [.85, .4, .2][nr]; x.fillStyle = g; x.fillRect(X - r, Y - r, 2 * r, 2 * r); x.globalCompositeOperation = 'source-over'; if (!dal.app.ro) { x.strokeStyle = f; for (const d of [0, .16]) { const w = u - d; if (w <= 0 || w > 1) continue; x.globalAlpha = (1 - w) ** 1.6 * (d ? .5 : .9); x.lineWidth = Math.max(1, (lys ? .085 : .05) * k * (1 - w)); x.beginPath(); x.arc(X, Y, (.12 + 1.15 * (1 - (1 - w) ** 2) * styrke) * k, 0, 7); x.stroke(); } } }
       if (e.rolle && u < 1.5 && nr < 2) { const st = klem(.27 * k, 11, 19); x.globalAlpha = myk(u / .12) * (1 - myk((u - .8) / .7)); x.font = `700 ${st}px ${T.mono}`; x.fillStyle = lys ? '#23272b' : '#fff'; if (!lys) { x.shadowColor = '#000a'; x.shadowBlur = 5; } x.fillText(note(hz(e.m)).navn.replace(/-?\d+$/, ''), X, Y - (.62 + .5 * myk(u / 1.2)) * k); x.shadowBlur = 0; }
       if (!dal.app.ro && this.flammer.includes(e)) { const w = u / 1.15; if (w < 1) { const y = Y + (Y0 * .3 - Y) * w * w * (3 - 2 * w), xx = X + Math.sin(w * 5 + e.m) * .22 * k, r = Math.max(2, .07 * k); x.globalCompositeOperation = lys ? 'source-over' : 'lighter'; for (let i = 0; i < 6; i++) { const v = Math.max(0, w - i * .018), yy = Y + (Y0 * .3 - Y) * v * v * (3 - 2 * v); x.globalAlpha = (1 - i / 6) * .85 * myk(w / .1) * (1 - w * .5); x.fillStyle = f; x.beginPath(); x.arc(xx + Math.sin(v * 5 + e.m) * .22 * k - Math.sin(w * 5 + e.m) * .22 * k, yy, r * (1 - i * .12), 0, 7); x.fill(); } x.globalCompositeOperation = 'source-over'; } e.X = X / dal.app.view.w; }
     } x.restore();

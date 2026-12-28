@@ -76,6 +76,13 @@ export function steg(M, d, S, n, t, r = Math.random) {
 }
 export function slaa(M, s, m, t, a, pan = 0) { const f = hz(m), id = s.t.mat.id, T = (440 / f) ** .4 * 1.15; M.modal(f, s.del.map(([r, k, tau]) => [r, k, klem(tau * T, .05, 4)]), t, a, pan); if ((HENG[id] ?? .4) < .7) M.klakk(f, t, a * .55, pan); }
 
+// ---------- i dalen ----------
+// Låta slik byggverkene i dalen skal spille den. takt(k): slagene i takt k, som { r: raden, u: sekunder inn i takten, m: tonen }. Null når ingen ruter er tent
+export function forDalen(raa) {
+  const d = vask(raa); if (!d) return null; const w = verden(d), S = w.ting.filter(t => t.rad !== undefined).reduce((s, t) => (s[t.rad] = prov(() => klangen(w, t)), s), []), T = [0, 1].map(b => Array.from({ length: STEG }, (_, i) => b * STEG + i).flatMap(n => Array.from({ length: RADER }, (_, r) => r).filter(r => S[r] && paa(d, r, n)).map(r => ({ r, u: (n % STEG) * sekund(d) + svingt(d, n), m: stem(S[r].k.hz[0], d.t[r].trinn + sprang(d, r, n), d.stemt), tung: n % 4 === 0 }))));
+  if (!T[0].length && !T[1].length) return null; const rader = [0, 1, 2, 3, 4].filter(r => T.some(t => t.some(q => q.r === r))); return { tempo: d.tempo, rader, bass: d.bass, akkord: k => KOMP[k % KOMP.length], takt: k => T[k % 2].filter(q => rader.indexOf(q.r) < (k < 2 ? 1 : k < 4 ? 3 : 5)) };
+}
+
 // ---------- lagre og dele ----------
 const obj = x => x && typeof x === 'object' && !Array.isArray(x), tallet = (v, a, b, std) => (Number.isFinite(+v) ? klem(+v, a, b) : std);
 // Det som kommer utenfra, vaskes: bare det vi kjenner, og bare så mye som får plass

@@ -27,6 +27,7 @@ export const GRUPPER = [
   ['hor', 'Hør og se', [
     ['laat', 'Lag en låt', 'Tegn instrumentene selv. Formen og stoffet bestemmer tonen.', a => a.aapneLaat()],
     ['dalkonsert', 'Dalen spiller', 'En konsert der byggverkene er instrumentene.', a => a.dalkonsert()],
+    ['klangtun', 'Klangtunet', 'Spill med fingrene på klokker, glasstaver og en marimba.', a => a.klangtunet()],
     ['dalen', 'Dalen', 'Alt du klarer, blir stående her. Hver dag kommer det et uvær.', a => a.aapneDalen()],
     ['elv', 'Lastens vei', 'Se lasten renne som en elv, helt ned til støttene.', forsok('elv')],
     ['bjeller', 'Bjelleklang', 'En sprettball som spiller på glasstaver.', a => a.spillBjeller()]]],
