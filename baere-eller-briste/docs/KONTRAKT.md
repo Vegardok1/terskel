@@ -250,6 +250,9 @@ En bane er bare knutene: `{ P: [[x, y], …] }` i meter, der de tre første er `
 ## Vektløse deler (`uvekt`)
 `new World({ uvekt: 1 })` lar tyngden dra i lodd og last, men ikke i delene (`setGravityScale(0)`). Spenningen regnes fra kreftene som virker, så egenvekta blir borte der også, uten noe unntak i `fem.js`. Brukes i Regn, i din egen bjelke når egenvekta ikke er med, og i fagverket på bordet. Lagres, deles og arves som de andre feltene i verdenen.
 
+## Øv til det sitter (`src/ove.js`, `src/ovevis.js`)
+`nyeTall(o, fro)` gir en bjelke av samme slag med andre tall: det som var midt på, er midt på, det som var likt, er likt, og tverrsnittet velges så den holder i omtrent tre av fire. `tekst(o)` skriver den som en oppgave, og leseren i `oppgavetekst.js` skal kunne lese den tilbake til de samme tallene. `sporsmal(o, valg)` gir svarene med steg, `les(s, enhet)` tar tall, enheter og regnestykker, og `vurder(sp, q, v, alle)` sammenligner et feil svar med de vanlige feilene (`feilgrep(o)`: hele bjelker regnet på den gale måten) og med følgefeil. Lista ligger i `innst.ove`: `{ id, o, snitt, ned, navn, bro, neste, nr }`. `etter(q, rent)` legger et spenn (høyst ett om dagen) og setter neste dag. `app.aapneOv(q | null, { mal, o })` åpner en, `app.oveta(o, valg)` legger til, og `app.oveklare()` er de som er klare i dag.
+
 ## `src/oppgavetekst.js`
 `lesBjelke(tekst)` leser bjelker på norsk og engelsk uten å spørre noen. `beskjed(tekst)` er det Claude får, og `kontroller(json)` er den samme kontrollen for begge: alt utenfor grensene blir til en `TekstFeil` med en setning man kan vise. Er noe antatt, står det i `antatt`. Handler teksten bare om et snitt og et moment (T, I, U, rør, eller rett og slett «100 x 200 mm»), er det `lesTverrsnitt(tekst)` som svarer, og da åpnes Tverrsnittet. Oppgaveteksten er skrevet av andre, så Claude får beskjed om å behandle den som tekst, og svaret kan aldri bli til annet enn tall.
 
