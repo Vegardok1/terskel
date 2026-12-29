@@ -271,6 +271,7 @@ Sitter to bolter nærmere hverandre enn 18 % av tingen, regnes de som én innspe
 `Runde._avkapp` følger de bitene som er sagd av etter Slipp. Henger en bit ikke lenger sammen med noe som bærer lasten (kontakt eller ledd) på .35 s, får den `avkapp`, og `w.masse()` hopper over den. `runde.kapp` er id-ene, og `spol()` tar dem ut av byggverket.
 
 ## Tegn momentet (`src/moment.js`, `src/momentvis.js`)
+Et stykke er `{ a, b, c, d }`: verdien i hver ende, buen på midten og hvor skjev buen er (`verdi(d, u)`). Under jevn last er `d` null. Under en trekantlast har stykket i `O.S` også `dq`, som er hvor mye lasten vokser over det: momentet er da av tredje grad, og skjærkraften en bue. Krefter oppover, og støtter som må holde igjen, ligger som `vri` med `F` på delen, og `last()` skalerer dem sammen med tyngden.
 `oppgave(type, frø)` eller `sett(o)` (støtter og laster som i «Din egen bjelke») gir `{ o, r, K, S, topp, maks, hopp }`. `r` er `regn(o)`, `K` er knekkpunktene, og `S` er de sanne stykkene mellom dem: `{ x0, x1, q, a, b, c }` med momentet i hver ende og pilhøyden på midten (`q·l²/8`). Det du tegner, er en liste `D` med `{ a, b, c }` eller `null` per stykke. Tegner noen to rette streker der det skulle vært en bue, får stykket også `knekk: [u, verdi]`, så den gale formen blir stående og blir dømt.
 
 - `tolk(O, D, P)` gjør en frihåndsstrek om til rene stykker med minste kvadrater. Nesten rett blir rett, og nesten null blir null.
