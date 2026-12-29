@@ -840,7 +840,7 @@ x.lineCap = x.lineJoin = 'round'; const sti = new Path2D(); for (const k of b.ki
     if (!this._bak) { this._bak = true; addEventListener('popstate', e => {
       const { ui } = this; if (e.state?.inne) return; if (this.side === 'aapning' && !ui.opptatt) { history.back(); return; } /* ingenting å lukke: da skal du ut */
       const kart = !ui.kart.hidden && ui.kartbak;
-      if (kart) this.visAapning(); else if (ui.opptatt) ui.kryss(); else if (this.oppdrag) { ui.visKart(); ui.kartbak = true; } else this.visAapning();
+      if (kart) this.visAapning(); else if (ui.opptatt) ui.kryss(); else if (this.heng?.tilbake?.()) ; /* et show stopper først */ else if (this.oppdrag) { ui.visKart(); ui.kartbak = true; } else this.visAapning();
       if (this.side !== 'aapning' || ui.opptatt) this._inn(); /* er det mer å lukke, skal neste trykk også virke */
     }); }
     try { if (!history.state?.inne) history.pushState({ inne: 1 }, ''); } catch { /* noen rammer tillater det ikke */ }

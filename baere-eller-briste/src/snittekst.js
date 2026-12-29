@@ -33,7 +33,12 @@ export function snittAv(l) {
 }
 
 // Bare et snitt, uten noen bjelke rundt: { d, M (Nmm), mat, tekst } eller null
+// «Rektangulært tverrsnitt med bredde 100 mm og høyde 200 mm», «48 x 198 mm»: bare når det ikke er en bjelke med lengde og last rundt, for da leses det der
+function rektangel(l) {
+  if (!/rektang|firkant|kvadrat|tverrsnitt|bøyemoment|planke|bjelke/.test(l)) return null; const e = o => { const m = l.match(new RegExp(`(?<![a-zæøå])${o}(?:n|en)?(?: b| h)?(?: på| er| lik| ?=|:|,)* ?${V} ?${E}${SLUTT}`)) || l.match(new RegExp(`${V} ?${E} ${o === 'bredde' ? 'bre(?:d|dt|i|itt)' : 'høy(?:t)?'}(?![a-zæøå])`)); return m ? tall(m[1]) * M[m[2]] : null; }, x = l.match(new RegExp(`${V} ?${E}? ?[x×*] ?${V} ?${E}${SLUTT}`)), si = /kvadrat/.test(l) && l.match(new RegExp(`side(?:kant|lengde|r)?(?:en)?(?: på| er| lik| ?=)* ?${V} ?${E}${SLUTT}`)); let b = e('bredde'), h = e('høyde'); if (!(b && h) && x) { const u = M[x[4]]; [b, h] = [tall(x[1]) * (M[x[2]] || u), tall(x[3]) * u]; if (/tykk|liggende|flatt/.test(l) === false && b > h) [b, h] = [h, b]; } if (!(b && h) && si) b = h = tall(si[1]) * M[si[2]]; if (!(b > 0 && h > 0) || b > 5e3 || h > 5e3) return null;
+  return { d: fraMal('rekt', { b, h }), id: 'rekt', spor: [], tekst: `Snittet er lest som ${ks(b)} mm bredt og ${ks(h)} mm høyt.` };
+}
 export function lesTverrsnitt(raa) {
-  const l = ` ${String(raa).replace(/[\u00a0\u2009\u202f]/g, ' ').replace(/[−–]/g, '-').replace(/\bmillimeter\b/gi, 'mm').replace(/\bcentimeter\b/gi, 'cm').replace(/\s+/g, ' ').toLowerCase()} `, r = snittAv(l); if (!r) return null; if (r.feil) return r; const m = l.match(new RegExp(`moment(?:et)?[^\\d.;]{0,24}${V} ?(knm|nm|nmm)\\b`)) || l.match(new RegExp(`\\bm ?= ?${V} ?(knm|nm|nmm)\\b`)), k = l.match(/\bs ?(275|355|420|460)\b/), mat = k ? `staal${k[1]}` : /alumin/.test(l) ? 'alu' : /st[åa]l|\bs ?235\b/.test(l) ? 'staal' : /\btre\b|gran|furu|limtre|\bc\d\d\b/.test(l) ? 'gran' : /betong/.test(l) ? 'betong' : null;
+  const l = ` ${String(raa).replace(/[\u00a0\u2009\u202f]/g, ' ').replace(/[−–]/g, '-').replace(/\bmillimeter\b/gi, 'mm').replace(/\bcentimeter\b/gi, 'cm').replace(/\s+/g, ' ').toLowerCase()} `, r = snittAv(l) || rektangel(l); if (!r) return null; if (r.feil) return r; const m = l.match(new RegExp(`moment(?:et)?[^\\d.;]{0,24}${V} ?(knm|nm|nmm)\\b`)) || l.match(new RegExp(`\\bm ?= ?${V} ?(knm|nm|nmm)\\b`)), k = l.match(/\bs ?(275|355|420|460)\b/), mat = k ? `staal${k[1]}` : /alumin/.test(l) ? 'alu' : /st[åa]l|\bs ?235\b/.test(l) ? 'staal' : /\btre\b|gran|furu|limtre|\bc\d\d\b/.test(l) ? 'gran' : /betong/.test(l) ? 'betong' : null;
   return { ...r, M: m ? tall(m[1]) * { knm: 1e6, nm: 1e3, nmm: 1 }[m[2]] : 0, mat };
 }
