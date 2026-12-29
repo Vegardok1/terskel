@@ -255,7 +255,9 @@ class App {
   }
   // Øv til det sitter: en oppgave fra lista, med nye tall. Uten noe valgt blir det den som er klar i dag, så den forrige, så to krefter
   ovekoe() { const L = Array.isArray(this.innst.ove) ? this.innst.ove : []; return this._ove ? L.filter(this._ove.gyldig) : L; }
-  oveklare() { const d = new Date(), i = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return (Array.isArray(this.innst?.ove) ? this.innst.ove : []).filter(q => q?.o && q.navn && q.bro < 4 && q.neste <= i); }
+  oveklare() { const d = new Date(), i = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return (Array.isArray(this.innst?.ove) ? this.innst.ove : []).filter(q => q?.o && q.navn && q.neste <= i); }
+  // Når neste øving kommer, med ord. Null når det ikke er noen
+  ovenaar() { const L = (Array.isArray(this.innst?.ove) ? this.innst.ove : []).filter(q => q?.o && /^\d{4}-\d\d-\d\d$/.test(q.neste)).map(q => q.neste).sort(); if (!L.length) return null; const [a, b, c] = L[0].split('-').map(Number), D = new Date(a, b - 1, c, 12), n = new Date(), k = Math.round((D - new Date(n.getFullYear(), n.getMonth(), n.getDate(), 12)) / 864e5); return k <= 1 ? 'i morgen' : k < 7 ? `på ${['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'][D.getDay()]}` : `${c}. ${['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'][b - 1]}`; }
   oveharspenn() { return Array.isArray(this.innst?.ove) && this.innst.ove.some(q => q?.o && q.bro > 0); }
   ovelagre(q) { const K = this.ovekoe(), i = K.findIndex(p => p.id === q.id); this.settInnst({ ove: i < 0 ? [q, ...K] : K.map(p => (p.id === q.id ? q : p)), ovesist: q.id }); }
   async oveta(o, valg = {}) { const m = this._ove ||= await hent('./ove.js'); if (!m) return null; const [K, q] = m.leggTil(this.ovekoe(), o, valg); this.settInnst({ ove: K }); return q; }

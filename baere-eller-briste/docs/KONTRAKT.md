@@ -251,7 +251,11 @@ En bane er bare knutene: `{ P: [[x, y], …] }` i meter, der de tre første er `
 `new World({ uvekt: 1 })` lar tyngden dra i lodd og last, men ikke i delene (`setGravityScale(0)`). Spenningen regnes fra kreftene som virker, så egenvekta blir borte der også, uten noe unntak i `fem.js`. Brukes i Regn, i din egen bjelke når egenvekta ikke er med, og i fagverket på bordet. Lagres, deles og arves som de andre feltene i verdenen.
 
 ## Øv til det sitter (`src/ove.js`, `src/ovevis.js`)
+
+Første gang er spørsmålene de vanlige. Når øvingen kommer igjen, velger `utgave(o, nr)` andre spørsmål på samme bjelke: `sted` (hvor momentet er størst), `skjaer` (største skjærkraft) eller `profil` (minste profil som holder). Den gir `[o, utg]`, og `utg` sendes videre til `tekst` og `sporsmal`.
 `nyeTall(o, fro)` gir en bjelke av samme slag med andre tall: det som var midt på, er midt på, det som var likt, er likt, og tverrsnittet velges så den holder i omtrent tre av fire. `tekst(o)` skriver den som en oppgave, og leseren i `oppgavetekst.js` skal kunne lese den tilbake til de samme tallene. `sporsmal(o, valg)` gir svarene med steg, `les(s, enhet)` tar tall, enheter og regnestykker, og `vurder(sp, q, v, alle)` sammenligner et feil svar med de vanlige feilene (`feilgrep(o)`: hele bjelker regnet på den gale måten) og med følgefeil. Lista ligger i `innst.ove`: `{ id, o, snitt, ned, navn, bro, neste, nr }`. `etter(q, rent)` legger et spenn (høyst ett om dagen) og setter neste dag. `app.aapneOv(q | null, { mal, o })` åpner en, `app.oveta(o, valg)` legger til, og `app.oveklare()` er de som er klare i dag.
+
+**Fagverk (`src/ovefag.js`)** har de samme funksjonene som bjelkene, og `ove.js` velger etter om oppgaven har `noder`. Svarene har fortegn: strekk er pluss. `sporsmal(T)` spør om støttene og tre staver, og viser veien dit: knute for knute når staven er nær, ellers et snitt.
 
 **Øvingsbrua (`src/juv.js`)** står helt vest i Dalen når det finnes øvinger. `innst.ovebru` er spennene `{ f: 13 tall fra 0 til 1 (`momentform(o)`), navn, dag }`, og `innst.dalbru` er hvor mange som var der sist, så nye spenn faller på plass når du kommer. `app.aapneDalen('bru')` går rett dit. `Juv` har `bakke(x, base)`, `bak()` og `foran()` på hver sin side av bakken, `spennVed(x, y)` og `slaa(i)`.
 

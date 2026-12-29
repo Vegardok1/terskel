@@ -21,7 +21,7 @@ export class Blikk {
   }
   slipp() { if (this.status !== 'pek' || !this.pin || this.kg === null) return; this.status = 'gar'; this.app.ui.visRegn(this.app.regnO); this.app.tilRyker(); this.app.tilpass(); }
   brudd(e, kg) {
-    if (this.status !== 'gar') return; this.status = 'rok'; const { app } = this; const der = e && this._foer(e); this.fasit = e ? { x: der[0], y: der[1], kg, e } : { x: null, kg, e: null }; app.siste = e; const O = app.regnO; setTimeout(() => { if (app.regnO !== O || this.status !== 'rok') return; app.spol({ selv: 1 }); this.dom(); }, app.ro ? 500 : 2100);
+    if (this.status !== 'gar') return; this.status = 'rok'; const { app } = this; const der = e && this._foer(e); this.fasit = e ? { x: der[0], y: der[1], kg, e } : { x: null, kg, e: null }; app.siste = e; const O = app.regnO; setTimeout(() => { if (app.regnO !== O || this.status !== 'rok') return; app.spol({ selv: 1 }); const l = app.S.w.ting.find(t => t.type === 'lodd'); if (l && this.fasit.kg > 0) l.kg = this.fasit.kg; /* loddet viser det den røk ved */ this.dom(); }, app.ro ? 500 : 2100);
   }
   // Der den røk, slik formen lå før den begynte å svinge
   _foer(e) { const t = e.del, c = Math.cos(t.a), s = Math.sin(t.a), dx = e.x - t.x, dy = e.y - t.y, lx = c * dx + s * dy, ly = -s * dx + c * dy, [x, y, a] = this.p0; return [x + Math.cos(a) * lx - Math.sin(a) * ly, y + Math.sin(a) * lx + Math.cos(a) * ly]; }

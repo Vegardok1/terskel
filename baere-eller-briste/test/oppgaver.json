@@ -661,5 +661,14 @@
 ["En bjelke er 7 m lang og ligger på to støtter, B 1 m fra venstre ende og D i høyre ende. En kraft på 5 kN virker i venstre ende.","L7 a1 c7 5 kN@0",0],
 ["En bjelke er 5 m lang og ligger på to støtter, A i venstre ende og C 4 m fra A. En kraft på 8 kN virker i høyre ende.","L5 a0 c4 8 kN@5",0],
 ["Bjelken er 6 m lang. Støtter: A i venstre ende og C 2 m fra høyre ende. 4 kN i enden B.","L6 a0 c4 4 kN@6",0],
-["En fritt opplagt bjelke på 8 m har trekantlast som minker jevnt fra 10 kN/m i venstre ende til 0 midt på.","L8 a0 c8 t10000>0:0-4",0]
+["En fritt opplagt bjelke på 8 m har trekantlast som minker jevnt fra 10 kN/m i venstre ende til 0 midt på.","L8 a0 c8 t10000>0:0-4",0],
+["En 8 m lang bjelke ligger på støttene A og B. 1 m fra A virker en kraft på 6 kN, 3 m fra A en kraft på 9 kN og 2 m fra B en kraft på 12 kN.","L8 a0 c8 6 kN@1 9 kN@3 12 kN@6",0],
+["En fritt opplagt bjelke er 10 m lang. Ved x = 4 m virker en kraft på 5 kN oppover og ved x = 8 m virker en kraft på 4 kN.","L10 a0 c10 -5 kN@4 4 kN@8",0],
+["En bjelke AB er 7 m lang og fritt opplagt i A og B. I punktene C (2,0 m fra A) og D (5,0 m fra A) virker kreftene 6 kN og 8 kN.","L7 a0 c7 6 kN@2 8 kN@5",0],
+["En bjelke er 6 m lang. Støttene A og B står 1 m fra hver ende. En jevnt fordelt last på 2 kN/m virker på hele bjelken, og en kraft på 10 kN virker 2 m fra A.","L6 a1 c5 10 kN@3 q2000",0],
+["En 10 m lang bjelke har to støtter A og B, begge 2 m inn fra enden. En last på 10 kN virker 2 m fra A.","L10 a2 c8 10 kN@4",0],
+["En fritt opplagt bjelke AB har en punktlast F = 12 kN med a = 2 m og b = 4 m.","L6 a0 c6 12 kN@2",0],
+["En bjelke AD på 8 meter er opplagt i A og C. C ligger 6 m fra A. I D henger 5 kN.","L8 a0 c6 5 kN@8",0],
+["En utkragerbjelke er fast innspent i A og har lengde 3 m. Den frie enden B påkjennes av en kraft P = 5 kN rettet nedover og et moment M = 6 kNm med klokka. Finn innspenningsmomentet i A.","L3 fast 5 kN@3 M-6000@3",0],
+["En utkraget bjelke på 3 m har i enden en kraft på 5 kN og et moment på 6 kNm med klokka. Bestem momentet ved innspenningen.","L3 fast 5 kN@3 M-6000@3",0]
 ]
