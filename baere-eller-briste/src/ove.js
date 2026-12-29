@@ -4,18 +4,22 @@ import * as E from './egenbjelke.js';
 import { MATERIALER } from './materials.js';
 import { profil, STORRELSER } from './profil.js';
 import { tips as vanligeTips } from './regn.js';
+import { NB, n, lik, pent, terning } from './ovetall.js';
+import * as Fag from './ovefag.js';
 
-const NB = '\u00a0', terning = fro => { let s = (fro * 2654435761 >>> 0) || 1; const r = () => ((s = Math.imul(s ^ s >>> 15, 2246822519) + 1831565813 | 0) >>> 0) / 4294967296; r(); r(); return { velg: l => l[Math.floor(r() * l.length)], r }; };
-const n = (v, s = 6) => String(+v.toPrecision(s)).replace('.', ',').replace('-', '−'), n3 = v => (Math.abs(v) >= 1000 ? String(Math.round(+v.toPrecision(4))).replace('-', '−') : n(v, 3)), liten = s => s.replace(/^./, c => c.toLowerCase());
-const m = (v, L = 0) => (v < 1 && L < 1 ? `${n(v * 1e3, 4)}${NB}mm` : `${n(v, 4)}${NB}m`) /* i en bjelke på flere meter er alt i meter */, lik = (a, b, t = 1e-7) => Math.abs(a - b) <= t * Math.max(1, Math.abs(a), Math.abs(b));
+// En øving er en bjelke (egenbjelke.js) eller et fagverk (fagverk.js). Fagverkene har knuter
+const fag = o => !!o?.noder;
+
+const n3 = v => (Math.abs(v) >= 1000 ? String(Math.round(+v.toPrecision(4))).replace('-', '−') : n(v, 3)), liten = s => s.replace(/^./, c => c.toLowerCase());
+const m = (v, L = 0) => (v < 1 && L < 1 ? `${n(v * 1e3, 4)}${NB}mm` : `${n(v, 4)}${NB}m`) /* i en bjelke på flere meter er alt i meter */;
 
 // ---------- nye tall ----------
-const TRINN = [1, .5, .25, .2, .1, .05, .025, .02, .01, .005, .002, .001], PENE = [1, 1.2, 1.5, 1.8, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 7.5, 8, 9], paa = (v, g) => Math.abs(v / g - Math.round(v / g)) < 1e-6;
+const TRINN = [1, .5, .25, .2, .1, .05, .025, .02, .01, .005, .002, .001], paa = (v, g) => Math.abs(v / g - Math.round(v / g)) < 1e-6;
 const trekk = (l, v) => { const e = String(l).match(/(kN|N|kg|t|g)(?:m|\/m)?\s*$/i)?.[1]; return e || (Math.abs(v) >= 1e3 ? 'kN' : 'N'); }, ENHET = { kN: 1e3, N: 1, kg: 9.81, t: 9810, g: .00981 }, enhetFor = (s, v) => { const e = trekk(s || '', v); return ENHET[e] ? e : Math.abs(v) >= 1e3 ? 'kN' : 'N'; };
-const pent = (v, R, lo = .6, hi = 1.7) => { const e = 10 ** Math.floor(Math.log10(v) + 1e-9), K = [e / 10, e, e * 10].flatMap(q => PENE.map(p => +(p * q).toPrecision(4))).filter(q => q >= v * lo && q <= v * hi && !lik(q, v, 1e-6)); return K.length ? R.velg(K) : v; };
 
 // De samme lastene på de samme slags stedene, med andre tall. Det som var midt på, er midt på, det som var likt, er likt, og det som sto ytterst, står ytterst
 export function nyeTall(o0, fro) {
+  if (fag(o0)) return Fag.nyeTall(o0, fro);
   const R = terning(fro), o = { ...o0, laster: o0.laster.map(l => ({ ...l })) }, fast = o.stotte === 'fast', r0 = E.regn(o), L = o.L, U = [...new Set([0, L, ...(fast ? [] : [o.a, o.c]), ...o.laster.flatMap(l => (l.q !== undefined ? [l.x, l.x2] : [l.x]))].map(v => +v.toPrecision(9)))].sort((a, b) => a - b);
   const har = f => U.some(u => lik(u, f * L, 1e-6)), midt = har(.5), tredel = har(1 / 3) && har(2 / 3), sym = U.length > 3 && U.every(u => U.some(v => lik(v, L - u, 1e-6))), fri = U.filter(u => u > 0 && u < L && !(midt && lik(u, L / 2, 1e-6)) && !(tredel && (lik(u, L / 3, 1e-6) || lik(u, 2 * L / 3, 1e-6)))), g = TRINN.find(t => paa(L, t) && fri.every(u => paa(u, t)) && L / t >= Math.max(6, 3 * U.length)) || 10 ** Math.floor(Math.log10(L / 20)), k0 = L / g;
   const erRekt = !o.prof, tre = /gran|^c\d|^gl/i.test(o.mat); let best = null;
@@ -43,6 +47,7 @@ export function nyeTall(o0, fro) {
 // ---------- oppgaven i ord ----------
 const hvorhen = (o, x) => (x < 1e-9 ? (o.stotte === 'fast' ? 'inne ved veggen' : 'i venstre ende') : x > o.L - 1e-9 ? (o.stotte === 'fast' ? 'ytterst' : 'i høyre ende') : o.stotte === 'to' && (lik(x, o.a, 1e-6) || lik(x, o.c, 1e-6)) ? `ved ${E.stnavn(o)[lik(x, o.a, 1e-6) ? 0 : 1]}` : lik(x, o.L / 2, 1e-6) && (o.stotte === 'fast' || (o.a < 1e-9 && o.c > o.L - 1e-9)) ? 'midt på' : `${m(x, o.L)} fra ${o.stotte === 'fast' ? 'veggen' : o.a < 1e-9 ? E.stnavn(o)[0] : 'venstre ende'}`), qtekst = v => (v >= 1e3 ? `${n(v / 1e3, 4)}${NB}kN/m` : `${n(v, 4)}${NB}N/m`), ftekst = l => (l.s ? l.s.replace(/ t$/, ' tonn').replace(/ (?=\S+$)/, NB) : Math.abs(l.F) >= 1e3 ? `${n(Math.abs(l.F) / 1e3, 4)}${NB}kN` : `${n(Math.abs(l.F), 4)}${NB}N`), mtekst = v => (Math.abs(v) >= 1e3 ? `${n(Math.abs(v) / 1e3, 4)}${NB}kNm` : `${n(Math.abs(v), 4)}${NB}Nm`), spiss = l => l.q2 !== undefined && !lik(l.q, l.q2) && (!(l.q > 0) || !(l.q2 > 0));
 export function tekst(o, { snitt = true, ned = false } = {}) {
+  if (fag(o)) return Fag.tekst(o);
   const fast = o.stotte === 'fast', [A, B] = E.stnavn(o), r = E.regn(o), ut = [fast ? `En bjelke stikker ${m(o.L, o.L)} ut fra veggen, der den sitter helt fast.` : `En bjelke er ${m(o.L, o.L)} lang og ligger på to støtter, ${A} ${o.a < 1e-9 ? 'i venstre ende' : `${m(o.a, o.L)} fra venstre ende`} og ${B} ${o.c > o.L - 1e-9 ? 'i høyre ende' : `${m(o.c - (o.a < 1e-9 ? o.a : 0), o.L)} fra ${o.a < 1e-9 ? A : 'venstre ende'}`}.`];
   if (o.q > 0) ut.push(`Hele bjelken bærer en jevnt fordelt last på ${qtekst(o.q)}.`); const alle = [...o.laster].sort((a, b) => Math.min(a.x, a.x2 ?? a.x) - Math.min(b.x, b.x2 ?? b.x)), brukt = new Set(), hoyre = l => l.x < l.x2; for (const l of alle) {
     if (brukt.has(l)) continue; if (l.q === 0 && l.q2 > 0 && hoyre(l)) { const k = alle.find(k => k !== l && k.q2 === 0 && lik(k.q, l.q2) && lik(k.x, l.x2) && hoyre(k)); if (k) { brukt.add(k); ut.push(`En trekantlast øker jevnt fra 0 ${hvorhen(o, l.x)} til ${qtekst(l.q2)} ${hvorhen(o, l.x2)}, og minker så jevnt til 0 ${hvorhen(o, k.x2)}.`); continue; } }
@@ -55,6 +60,7 @@ export function tekst(o, { snitt = true, ned = false } = {}) {
 }
 // Et kort navn på hva slags oppgave det er
 export function navnPaa(o) {
+  if (fag(o)) return Fag.navnPaa(o);
   const F = o.laster.filter(l => l.F).length, J = o.laster.filter(l => l.q !== undefined && (l.q2 === undefined || lik(l.q, l.q2))).length, T = o.laster.filter(l => l.q !== undefined && l.q2 !== undefined && !lik(l.q, l.q2)).length, Y = o.laster.filter(l => l.M).length, tel = k => ['', 'én', 'to', 'tre', 'fire', 'fem'][k] || k, D = [F && (F === 1 ? 'én kraft' : `${tel(F)} krefter`), (o.q > 0 || J > 0) && (J && !(o.q > 0) ? 'last på en del' : 'jevn last'), T && 'trekantlast', Y && 'ytre moment'].filter(Boolean);
   return `${o.stotte === 'fast' ? 'Fast i veggen' : o.a > 1e-9 || o.c < o.L - 1e-9 ? 'Utstikk' : 'To støtter'}, ${D.length > 1 ? `${D.slice(0, -1).join(', ')} og ${D[D.length - 1]}` : D[0] || 'egenvekt'}`;
 }
@@ -62,6 +68,7 @@ export function navnPaa(o) {
 // ---------- spørsmålene ----------
 // valg: { snitt: false når tverrsnittet var antatt, ned: true når oppgaven spurte om nedbøyningen }
 export function sporsmal(o, { snitt = true, ned = false } = {}) {
+  if (fag(o)) return Fag.sporsmal(o);
   snitt ||= ned; // spør oppgaven om nedbøyningen, må tverrsnittet stå der, og da kan spenningen også regnes ut
   const r = E.regn(o), S = Object.fromEntries(E.steg(r).map(([t, L]) => [t, L])), fast = r.fast, [A, B] = E.stnavn(o), kN = Math.max(Math.abs(r.A), Math.abs(r.B)) >= 999.5, kNm = Math.abs(r.Mm) >= 999.5, f = v => v / (kN ? 1e3 : 1), mo = v => v / (kNm ? 1e3 : 1), Fe = kN ? 'kN' : 'N', Me = kNm ? 'kNm' : 'Nm', tegn = r.opp && !fast, Q = [];
   if (fast) { Q.push({ id: 'V', tekst: 'Kraften i veggen', enhet: Fe, svar: f(Math.abs(r.A)), rad: 'Kraften ved veggen', steg: ['Alt som drar ned, må veggen holde oppe alene.', ...S.Kreftene, S['Ved veggen'][0]] }, { id: 'M0', tekst: 'Momentet i veggen', enhet: Me, svar: mo(Math.abs(r.M0)), rad: lik(Math.abs(r.M0), Math.abs(r.Mm), 1e-6) ? 'Største moment' : null, steg: ['Ta momentene om veggen: hver kraft ganger avstanden dit.', S['Ved veggen'][1]] }); if (Math.abs(r.Mm) > Math.abs(r.M0) * 1.03 && S['Det største momentet']) Q.push({ id: 'M', tekst: 'Det største bøyemomentet i bjelken', enhet: Me, svar: mo(Math.abs(r.Mm)), rad: 'Største moment', steg: ['Det er ikke i veggen. Følg momentet utover.', ...S['Det største momentet']] }); }
@@ -94,7 +101,7 @@ export function feilgrep(o) {
 }
 // v: svaret i enheten til spørsmålet. alle: det som er svart på de andre ({ A: 12.3 }), så en følgefeil blir kjent igjen
 export function vurder(sp, q, v, alle = {}) {
-  if (v === null || !Number.isFinite(v)) return { rett: null, tips: '' }; const { o, r } = sp, s = q.svar, kF = q.enhet[0] === 'k' ? 1e3 : 1, rett = Math.abs(s) < 1e-9 ? Math.abs(v) < 1e-6 : Math.abs(v / s - 1) <= TOL; if (rett) return { rett: true, tips: '' }; if (naer(v, -s, TOL)) { if (q.id === 'A' || q.id === 'B') return { rett: false, tips: s < 0 ? 'Riktig størrelse, men støtten holder igjen. Skriv minus foran.' : 'Riktig størrelse, men den virker oppover. Da er det ikke noe minus.' }; return { rett: true, tips: '' }; }
+  if (v === null || !Number.isFinite(v)) return { rett: null, tips: '' }; if (sp.fag) return Fag.vurder(sp, q, v, alle, TOL); const { o, r } = sp, s = q.svar, kF = q.enhet[0] === 'k' ? 1e3 : 1, rett = Math.abs(s) < 1e-9 ? Math.abs(v) < 1e-6 : Math.abs(v / s - 1) <= TOL; if (rett) return { rett: true, tips: '' }; if (naer(v, -s, TOL)) { if (q.id === 'A' || q.id === 'B') return { rett: false, tips: s < 0 ? 'Riktig størrelse, men støtten holder igjen. Skriv minus foran.' : 'Riktig størrelse, men den virker oppover. Da er det ikke noe minus.' }; return { rett: true, tips: '' }; }
   const u = Math.abs(v), T = [], legg = (x, t) => { if (Number.isFinite(x) && Math.abs(Math.abs(x) / Math.abs(s) - 1) > .04) T.push([Math.abs(x), t]); }, svarte = id => { const w = sp.Q.find(p => p.id === id); if (!w || alle[id] === undefined || alle[id] === null || Math.abs(alle[id] / w.svar - 1) <= TOL) return null; return alle[id] * (w.enhet[0] === 'k' ? 1e3 : 1); }, [A, B] = E.stnavn(o), Mo = x => Math.max(Math.abs(r.M(x, true)), Math.abs(r.M(x, false)));
   // følgefeil: riktig regnet videre fra et svar som var galt
   if (q.id === 'A' || q.id === 'B') { const f = svarte(q.id === 'A' ? 'B' : 'A'); if (f !== null) legg((r.S - f) / kF, `Riktig regnet videre fra ${q.id === 'A' ? B : A}, men ${q.id === 'A' ? B : A} er feil.`); }
@@ -112,9 +119,9 @@ export function vurder(sp, q, v, alle = {}) {
 // En oppgave som skal øves: { id, o, snitt, ned, navn, bro, neste, nr, sist, kilde }. bro er antall spenn over juvet: ett for hver gang den ble løst uten hjelp, på hver sin dag
 export const SPENN = 4, VENT = [1, 3, 7], MAKSKOE = 40;
 export const dag = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, pluss = (s, k) => { const [a, b, c] = s.split('-').map(Number); return dag(new Date(a, b - 1, c + k, 12)); }, dagerTil = (s, i = dag()) => { const t = q => { const [a, b, c] = q.split('-').map(Number); return Date.UTC(a, b - 1, c); }; return Math.round((t(s) - t(i)) / 864e5); };
-const rens = o => { const p = { stotte: o.stotte, L: o.L, a: o.a, c: o.c, h: o.h, b: o.b, mat: o.mat, q: o.q || 0, egen: !!o.egen, laster: o.laster.map(l => ({ ...l })) }; if (o.prof) p.prof = o.prof; if (o.navn) p.navn = o.navn; if (o.holder) p.holder = 1; return p; };
-const form = o => JSON.stringify([o.stotte, o.a > 1e-9, o.c < o.L - 1e-9, o.q > 0, o.laster.map(l => [l.M !== undefined ? 'M' : l.q !== undefined ? 'q' : 'F', +(l.x / o.L).toFixed(2), l.x2 && +(l.x2 / o.L).toFixed(2), +(l.F || l.q || l.M || 0).toPrecision(3)])]);
-export const gyldig = i => { try { return !!i && typeof i.id === 'string' && !!i.o && !E.feil(i.o) && Number.isFinite(i.bro) && /^\d{4}-\d\d-\d\d$/.test(i.neste); } catch { return false; } };
+const rens = o => { if (fag(o)) { const T = { rute: o.rute, noder: o.noder.map(p => [...p]), staver: o.staver.map(s => [...s]), stotter: { ...o.stotter }, laster: o.laster.map(l => ({ ...l })) }; return T; } const p = { stotte: o.stotte, L: o.L, a: o.a, c: o.c, h: o.h, b: o.b, mat: o.mat, q: o.q || 0, egen: !!o.egen, laster: o.laster.map(l => ({ ...l })) }; if (o.prof) p.prof = o.prof; if (o.navn) p.navn = o.navn; if (o.holder) p.holder = 1; return p; };
+const form = o => fag(o) ? JSON.stringify([o.staver, o.stotter, o.noder.map(p => p.map(v => +v.toFixed(3))), o.laster]) : JSON.stringify([o.stotte, o.a > 1e-9, o.c < o.L - 1e-9, o.q > 0, o.laster.map(l => [l.M !== undefined ? 'M' : l.q !== undefined ? 'q' : 'F', +(l.x / o.L).toFixed(2), l.x2 && +(l.x2 / o.L).toFixed(2), +(l.F || l.q || l.M || 0).toPrecision(3)])]);
+export const gyldig = i => { try { return !!i && typeof i.id === 'string' && !!i.o && (fag(i.o) ? Fag.kan(i.o) : !E.feil(i.o)) && Number.isFinite(i.bro) && /^\d{4}-\d\d-\d\d$/.test(i.neste); } catch { return false; } };
 // Legg til, eller finn den som er der fra før. Gir [køen, den som gjelder]
 export function leggTil(koe, o, valg = {}, i = dag()) {
   o = rens(o); const f = form(o), fra = koe.find(q => (valg.mal ? q.mal === valg.mal : form(q.o) === f)); if (fra) return [koe, fra]; const ny = { id: `${i}-${Math.abs([...f + koe.length].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7)).toString(36)}`, o, snitt: valg.snitt !== false, ned: !!valg.ned, navn: valg.navn || navnPaa(o), bro: 0, nr: 0, lagd: i, neste: valg.mal ? i : pluss(i, 1), ...(valg.mal && { mal: valg.mal }) }; let K = [ny, ...koe]; while (K.length > MAKSKOE) { const ut = [...K].reverse().find(q => q.bro >= SPENN) || K[K.length - 1]; K = K.filter(q => q !== ut); } return [K, ny];
@@ -129,4 +136,8 @@ export const naar = (s, i = dag()) => { const k = dagerTil(s, i); if (k <= 0) re
 const IPE = k => ({ prof: { slag: 'ipe', n: k }, h: profil({ slag: 'ipe', n: k }).h, b: profil({ slag: 'ipe', n: k }).b, mat: 'staal' }), kN = (F, x) => ({ F: F * 1e3, s: `${n(Math.abs(F))} kN`, x }), qd = (q, x, x2) => ({ q: q * 1e3, s: `${n(q)} kN/m`, x, x2 }), til2 = (L, laster, k = 200, mer = {}) => ({ stotte: 'to', L, a: 0, c: L, q: 0, egen: false, laster, ...IPE(k), ...mer });
 export const MALER = [
   { id: 'enkel', navn: 'Én kraft', o: til2(6, [kN(12, 2)]) }, { id: 'to', navn: 'To krefter', o: til2(6, [kN(10, 1), kN(15, 4)]) }, { id: 'jevn', navn: 'Jevn last', o: til2(5, [], 180, { q: 6e3 }) }, { id: 'jevnogen', navn: 'Jevn last og én kraft', o: til2(6, [kN(12, 1.5)], 220, { q: 5e3 }) }, { id: 'del', navn: 'Last på en del', o: til2(6, [qd(8, 2, 5)]) }, { id: 'utstikk', navn: 'Utstikk', o: til2(7, [kN(14, 2), kN(5, 7)], 200, { c: 5 }) },
-  { id: 'fast', navn: 'Fast i veggen', o: { ...til2(2.5, [kN(6, 2.5)], 180), stotte: 'fast' } }, { id: 'fastjevn', navn: 'Veggen og jevn last', o: { ...til2(3, [kN(3, 3)], 200, { q: 4e3 }), stotte: 'fast' } }, { id: 'trekant', navn: 'Trekantlast', o: til2(6, [{ q: 0, s: '0 kN/m', q2: 9e3, s2: '9 kN/m', x: 0, x2: 6 }]) }, { id: 'vri', navn: 'Ytre moment', o: til2(6, [kN(10, 4), { M: 12e3, s: '12 kNm', x: 2 }]) }, { id: 'tre', navn: 'Trebjelke', o: { stotte: 'to', L: 4, a: 0, c: 4, q: 1500, egen: false, h: .198, b: .048, mat: 'c24', laster: [kN(1.5, 1)] } }, { id: 'opp', navn: 'Kraft oppover', o: til2(6, [kN(15, 1.5), kN(-4, 4.5)]) }];
+  { id: 'fast', navn: 'Fast i veggen', o: { ...til2(2.5, [kN(6, 2.5)], 180), stotte: 'fast' } }, { id: 'fastjevn', navn: 'Veggen og jevn last', o: { ...til2(3, [kN(3, 3)], 200, { q: 4e3 }), stotte: 'fast' } }, { id: 'trekant', navn: 'Trekantlast', o: til2(6, [{ q: 0, s: '0 kN/m', q2: 9e3, s2: '9 kN/m', x: 0, x2: 6 }]) }, { id: 'vri', navn: 'Ytre moment', o: til2(6, [kN(10, 4), { M: 12e3, s: '12 kNm', x: 2 }]) }, { id: 'tre', navn: 'Trebjelke', o: { stotte: 'to', L: 4, a: 0, c: 4, q: 1500, egen: false, h: .198, b: .048, mat: 'c24', laster: [kN(1.5, 1)] } }, { id: 'opp', navn: 'Kraft oppover', o: til2(6, [kN(15, 1.5), kN(-4, 4.5)]) }, ...Fag.MALER];
+
+// Formen til momentdiagrammet, fra 0 til 1: undersiden på spennene i brua
+export function momentform(o, N = 12) { try { const f = fag(o) && Fag.momentform(o, N); if (f) return f; const r = E.regn(o), M = Array.from({ length: N + 1 }, (_, i) => Math.max(Math.abs(r.M(o.L * i / N, true)), Math.abs(r.M(o.L * i / N, false)))), t = Math.max(...M); if (t > 0 && Number.isFinite(t)) return M.map((v, i) => (i % N || o.stotte === 'fast' ? +(v / t).toFixed(3) : 0)); } catch { /* uten form blir det en bue */ } return Array.from({ length: N + 1 }, (_, i) => +(4 * i / N * (1 - i / N)).toFixed(3)); }
+export const erFagverk = fag, fagskisse = Fag.skisse, lasttekst = Fag.lasttekst;
