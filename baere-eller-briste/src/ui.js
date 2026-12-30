@@ -269,6 +269,7 @@ export class Ui {
     this._skuff('Lim inn en oppgave', h('p', {}, app.C?.klar ? 'Lim inn teksten til en bjelke eller et fagverk. Tallene settes opp for deg, og så ser du støttekrefter, diagrammer og hele utregningen.' : 'Lim inn teksten til en bjelke. Tallene settes opp for deg, og så ser du støttekrefter, diagrammer og hele utregningen.'), felt, h('div.knapperad', {}, kn), ut, kv, h('p.svak', {}, 'Teksten blir ikke lagret.')); felt.focus({ preventScroll: true });
   }
   // Oppgavene som øves til de sitter
+  async visEksamen() { const v = await import('./eksamenvis.js').catch(() => null); if (!v) return; this._skuff('Eksamen', ...v.start(this.app, () => this.lukk())); }
   async visOveliste() { const m = await import('./ove.js').catch(() => null), v = await import('./ovevis.js').catch(() => null); if (!m || !v) return; this.app._ove ||= m; this._skuff('Øv til det sitter', ...v.liste(this.app, () => this.lukk())); }
   // Linja under en innlimt oppgave: den kommer igjen i morgen, eller du kan øve med en gang
   _ovelinje(q) { const { app } = this, e = h('p.ovelinje', {}, q.neste > (app._ove?.dag() || '') && q.nr === 0 ? 'I morgen får du en lik, med nye tall. ' : 'Denne ligger i øvingene dine. ', h('button.lenke', { onclick: () => app.aapneOv(q) }, 'Øv nå'), ' ', h('button.lenke', { onclick: () => { app.settInnst({ ove: app.ovekoe().filter(p => p.id !== q.id) }); e.replaceChildren('Den er tatt bort fra øvingene.'); } }, 'Nei takk')); return e; }

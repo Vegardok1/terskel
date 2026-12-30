@@ -20,7 +20,9 @@ export class Juv {
   bakke(x, base) { // høyden på land; null der dalen bestemmer selv
     const { x0, x1 } = this; if (x > x1 + 3) return null; if (x >= x1) return HOYDE + (base(x1 + 3) - HOYDE) * myk((x - x1) / 3); if (x <= x0) return HOYDE + Math.min(1.6, (x0 - x) * .11); const d = Math.min(x1 - x, x - x0); return d < .62 ? HOYDE - (HOYDE + 2) * Math.pow(d / .62, .42) : -2 - .12 * Math.sin(x * 2.1);
   }
-  treff(x, y) { return x > this.x0 - 1 && x < this.x1 + 1 && y > VANN && y < HOYDE + 1.6; }
+  // Hytta på den andre siden er eksamenslokalet
+  vedHytta(x, y) { const X = this.x0 - 3.4; return Math.abs(x - X) < 2.2 && y > HOYDE - 1.3 && y < HOYDE + 3.6; }
+  treff(x, y) { return this.vedHytta(x, y) || x > this.x0 - 1 && x < this.x1 + 1 && y > VANN && y < HOYDE + 1.6; }
   // Hvilket spenn som er under fingeren
   spennVed(x, y) { const i = Math.floor((this.x1 - x) / SPB); return i >= 0 && i < this.falt && y > HOYDE - DYP - .5 && y < HOYDE + .7 ? i : -1; }
   slaa(i, niva = .55) { const { app } = this.dal, f = 220 * 2 ** (TONER[i % 12] / 12); this.slag[i] = this.dal.tid; app.lyd.klinge?.([f, f * 2.76, f * 5.4], [1.6, .5, .2], [1, .3, .12], { niva, pan: klem((this.x1 - i * SPB - app.view.cx) / 12, -.7, .7) }); app.rordBilde(900); }
@@ -52,7 +54,7 @@ export class Juv {
   _hytta(x, sk, k, t, lys, T) {
     const X0 = this.x0 - 3.4, [X, Y] = sk(X0, this.bakke(X0, () => 0) - .05), s = k * 1.1, R = (u, v, b, h) => x.fillRect(X + u * s, Y - v * s, b * s, h * s); x.fillStyle = lys ? '#7a4334' : '#3a1f1a'; R(-1.15, 1.25, 2.3, 1.25); x.strokeStyle = lys ? 'rgb(50 24 16 / .35)' : 'rgb(0 0 0 / .4)'; x.lineWidth = Math.max(1, .02 * s); x.beginPath(); for (let i = 1; i < 6; i++) { x.moveTo(X - 1.15 * s, Y - i * .21 * s); x.lineTo(X + 1.15 * s, Y - i * .21 * s); } x.stroke(); x.fillStyle = lys ? '#f7f8f7' : '#c3ccd6'; x.beginPath(); x.moveTo(X - 1.45 * s, Y - 1.15 * s); x.lineTo(X, Y - 2.1 * s); x.lineTo(X + 1.45 * s, Y - 1.15 * s); x.lineTo(X + 1.3 * s, Y - 1.08 * s); x.lineTo(X, Y - 1.92 * s); x.lineTo(X - 1.3 * s, Y - 1.08 * s); x.closePath(); x.fill(); x.fillStyle = '#ffd27a'; if (!lys) { x.shadowColor = '#ffb347'; x.shadowBlur = .5 * s; } R(-.85, .92, .42, .36); R(.43, .92, .42, .36); x.shadowBlur = 0; x.fillStyle = lys ? '#4a2a20' : '#1d100d'; R(-.18, .82, .36, .82);
     const [fx, fy] = [X + 1.75 * s, Y], v = .06 * Math.sin(t * 2.3); x.strokeStyle = lys ? '#6b6256' : '#8b94a1'; x.lineWidth = Math.max(1.5, .05 * s); x.beginPath(); x.moveTo(fx, fy); x.lineTo(fx, fy - 2.7 * s); x.stroke(); x.fillStyle = '#ffb21a'; x.beginPath(); x.moveTo(fx, fy - 2.7 * s); x.quadraticCurveTo(fx - .5 * s, fy - (2.62 + v) * s, fx - 1.1 * s, fy - (2.36 - v) * s); x.quadraticCurveTo(fx - .5 * s, fy - (2.2 + v) * s, fx, fy - 2.05 * s); x.closePath(); x.fill();
-    x.font = `700 ${klem(.3 * k, 11, 19)}px "Schibsted Grotesk", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = lys ? 'rgb(60 66 70 / .85)' : 'rgb(40 48 58 / .8)'; x.fillText('Eksamen', X, Y + .5 * k);
+    x.font = `700 ${klem(.3 * k, 11, 19)}px "Schibsted Grotesk", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = lys ? 'rgb(60 66 70 / .85)' : 'rgb(40 48 58 / .8)'; const B = (this.dal.app.innst.eksamener || []).reduce((b, q) => (!b || q.p > b.p ? q : b), null); x.fillText('Eksamen', X, Y + .5 * k); if (B) { x.font = `800 ${klem(.34 * k, 12, 22)}px "Schibsted Grotesk", sans-serif`; x.fillText(`Best: ${B.k}`, X, Y + .9 * k); }
   }
   tekst() { const n = this.falt, m = this.spenn.length; return this.ferdig ? `Brua er over, og folk går til den andre siden. ${m > MAAL ? `Du har lagt ${m} spenn i alt.` : 'Hvert spenn er en øving du klarte selv.'}` : n ? `${n} av ${MAAL} spenn. Hvert spenn er en øving du klarte uten hjelp, og undersiden er momentdiagrammet i den. Trykk på et spenn, så klinger det.` : 'Her kommer ei bru. Hver øving du klarer uten hjelp, blir ett spenn, og undersiden får formen til momentdiagrammet.'; }
 }

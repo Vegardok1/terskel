@@ -20,6 +20,7 @@ export const GRUPPER = [
   ['regn', 'Regn', [
     ['oppgave', 'Lim inn en oppgave', 'Teksten blir til en bjelke, med utregningen linje for linje.', a => a.ui.visOppgavetekst()],
     ['ov', 'Øv til det sitter', 'Samme type oppgave med nye tall, dag etter dag. Hver gang du klarer den, får brua et spenn.', a => a.aapneOv()],
+    ['eksamen', 'Eksamen', 'Blandede oppgaver på tid. Så blir svarene til ei bru, og karakteren står i nordlyset.', a => a.ui.visEksamen()],
     ['egen', 'Din egen bjelke', 'Skriv mål og laster, og se skjærkraft og moment mens du skriver.', a => a.regnEgen()],
     ['fagverk', 'Ditt eget fagverk', 'Tegn det, og få kraften i hver stav. Dra et snitt tvers gjennom.', a => a.aapneFagverk()],
     ['snitt', 'Tverrsnittet', 'Tegn enden av en bjelke, og se hvilken del av stoffet som gjør nytte.', a => a.aapneSnitt()],

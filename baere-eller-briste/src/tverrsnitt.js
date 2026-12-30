@@ -85,8 +85,8 @@ export function dom(d) {
 
 // ---------- øving ----------
 // Et tilfeldig snitt og tre spørsmål. Samme frø gir samme oppgave
-export function oppgave(fro) {
-  let f = (fro * 48271 + 11) % 2147483647; const R = () => (f = f * 16807 % 2147483647) / 2147483647, v = L => L[Math.floor(R() * L.length)], slag = v(['t', 't', 'nedt', 'i2', 'i2', 'u', 'u', 'boks', 'i']), b = v([80, 100, 120, 150, 160, 200]), t = v([10, 12, 15, 20]), hs = v([80, 90, 100, 120, 150, 160, 180]), tw = v([6, 8, 10, 12]); let d, tekst;
+export function oppgave(fro, tving = null) {
+  let f = (fro * 48271 + 11) % 2147483647; const R = () => (f = f * 16807 % 2147483647) / 2147483647, v = L => L[Math.floor(R() * L.length)], slag0 = v(['t', 't', 'nedt', 'i2', 'i2', 'u', 'u', 'boks', 'i']), slag = tving || slag0, b = v([80, 100, 120, 150, 160, 200]), t = v([10, 12, 15, 20]), hs = v([80, 90, 100, 120, 150, 160, 180]), tw = v([6, 8, 10, 12]); let d, tekst;
   if (slag === 't' || slag === 'nedt') { d = slag === 't' ? { R: [midt(tw, 0, hs), midt(b, hs, hs + t)] } : { R: [midt(b, 0, t), midt(tw, t, t + hs)] }; tekst = `Et T-snitt har flens ${b} × ${t} mm ${slag === 't' ? 'øverst' : 'nederst'} og steg ${tw} × ${hs} mm.`; }
   else if (slag === 'i2') { let b2 = v([60, 80, 100, 120, 160, 200]); if (b2 === b) b2 += 40; d = { R: [midt(b2, 0, t), midt(tw, t, t + hs), midt(b, t + hs, 2 * t + hs)] }; tekst = `Et I-snitt har øvre flens ${b} × ${t} mm, nedre flens ${b2} × ${t} mm og steg ${tw} × ${hs} mm.`; }
   else if (slag === 'i') { d = { R: [midt(b, 0, t), midt(tw, t, t + hs), midt(b, t + hs, 2 * t + hs)] }; tekst = `Et I-snitt har to like flenser på ${b} × ${t} mm og steg ${tw} × ${hs} mm.`; }
