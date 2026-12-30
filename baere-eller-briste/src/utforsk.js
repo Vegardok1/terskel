@@ -27,6 +27,7 @@ export const GRUPPER = [
     ['moment', 'Tegn momentet', 'Diagrammet du tegner, blir til en bjelke. Holder den, var det riktig.', a => a.aapneMoment()],
     ['regn', 'Regn først', 'Regn ut svaret på papir, og la bordet måle om det stemmer.', a => a.regn()]]],
   ['hor', 'Hør og se', [
+    ['sand', 'Sandslottet', 'Bygg i sand med bøtter, spade og drypp. Så kommer floa. Hvor lenge står flagget?', a => a.aapneSand()],
     ['fyrverk', 'Fyrverkeri', 'Tegn noe på himmelen, og se det gå av i den formen. Lagre showet som film.', a => a.aapneFyrverk()],
     ['laat', 'Lag en låt', 'Tegn instrumentene selv. Formen og stoffet bestemmer tonen.', a => a.aapneLaat()],
     ['dalkonsert', 'Dalen spiller', 'En konsert der byggverkene er instrumentene.', a => a.dalkonsert()],

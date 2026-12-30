@@ -189,6 +189,9 @@ class App {
   async aapneBolge(d = null) {
     const m = await hent('./bolgevis.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: .6, t: .01, mat: 'akryl' }), H = new m.Bolgespill(this, d); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.tilpass(true); this.rordBilde(1200); setTimeout(() => H.forste(), this.ro ? 0 : 800);
   }
+  async aapneSand() {
+    const m = await hent('./sandvis.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 2, t: 1, mat: 'staal' }), H = new m.Sandslott(this); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.tilpass(true); this.rordBilde(1200);
+  }
   async aapneFyrverk() {
     const m = await hent('./fyrverkvis.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 164, t: 1, mat: 'staal' }), H = new m.Fyrspill(this); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.tilpass(true); this.rordBilde(1200);
   }
