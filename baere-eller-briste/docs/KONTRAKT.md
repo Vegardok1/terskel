@@ -257,6 +257,12 @@ Første gang er spørsmålene de vanlige. Når øvingen kommer igjen, velger `ut
 
 **Fagverk (`src/ovefag.js`)** har de samme funksjonene som bjelkene, og `ove.js` velger etter om oppgaven har `noder`. Svarene har fortegn: strekk er pluss. `sporsmal(T)` spør om støttene og tre staver, og viser veien dit: knute for knute når staven er nær, ellers et snitt.
 
+**Tverrsnitt (`src/ovesnitt.js`, `src/ovesnittvis.js`)** er `{ tverr: 1, slag, fro }`: frøet gir målene gjennom `oppgave(fro, slag)` i `tverrsnitt.js`. De har de samme funksjonene som fagverkene. `bord(sp).vei(y)` er en verden der snittet ligger på en søyle `y` millimeter fra bunnen, og `tippet(w)` sier om det falt, og hvilken vei. `vei(panel, y)` snur snittet på bordet og bytter til den verdenen.
+
+**Kraft på skrå:** en last kan ha `skra: { G, v, lodd, s }`. `F` er fortsatt den loddrette delen, så alt annet regner som før. `sporsmal` legger til den loddrette delen (`Fy`) og den vannrette støttekraften (`H`).
+
+**Eksamen (`src/eksamen.js`, `src/eksamenvis.js`)**: `lag(id, fro)` gir oppgavene, `rett(sp, i, svar)` gir 1, ½ eller 0 for ett svar, og `sensur(e)` gir poeng, karakter og hvor mye som mangler til neste. `O.folgefeil(d)` sier om et galt svar bare skyldes noe lenger oppe. En eksamen er `{ id, fro, i, brukt, svar, levert? }` i `innst.eksamen`, og karakterene ligger i `innst.eksamener`. `Eksamenspanel` er `regnO.panel` og har `slippknapp()`, som får den store Slipp-knappen. `Sensur` er en `app.heng`. Endrer du en mal i `ove.js`, gir gamle koder andre oppgaver.
+
 **Øvingsbrua (`src/juv.js`)** står helt vest i Dalen når det finnes øvinger. `innst.ovebru` er spennene `{ f: 13 tall fra 0 til 1 (`momentform(o)`), navn, dag }`, og `innst.dalbru` er hvor mange som var der sist, så nye spenn faller på plass når du kommer. `app.aapneDalen('bru')` går rett dit. `Juv` har `bakke(x, base)`, `bak()` og `foran()` på hver sin side av bakken, `spennVed(x, y)` og `slaa(i)`.
 
 ## `src/oppgavetekst.js`

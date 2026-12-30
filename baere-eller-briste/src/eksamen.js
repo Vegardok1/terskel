@@ -9,7 +9,7 @@ export const LENGDER = [
   { id: 'halv', navn: 'Halvtimen', min: 30, deler: ['bjelke', 'fagverk', 'snitt'], hva: 'En bjelke, et fagverk og et tverrsnitt' },
   { id: 'hel', navn: 'Timen', min: 60, deler: ['bjelke', 'vegg', 'fagverk', 'snitt', 'profil'], hva: 'Tre bjelker, et fagverk og et tverrsnitt' }];
 export const lengde = id => LENGDER.find(l => l.id === id);
-const TYPER = { bjelke: ['to', 'jevnogen', 'del', 'utstikk', 'trekant', 'vri'], vegg: ['fast', 'fastjevn'], profil: ['to', 'jevnogen', 'utstikk', 'enkel'] }, SLAG = { bjelke: 'Bjelke', vegg: 'Bjelke i vegg', fagverk: 'Fagverk', snitt: 'Tverrsnitt', profil: 'Velg profil' }, mal = id => O.MALER.find(m => m.id === id);
+const TYPER = { bjelke: ['to', 'jevnogen', 'del', 'utstikk', 'trekant', 'vri', 'skra'], vegg: ['fast', 'fastjevn'], profil: ['to', 'jevnogen', 'utstikk', 'enkel'] }, SLAG = { bjelke: 'Bjelke', vegg: 'Bjelke i vegg', fagverk: 'Fagverk', snitt: 'Tverrsnitt', profil: 'Velg profil' }, mal = id => O.MALER.find(m => m.id === id);
 export const nyttFro = (r = Math.random()) => 1000 + Math.floor(r * 9000); // fire siffer, så koden er lett å si til en venn
 export const ny = (id, fro = nyttFro()) => ({ id, fro, i: 0, brukt: 0, svar: lag(id, fro).map(d => d.sp.Q.map(() => '')) });
 // Oppgavene: { slag, navn, o, utg, sp, tekst }
