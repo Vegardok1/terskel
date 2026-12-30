@@ -372,9 +372,9 @@ export class Render {
     // Finn det som synes, last opp nye tall, og legg klar tekst
     const synes = (x, y, R) => Math.abs(x - cx) < B / 2 / k + R + 30 / k && Math.abs(y - cy) < H / 2 / k + R + 30 / k, liste = [], varsel = [];
     for (const t of w.ting) {
-      const v = t.vis, x = t.x + (v?.x || 0), y = t.y + (v?.y || 0), a = t.a + (v?.a || 0), del = t.type === 'del' && !t.mat.skjult; if (del && !(t.fem && t.s)) continue; const f = del ? this._delform(t.fem) : this._form(t.flate); if (!synes(x, y, f.R * 1.1) && t.type !== 'presse') continue; const q = { t, f, x, y, a, c: Math.cos(a), s: Math.sin(a), T0: this.dyn.tekst.n };
+      if (t.gjemt) continue; /* figuren i en øving viser lasten som ei pil */ const v = t.vis, x = t.x + (v?.x || 0), y = t.y + (v?.y || 0), a = t.a + (v?.a || 0), del = t.type === 'del' && !t.mat.skjult; if (del && !(t.fem && t.s)) continue; const f = del ? this._delform(t.fem) : this._form(t.flate); if (!synes(x, y, f.R * 1.1) && t.type !== 'presse') continue; const q = { t, f, x, y, a, c: Math.cos(a), s: Math.sin(a), T0: this.dyn.tekst.n };
       if (del) { if (t.bruk > .85 && !w.uknuselig) varsel.push(q); }
-      else if (t.type === 'lodd') { const r = t.str || f.R / 1.2, s = vekt(t.kg), h = Math.min(r * .50, r * 1.42 / (s.length * this._tegn.adv)); this._skriv(s, x + .40 * r * q.s, y - .40 * r * q.c, h, a); q.r = r; f.prof ||= profil(t.flate[0], r); }
+      else if (t.type === 'lodd') { const r = t.str || f.R / 1.2, s = t.paa ?? vekt(t.kg), h = Math.min(r * .50, r * 1.42 / (Math.max(1, s.length) * this._tegn.adv)); if (s) this._skriv(s, x + .40 * r * q.s, y - .40 * r * q.c, h, a); q.r = r; f.prof ||= profil(t.flate[0], r); }
       else if (t.mag || t.loft) q.r = t.str;
       else if (t.type === 'kule') { q.r = t.str || f.R; const s = vekt(t.kg); this._skriv(s, x, y, Math.min(q.r * .46, q.r * 1.25 / (s.length * this._tegn.adv)), a); }
       else if (t.type === 'kasse') { const l = q.r = t.str || (Math.max(...t.flate[0].map(p => p[0])) - Math.min(...t.flate[0].map(p => p[0]))), s = vekt(t.bilkg || t.kg), px = 0, py = -.006 * l; this._skriv(s, x + q.c * px - q.s * py, y + q.s * px + q.c * py, Math.min(.085 * l, .235 * l / (s.length * this._tegn.adv)), a, [1, .45, .03, 1]); }
@@ -428,10 +428,11 @@ export class Render {
   _smaating(w, view, o, varsel, { lys, L, tid, bredde }) {
     const k = view.k, r = klem(bredde * .0115 * k * (w.bolt || 1), w.bolt < 1 ? 2.4 : 5.5, 22); this.T2 = this.dyn.tekst.n;
     for (const l of w.ledd) if (l.type === 'tau' && l.p) {
+      if (l.a?.gjemt || l.b?.gjemt) continue;
       const p = forflytt(l.a, ...l.p), q = forflytt(l.b, ...l.q), d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l.k) { this._spiral(p, q, l, bredde, k, r); continue; } const slakk = Math.max(0, (l.lengde || d) - d), sag = slakk > d * 1e-3 ? Math.sqrt(.375 * slakk * (d + slakk)) : 0, n = sag ? 26 : 1, st = l.F / (l.F + (w.handkraft || 1800) * .35), P = []; for (let i = 0; i <= n; i++) { const t = i / n; P.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - 4 * sag * t * (1 - t)]); }
       const snor = l.a?.loft || l.b?.loft ? .5 : 1; this._strek(P, klem(bredde * .0036 * k * snor, 1.5, 6) * (1 - .12 * st) + 1.2, 0, [.36 + .56 * st, .30 - .02 * st, .205 - .17 * st, 1], k); const v = Math.atan2(q[1] - p[1], q[0] - p[0]), rm = r * (snor < 1 ? .66 : .92); for (const e of [p, q]) this._merke(e[0], e[1], rm, rm, v, 6);
     }
-    for (const l of w.ledd) if (l.type !== 'tau') { if (l.lite || (l.type === 'feste' && (l.a?.mag || l.b?.mag))) continue; /* en magnet er felt inn, uten skruer */ const p = forflytt(l.a, l.x, l.y); l.type === 'feste' ? this._merke(p[0], p[1], r * 1.75, r * 1.75, l.b ? l.a.a : 0, 2) : this._merke(p[0], p[1], r * 1.4, r * 1.4, (l.a?.a || 0) + .7, 1); if (l.fart) this._merke(p[0], p[1], r * 2.5, r * 2.5, l.a?.a || 0, 8, [1, 1, 1, 1], Math.sign(l.fart)); }
+    for (const l of w.ledd) if (l.type !== 'tau') { if (l.lite || l.a?.gjemt || (l.type === 'feste' && (l.a?.mag || l.b?.mag))) continue; /* en magnet er felt inn, uten skruer */ const p = forflytt(l.a, l.x, l.y); l.type === 'feste' ? this._merke(p[0], p[1], r * 1.75, r * 1.75, l.b ? l.a.a : 0, 2) : this._merke(p[0], p[1], r * 1.4, r * 1.4, (l.a?.a || 0) + .7, 1); if (l.fart) this._merke(p[0], p[1], r * 2.5, r * 2.5, l.a?.a || 0, 8, [1, 1, 1, 1], Math.sign(l.fart)); }
     for (const t of w.ting) if (t.type === 'presse' && (t.F > 0 || t.tilstand === 'last')) { // avlesning på stanga
       const s = kraft(t.F), d = t.retning || [0, -1], h = 2 * Math.abs(t.flate[0][0][1]) || 0, hT = klem(bredde * .0135 * k, 11, 17), bT = s.length * this._tegn.adv * hT, av = h * .5 + ((Math.abs(d[0]) > .5 ? bT / 2 : hT * .8) + 16) / k, x = t.x - d[0] * av, y = t.y - d[1] * av; this._merke(x, y, bT / 2 + 14, hT * .82 + 5, 0, 5); this._skriv(s, x, y, hT / k, 0, [1, .445, .012, 1]);
     }
