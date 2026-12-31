@@ -610,3 +610,5 @@ body.turer :is(#topp, #kort) { display: none; } body.turer canvas { cursor: cros
 .benkvalg summary { cursor: pointer; padding: 12px 0; color: var(--na-tekst); } .flereforsok { width: 100%; margin-top: 14px; }
 /* Forsiden: fargene og nåla, uten tall og enheter som hører til på benken */
 body[data-side=aapning] :is(.stripe .merker, .markor small, #filter .navn, #filter output) { display: none; }
+/* Rader som kan dras sidelengs, tones ut i kanten, så det ser ut som om det er mer */
+@media (max-width: 759px) { #henger.bane .baneprover { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); padding-right: 40px; } }
