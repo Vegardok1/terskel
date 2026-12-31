@@ -8,7 +8,7 @@ const forsok = id => a => a.kjorForsok(id), oppdrag = id => a => a.startOppdrag(
 // [bilde, navn, hva du gjør, åpne]
 export const GRUPPER = [
   ['spill', 'Spill', [
-    ['tur', 'Ut på tur', 'Han går av seg selv, og du tegner veien foran ham. Tynne strek ryker. Hvor langt kommer dere?', a => a.aapneTur()],
+    ['tur', 'Ut på tur', 'Han går av seg selv, og du tegner veien foran ham. Tolv etapper hjem, og en ny løype hver dag.', a => a.aapneTur()],
     ['oppdrag', 'Oppdrag', a => `Bygg noe som holder, med så lite stoff som mulig. ${a.oppdragene?.length || 39} av dem, og ett nytt hver dag.`, a => a.ui.visKart()],
     ['sand', 'Sandslottet', 'Bygg i sand med bøtter, spade og drypp. Så kommer floa. Hvor lenge står flagget?', a => a.aapneSand()],
     ['bane', 'Berg-og-dal-banen', 'Tegn en bane i én strek, og kjør den. Fargen på skinna er kraften i setet.', a => a.aapneBane()],
