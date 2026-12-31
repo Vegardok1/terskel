@@ -5,10 +5,12 @@ import { FORSOK } from './benk.js';
 import { h } from './ui.js';
 
 const forsok = id => a => a.kjorForsok(id), oppdrag = id => a => a.startOppdrag(a.oppdragene.find(o => o.id === id));
+// De åtte det er best å begynne med. Resten ligger bak én knapp
+export const BEST = { tur: 'Han går av seg selv. Tegn veien foran ham.', sand: 'Bygg før floa kommer.', fyrverk: 'Tegn en form, og se den gå av.', duell: 'To bygger om kapp. Hvem mister lasten først?', bane: 'Tegn en bane, og kjør den.', krasj: 'Bygg noe som tar av for støtet.', laat: 'Tegn instrumentene, og spill på dem.', oppdrag: 'Små byggenøtter, og en ny hver dag.' };
 // [bilde, navn, hva du gjør, åpne]
 export const GRUPPER = [
   ['spill', 'Spill', [
-    ['tur', 'Ut på tur', 'Han går av seg selv, og du tegner veien foran ham. Tolv etapper hjem, og en ny løype hver dag.', a => a.aapneTur()],
+    ['tur', 'Ut på tur', 'Han går av seg selv, og du tegner veien foran ham. 24 etapper, og en ny løype hver dag.', a => a.aapneTur()],
     ['oppdrag', 'Oppdrag', a => `Bygg noe som holder, med så lite stoff som mulig. ${a.oppdragene?.length || 39} av dem, og ett nytt hver dag.`, a => a.ui.visKart()],
     ['sand', 'Sandslottet', 'Bygg i sand med bøtter, spade og drypp. Så kommer floa. Hvor lenge står flagget?', a => a.aapneSand()],
     ['bane', 'Berg-og-dal-banen', 'Tegn en bane i én strek, og kjør den. Fargen på skinna er kraften i setet.', a => a.aapneBane()],
@@ -55,15 +57,17 @@ export const RESTEN = FORSOK.filter(f => !STORE.has(f.id));
 // Første setning, og den neste også når den første er kort
 const kortTekst = t => { const S = t.split(/(?<=[.?!]) /); return S[0].length < 38 && S[1] ? `${S[0]} ${S[1]}` : S[0]; };
 
+let mer = false; // har du åpnet resten, er den åpen når du kommer tilbake
 export function utforsk(app, lukk) {
   const lys = app.o.tema === 'lys', bilde = id => h('img', { src: `bilder/${id}-${lys ? 'l' : 'm'}.webp`, alt: '', width: 480, height: 300, loading: 'lazy', decoding: 'async' }), aapne = f => () => { // åpner det en skuff eller oppdragskartet, går krysset der tilbake hit. Det samme gjør Avslutt i det som fyller hele skjermen
     const topp = app.ui.kart.scrollTop; lukk(); Promise.resolve(f(app)).then(() => { const { ui } = app; if (!ui.skuff.hidden || !ui.kart.hidden) ui.fra = topp; else if (app.heng) app.heng.fra = topp; });
   };
-  const kort = ([id, navn, tekst, f]) => h('button.ukort', { 'data-id': id, onclick: aapne(f) }, bilde(id), h('strong', {}, navn), h('small', {}, typeof tekst === 'function' ? tekst(app) : tekst));
+  const kort = ([id, navn, tekst, f]) => h('button.ukort', { 'data-id': id, onclick: aapne(f) }, bilde(id), h('strong', {}, navn), h('small', {}, typeof tekst === 'function' ? tekst(app) : tekst)), alle = GRUPPER.flatMap(g => g[2]);
   const smaa = f => { const c = h('canvas', { width: 200, height: 132, 'aria-hidden': 'true' }); c._lag = () => app.mini(c, () => f.lag(app.font), { ramme: f.ramme, id: 'f:' + f.id }); return h('button.usmaa', { 'data-id': f.id, onclick: aapne(a => a.forsok(f)) }, c, h('strong', {}, f.navn), h('small', {}, kortTekst(f.tekst))); };
   const ekstra = { lag: [app.C?.klar && ['Tegn med ord', () => app.ordStart(), 'Si hva du vil ha, så tegner Claude det.']], regn: [['Ordboka', () => app.ordbok?.alle(), 'Slå opp ordene fra faget, med en tegning til hvert.']] };
-  const del = (id, navn, ...inn) => h('section', { id: `u-${id}`, 'aria-label': navn }, h('h3', {}, navn), ...inn), G = [...GRUPPER.map(([id, navn, K]) => del(id, navn, h('div.ukorter', {}, ...K.map(kort)), ekstra[id]?.some(Boolean) && h('p.uekstra', {}, ...ekstra[id].filter(Boolean).map(([n, f, t]) => h('span', {}, h('button.lenke', { onclick: aapne(f) }, n), ' ', t))))), del('forsok', 'Forsøk', h('p.svak', {}, 'Ferdige ting å slippe løs, dra i og kutte i.'), h('div.usmaaer', {}, ...RESTEN.map(smaa)))];
+  const del = (id, navn, ...inn) => h('section', { id: `u-${id}`, 'aria-label': navn }, h('h3', {}, navn), ...inn), G = [...GRUPPER.map(([id, navn, K]) => del(id, navn, h('div.ukorter', {}, ...K.filter(k => !BEST[k[0]]).map(kort)), ekstra[id]?.some(Boolean) && h('p.uekstra', {}, ...ekstra[id].filter(Boolean).map(([n, f, t]) => h('span', {}, h('button.lenke', { onclick: aapne(f) }, n), ' ', t))))), del('forsok', 'Forsøk', h('p.svak', {}, 'Ferdige ting å slippe løs, dra i og kutte i.'), h('div.usmaaer', {}, ...RESTEN.map(smaa)))];
   const hopp = h('div.uhopp', { role: 'group', 'aria-label': 'Hopp til' }, ...[...GRUPPER.map(g => [g[0], g[1]]), ['forsok', 'Forsøk']].map(([id, n]) => h('button', { onclick: () => document.getElementById(`u-${id}`)?.scrollIntoView({ behavior: app.ro ? 'auto' : 'smooth', block: 'start' }) }, n)));
-  const e = h('div.inn.utforsk', {}, ...G); // de små tegnes først når de kommer til syne
+  const rest = h('div.urest', { hidden: !mer }, ...G), n = alle.length - Object.keys(BEST).length + RESTEN.length, knapp = h('button.vanlig.uflere', { hidden: mer, onclick: () => { mer = true; rest.hidden = hopp.hidden = false; knapp.hidden = true; rest.querySelector('button')?.focus({ preventScroll: true }); } }, `Vis alt det andre (${n})`); hopp.hidden = !mer;
+  const e = h('div.inn.utforsk', {}, h('section.best', { 'aria-label': 'Best å begynne med' }, h('div.ukorter', {}, ...Object.entries(BEST).map(([id, tekst]) => { const k = alle.find(k => k[0] === id); return kort([id, k[1], tekst, k[3]]); }))), knapp, rest); // de små tegnes først når de kommer til syne
   const S = globalThis.IntersectionObserver ? new IntersectionObserver(L => { for (const q of L) if (q.isIntersecting) { S.unobserve(q.target); q.target._lag(); } }, { rootMargin: '200px' }) : null; for (const c of e.querySelectorAll('canvas')) S ? S.observe(c) : c._lag(); return [hopp, e];
 }
