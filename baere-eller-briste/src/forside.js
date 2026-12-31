@@ -1,10 +1,14 @@
 // Forsiden: kroken henger i vinternatta fra «Ut på tur», og sprellemannen står i den. Natta tegnes på et eget lerret mellom bordet og det som ligger over.
 // Glasset lyser gjennom fordi lerretet legges på med «screen» når bordet er mørkt, og «multiply» når det er lyst. Mannen tegnes på det øverste lerretet.
-import { Turen, stund } from './turvis.js'; import { H } from './tur.js'; import { tegn as gubbe } from './gubbe.js';
+import { Turen, stund, rand } from './turvis.js'; import { H } from './tur.js'; import { tegn as gubbe } from './gubbe.js';
 const klem = (v, a, b) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2;
 // En klar vinterdag, til det lyse temaet
 const DAG = { topp: [150, 190, 226], midt: [204, 222, 236], kant: [255, 238, 214], f: [[196, 208, 226], [170, 188, 212], [142, 166, 196]], stein: [196, 204, 220], dyp: [226, 231, 240], sno: [255, 255, 255], skygge: [180, 198, 222], gran: [58, 92, 92], nord: 0, stj: 0, maane: 0, gull: 0 };
 const FOT = [-.013, .2165]; // der han står i kroken
+
+const areal = R => R.reduce((a, p, i) => { const q = R[(i + 1) % R.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
+// Kantene som vender opp (ringen går mot klokka), fra venstre mot høyre
+const topper = R => { const n = R.length, opp = i => { const a = R[i], b = R[(i + 1) % n]; return a[0] - b[0] > .85 * Math.hypot(b[0] - a[0], b[1] - a[1]); }, U = []; let s = 0; while (s < n && opp(s)) s++; for (let k = 0, P = null; k <= n; k++) { const i = (s + k) % n; if (k < n && opp(i)) { P ||= [R[i]]; P.push(R[(i + 1) % n]); } else if (P) { U.push(P.reverse()); P = null; } } return U; };
 
 export class Forside {
   constructor(app) {
@@ -16,12 +20,22 @@ export class Forside {
   av() { this.c.remove(); }
   // Hvor bakken er: like under loddet, og over knappene på telefon
   _bakke(V) { const { app } = this, knapp = app.smal ? document.getElementById('spill')?.getBoundingClientRect().top : 0, lodd = V.h / 2 + V.cy * V.k + .012 * V.k; return knapp > 200 ? Math.max(knapp - 26, Math.min(lodd, knapp - 14)) : Math.min(V.h * .955, Math.max(lodd, V.h * .86)); }
-  natt(w, V, naa, dt) {
-    this.t += dt; const { S, c } = this, L = this.app.lysbord > .5, d = Math.min(2, V.dpr || 1) * (V.w > 900 ? .75 : 1), W = V.w, Hs = V.h, bakkeY = this._bakke(V), key = [W, Hs, d, L, Math.round(bakkeY)].join(); if (key !== this._key) { this._key = key; c.width = Math.round(W * d); c.height = Math.round(Hs * d); this.bak.width = c.width; this.bak.height = c.height; c.style.mixBlendMode = L ? 'multiply' : 'screen'; this._naa = -1e9; }
-    if (naa - this._naa > (this.app.ro ? 400 : 80)) { this._naa = naa; this._scene(V, d, W, Hs, L, bakkeY); }
+  natt(w, V, naa, dt, modus = 'hjem') {
+    this.t += dt; const { S, c } = this, L = this.app.lysbord > .5, d = Math.min(2, V.dpr || 1) * (V.w > 900 ? .75 : 1), W = V.w, Hs = V.h, benk = modus === 'benk', bakkeY = benk ? 0 : this._bakke(V), key = [W, Hs, d, L, modus, Math.round(bakkeY)].join(); if (key !== this._key) { this._key = key; c.width = Math.round(W * d); c.height = Math.round(Hs * d); this.bak.width = c.width; this.bak.height = c.height; c.style.mixBlendMode = L ? 'multiply' : 'screen'; this._naa = -1e9; }
+    if (naa - this._naa > (this.app.ro ? 900 : this.S.raketter.length ? 40 : benk ? 160 : 80)) { this._naa = naa; this.S.raketter = this.S.raketter.filter(q => this.t + 7 - q.t < 3); benk ? this._himmel(V, d, W, Hs, L) : this._scene(V, d, W, Hs, L, bakkeY); }
     // glasset og loddet skal stå klart foran natta
     const { x } = this, k = V.k, sk = (a, b) => [W / 2 + (a - V.cx) * k, Hs / 2 - (b - V.cy) * k]; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.globalAlpha = 1; x.drawImage(this.bak, 0, 0); x.setTransform(d, 0, 0, d, 0, 0);
-    x.globalCompositeOperation = 'destination-out'; for (const t of w.ting) { if (!t.flate || t.gjemt) continue; x.globalAlpha = t.type === 'lodd' ? 1 : .3; x.beginPath(); for (const R of this._flater(t)) { R.forEach((p, i) => { const q = sk(...p); i ? x.lineTo(...q) : x.moveTo(...q); }); x.closePath(); } x.fill(); } x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    x.globalCompositeOperation = 'destination-out'; for (const t of w.ting) { if (!t.flate || t.gjemt) continue; x.globalAlpha = benk || t.type === 'lodd' ? 1 : .3; x.beginPath(); for (const R of this._synlig(t)) { R.forEach((p, i) => { const q = sk(...p); i ? x.lineTo(...q) : x.moveTo(...q); }); x.closePath(); } x.fill(); } x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  }
+  // Bak oppdragene er det bare himmel, fjell og skog, dempet så fargene i glasset er det som lyser
+  _himmel(V, d, W, Hs, L) {
+    const { S } = this, x = this.bak.getContext('2d'), F = L ? DAG : stund(0); S.t = this.t + 7; S.maaneplass = W < Hs ? [.8, .3] : [.84, .24]; Object.assign(S.V, V, { w: W, h: Hs }); x.setTransform(d, 0, 0, d, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, W, Hs); const R = S.raketter; S.raketter = []; S._himmel(x, W, Hs, this.app.ro ? 7 : S.t, F, { cx: 3 * H, cy: 0 }, klem(W * .07, 40, 90)); if (!L) { x.fillStyle = 'rgb(5 6 14 / .42)'; x.fillRect(0, 0, W, Hs); } S.raketter = R; S._himmelfyr(x, W, Hs, Hs * .74);
+  }
+  // Et oppdrag er klart: raketter over fjellene
+  feire(n) { this.S.t = this.t + 7; for (let i = 0; i < n; i++) this.S._rakett(.05 + i * .24); }
+  // Snø på alt som ligger fast
+  snokant(x, V, w) {
+    const sk = (a, b) => [V.w / 2 + (a - V.cx) * V.k, V.h / 2 - (b - V.cy) * V.k], L = this.app.lysbord > .5, T = 7; x.save(); x.lineJoin = x.lineCap = 'round'; for (const t of w.ting) { if (t.type !== 'fast' || t.gjemt || !t.flate) continue; for (const R of this._synlig(t).map(R => (areal(R) < 0 ? [...R].reverse() : R)).slice(0, 1)) for (const P of topper(R)) { const Q = P.map(p => sk(...p)); let l = 0; for (let i = 1; i < Q.length; i++) l += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]); if (l < 16) continue; const h = Math.min(T, l * .12), n = Math.max(3, Math.round(l / 22)); x.beginPath(); Q.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); for (let i = n; i >= 0; i--) { const u = i / n * l; let s = 0, j = 1; while (j < Q.length - 1 && s + Math.hypot(Q[j][0] - Q[j - 1][0], Q[j][1] - Q[j - 1][1]) < u) { s += Math.hypot(Q[j][0] - Q[j - 1][0], Q[j][1] - Q[j - 1][1]); j++; } const a = Q[j - 1], b = Q[j], m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, e = klem((u - s) / m, 0, 1), d = h * (.72 + .5 * Math.abs(Math.sin(i * 2.4 + t.id * 1.7))) * (i === 0 || i === n ? .55 : 1); x.lineTo(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e + d); } x.closePath(); x.fillStyle = L ? '#ffffff' : '#e8f0fa'; x.fill(); if (L) { x.strokeStyle = 'rgb(120 150 190 / .5)'; x.lineWidth = 1; x.stroke(); } } } x.restore();
   }
   _scene(V, d, W, Hs, L, bakkeY) {
     const { S } = this, x = this.bak.getContext('2d'); S.t = this.t + 7; const k = V.k, s = k * H, sk = (a, b) => [W / 2 + (a - V.cx) * k, Hs / 2 - (b - V.cy) * k], yG = V.cy + (Hs / 2 - bakkeY) / k, F = L ? DAG : stund(0); this.yG = yG; Object.assign(S.V, V, { w: W, h: Hs });
@@ -44,5 +58,7 @@ export class Forside {
   _lok(t, p) { const c = Math.cos(t.a), s = Math.sin(t.a), a = p[0] - t.x, b = p[1] - t.y; return [a * c + b * s, b * c - a * s]; }
   // (når det spoles tilbake, er tingene bare tall, så dette regnes her)
   _flater(t) { const c = Math.cos(t.a), s = Math.sin(t.a); return t.flate.map(R => R.map(([a, b]) => [t.x + a * c - b * s, t.y + a * s + b * c])); }
+  // Slik delen ser ut nå: flyttet som når den vises, og bøyd med den samme overdrivelsen
+  _synlig(t) { const f = t.fem, u = t.u, g = t.ganger || 0, o = t.vis, a = t.a + (o?.a || 0), c = Math.cos(a), s = Math.sin(a), X = t.x + (o?.x || 0), Y = t.y + (o?.y || 0), ut = (p, q) => [X + p * c - q * s, Y + p * s + q * c]; if (!f?.edges || !u) return t.flate.map(R => R.map(([p, q]) => ut(p, q))); return rand(f).map(R => R.map(n => ut(f.x[n] + u[2 * n] * g, f.y[n] + u[2 * n + 1] * g))); }
   _avst(w, t, p) { let m = 1e9; for (const R of this._flater(t)) for (const q of R) m = Math.min(m, Math.hypot(q[0] - p[0], q[1] - p[1])); return m; }
 }
