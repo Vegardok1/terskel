@@ -38,7 +38,7 @@ vec2 skjerm() { return gl_FragCoord.xy / (uPx.zw * uPx.y); }
 float felt(vec2 q) { q = (q - .5) * vec2(1., .92); return 1. - .34 * dot(q, q) - .5 * dot(q, q) * dot(q, q); } // lampene lyser litt svakere mot kantene
 vec3 bordlys() { return mix(vec3(.955, .925, .855), NA * .93, uLys.w); }
 float ruter(vec2 w, float s, float br) { vec2 d = abs(fract(w / s - .5) - .5) * s * uPx.x * uPx.y; d = clamp(.5 * br * uPx.y + .5 - d, 0., 1.); return max(d.x, d.y); }
-float papir(vec2 w) { float s = uMal.y, f = uMal.z; return max(max(ruter(w, s, 1.) * .34 * pow(f, .7), ruter(w, s * 5., 1.) * .62 * pow(f, .35)), ruter(w, s * 10., 1.1)); }
+float papir(vec2 w) { float s = uMal.y, f = uMal.z; if (f < 0.) return 0.; return max(max(ruter(w, s, 1.) * .34 * pow(f, .7), ruter(w, s * 5., 1.) * .62 * pow(f, .35)), ruter(w, s * 10., 1.1)); }
 vec4 ferdig(vec3 c, float a) { vec3 k = tilSrgb(c); k += (korn(gl_FragCoord.xy) - .5) * 1.4 / 255.; return vec4(k * a, a); }`;
 
 const PROG = {
@@ -366,7 +366,7 @@ export class Render {
   draw(w, view, o = {}) {
     const gl = this.gl, { cx, cy, k, w: B, h: H } = view, dpr = view.dpr || 1; if (this.tapt || gl.isContextLost() || !(B > 0) || !(H > 0) || !(k > 0)) return; const c = this.canvas, cw = Math.max(1, Math.round(B * dpr)), ch = Math.max(1, Math.round(H * dpr)); if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } this.bilde++;
     const filter = klem(o.filter ?? (o.tema === 'lys' ? 1 : 0), 0, 1), b2 = filter * Math.PI, vis = o.visning === 'strekk' ? 1 : o.visning === 'bruk' ? 2 : 0, bredde = w.bredde || 1.2, tid = o.tid || 0, L = slipper(filter), lys = L > .3, lt = Math.log10(k / 4.6), nt = Math.floor(lt), F = this.ramme;
-    F.set([cx, cy, 2 * k / B, 2 * k / H, k, dpr, B, H, Math.cos(b2), Math.sin(b2), L, vis === 0 && o.natrium ? 1 : 0, tid % 1000, vis, o.ro ? 1 : 0, 1, 1.2 / bredde, 10 ** -nt, lt - nt, o.styrke ?? 1, o.kraftlinjer ? 1 : 0, bredde, o.byggelys ?? 0, 0]);
+    F.set([cx, cy, 2 * k / B, 2 * k / H, k, dpr, B, H, Math.cos(b2), Math.sin(b2), L, vis === 0 && o.natrium ? 1 : 0, tid % 1000, vis, o.ro ? 1 : 0, 1, 1.2 / bredde, 10 ** -nt, o.utenruter ? -1 : lt - nt, o.styrke ?? 1, o.kraftlinjer ? 1 : 0, bredde, o.byggelys ?? 0, 0]);
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, F); for (const n in this.dyn) this.dyn[n].n = 0; this._tegnsett();
 
     // Finn det som synes, last opp nye tall, og legg klar tekst
