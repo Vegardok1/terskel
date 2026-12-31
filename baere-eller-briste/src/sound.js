@@ -91,6 +91,7 @@ const LAG = {
   fyr: {
     avfyr(b) { b.feie(0, 150, 58, .03, .08, .9); b.sus(0, 200, 2200, .045, .6); b.sus(.02, 1100, 5200, .16, .2, .09); return b.ferdig(1.2); },
     smell(b) { b.sus(0, 90, 1300, .05, 1.7, .0012); b.feie(0, 130, 40, .055, .2, 1.1, .002); b.sus(.006, 45, 420, .3, .8, .008); b.sus(0, 1200, 6500, .011, .4); return b.ferdig(1.7); },
+    sno(b) { b.korn(16, 0, .075, 1, (t, s) => b.sus(t, 1300, 5400, b.mellom(.0015, .006), s * b.mellom(.15, .8))); b.sus(0, 260, 900, .018, .3, .004); return b.ferdig(1); },
     rull(b) { b.sus(0, 50, 330, .3, 1, .09); b.sus(.34, 45, 260, .24, .6, .12); return b.ferdig(.8); },
     knitter(b) { b.korn(120, 0, 1.4, .8, (t, s) => { const lo = b.mellom(1700, 4200); b.sus(t, lo, lo * 3, b.mellom(.0006, .0024), s * b.mellom(.08, 1)); }); return b.ferdig(1.2); },
   },

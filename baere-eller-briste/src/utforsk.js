@@ -1,5 +1,6 @@
 // Alt du kan prøve, på én side: et ekte bilde av hver ting, hva den heter, og én setning om hva du gjør der.
 // Bildene ligger i bilder/ (m er mørkt, l er lyst) og er tatt av siden selv. Nederst ligger resten av forsøkene som små levende tegninger.
+import { SKOLE } from './valg.js';
 import { FORSOK } from './benk.js';
 import { h } from './ui.js';
 
@@ -7,17 +8,37 @@ const forsok = id => a => a.kjorForsok(id), oppdrag = id => a => a.startOppdrag(
 // [bilde, navn, hva du gjør, åpne]
 export const GRUPPER = [
   ['spill', 'Spill', [
+    ['tur', 'Ut på tur', 'Han går av seg selv, og du tegner veien foran ham. Tynne strek ryker. Hvor langt kommer dere?', a => a.aapneTur()],
     ['oppdrag', 'Oppdrag', a => `Bygg noe som holder, med så lite stoff som mulig. ${a.oppdragene?.length || 39} av dem, og ett nytt hver dag.`, a => a.ui.visKart()],
+    ['sand', 'Sandslottet', 'Bygg i sand med bøtter, spade og drypp. Så kommer floa. Hvor lenge står flagget?', a => a.aapneSand()],
     ['bane', 'Berg-og-dal-banen', 'Tegn en bane i én strek, og kjør den. Fargen på skinna er kraften i setet.', a => a.aapneBane()],
-    ['blikk', 'Hvor ryker den?', 'Tre ting om dagen. Trykk der du tror bruddet kommer, og gjett hvor mye den tåler.', a => a.aapneBlikk()],
+    ['atom', 'Atomsmia', 'Se inn i metallet, der hver farge er et korn. Smelt det, smi det, og dra til det ryker.', a => a.aapneAtom()],
     ['krasj', 'Krasjtesten', 'Han ruller rett i veggen. Bygg det som gjør at han merker minst mulig.', forsok('krasj')],
+    ['blikk', 'Hvor ryker den?', 'Tre ting om dagen. Trykk der du tror bruddet kommer, og gjett hvor mye den tåler.', a => a.aapneBlikk()],
     ['duell', 'Duell', 'To bygger samtidig, mot hverandre eller mot maskinen. Den som mister lasten først, taper.', a => a.ui.visDuellstart()],
     ['strikk', 'Strikkhopp', 'Velg strikken, og stopp så nær vannet du tør.', a => a.aapneStrikk()],
-    ['kjede', 'Kjedereaksjonen', 'Dytt til én ting, og la resten gå av seg selv.', forsok('kjede')],
     ['stafett', 'Stafetten', 'Bygg én meter av maskinen, og send den videre til en venn.', a => a.ui.visStafettstart()],
     ['spagetti', 'Spagettibrua', 'Verdensrekorden er 443,58 kg. Hvor mye klarer din?', oppdrag('spagettibrua')],
     ['marsh', 'Marshmallowen', 'Bygg det høyeste tårnet som står, med en marshmallow på toppen.', oppdrag('marshmallow')]]],
-  ['regn', 'Regn', [
+  ['lek', 'Lek', [
+    ['fyrverk', 'Fyrverkeri', 'Tegn noe på himmelen, og se det gå av i den formen. Lagre showet som film.', a => a.aapneFyrverk()],
+    ['kjede', 'Kjedereaksjonen', 'Dytt til én ting, og la resten gå av seg selv.', forsok('kjede')],
+    ['dalen', 'Dalen', 'Alt du klarer, blir stående her. Hver dag kommer det et uvær.', a => a.aapneDalen()],
+    ['beist', 'Strandbeistet', 'Slipp det, så går det av seg selv.', forsok('beist')],
+    ['bolge', 'Bølgen', 'Slå på noe, og se slaget løpe gjennom det, titusen ganger saktere.', a => a.aapneBolge()],
+    ['elv', 'Lastens vei', 'Se lasten renne som en elv, helt ned til støttene.', forsok('elv')],
+    ['bjeller', 'Bjelleklang', 'En sprettball som spiller på glasstaver.', a => a.spillBjeller()]]],
+  ['lyd', 'Musikk', [
+    ['laat', 'Lag en låt', 'Tegn instrumentene selv. Formen og stoffet bestemmer tonen.', a => a.aapneLaat()],
+    ['dalkonsert', 'Dalen spiller', 'En konsert der byggverkene er instrumentene.', a => a.dalkonsert()],
+    ['klangtun', 'Klangtunet', 'Spill med fingrene på klokker, glasstaver og en marimba.', a => a.klangtunet()],
+    ['lese', 'Les i dalen', 'Lofi og en lykt for hvert minutt mens du jobber.', a => a.leseokt()]]],
+  ['lag', 'Lag noe selv', [
+    ['benk', 'Fri benk', 'Tomt bord og elleve stoffer, med motorer, magneter, vind og sjø.', a => a.ui.visBenk()],
+    ['navn', 'Navnet ditt som bru', 'Skriv et ord, og se hvor mye det tåler.', a => a.ordbru()],
+    ['heng', 'Heng den, snu den', 'Heng en kjetting fra taket. I speilet blir den en perfekt bue.', a => a.hengDen()],
+    ['bilde', 'Fra et bilde', 'Ta bilde av en tegning på papir. Strekene blir til stoff.', a => a.ui.visFotostart()]]],
+  ...(SKOLE ? [['regn', 'Regn', [
     ['oppgave', 'Lim inn en oppgave', 'Teksten blir til en bjelke, med utregningen linje for linje.', a => a.ui.visOppgavetekst()],
     ['ov', 'Øv til det sitter', 'Samme type oppgave med nye tall, dag etter dag. Hver gang du klarer den, får brua et spenn.', a => a.aapneOv()],
     ['eksamen', 'Eksamen', 'Blandede oppgaver på tid. Så blir svarene til ei bru, og karakteren står i nordlyset.', a => a.ui.visEksamen()],
@@ -25,25 +46,7 @@ export const GRUPPER = [
     ['fagverk', 'Ditt eget fagverk', 'Tegn det, og få kraften i hver stav. Dra et snitt tvers gjennom.', a => a.aapneFagverk()],
     ['snitt', 'Tverrsnittet', 'Tegn enden av en bjelke, og se hvilken del av stoffet som gjør nytte.', a => a.aapneSnitt()],
     ['moment', 'Tegn momentet', 'Diagrammet du tegner, blir til en bjelke. Holder den, var det riktig.', a => a.aapneMoment()],
-    ['regn', 'Regn først', 'Regn ut svaret på papir, og la bordet måle om det stemmer.', a => a.regn()]]],
-  ['hor', 'Hør og se', [
-    ['atom', 'Atomsmia', 'Se inn i metallet, der hver farge er et korn. Smelt det, smi det, og dra til det ryker.', a => a.aapneAtom()],
-    ['sand', 'Sandslottet', 'Bygg i sand med bøtter, spade og drypp. Så kommer floa. Hvor lenge står flagget?', a => a.aapneSand()],
-    ['fyrverk', 'Fyrverkeri', 'Tegn noe på himmelen, og se det gå av i den formen. Lagre showet som film.', a => a.aapneFyrverk()],
-    ['laat', 'Lag en låt', 'Tegn instrumentene selv. Formen og stoffet bestemmer tonen.', a => a.aapneLaat()],
-    ['dalkonsert', 'Dalen spiller', 'En konsert der byggverkene er instrumentene.', a => a.dalkonsert()],
-    ['lese', 'Les i dalen', 'Lofi og en lykt for hvert minutt mens du jobber.', a => a.leseokt()],
-    ['klangtun', 'Klangtunet', 'Spill med fingrene på klokker, glasstaver og en marimba.', a => a.klangtunet()],
-    ['dalen', 'Dalen', 'Alt du klarer, blir stående her. Hver dag kommer det et uvær.', a => a.aapneDalen()],
-    ['bolge', 'Bølgen', 'Slå på noe, og se slaget løpe gjennom det, titusen ganger saktere.', a => a.aapneBolge()],
-    ['elv', 'Lastens vei', 'Se lasten renne som en elv, helt ned til støttene.', forsok('elv')],
-    ['bjeller', 'Bjelleklang', 'En sprettball som spiller på glasstaver.', a => a.spillBjeller()]]],
-  ['lag', 'Lag noe selv', [
-    ['benk', 'Fri benk', 'Tomt bord og elleve stoffer, med motorer, magneter, vind og sjø.', a => a.ui.visBenk()],
-    ['navn', 'Navnet ditt som bru', 'Skriv et ord, og se hvor mye det tåler.', a => a.ordbru()],
-    ['heng', 'Heng den, snu den', 'Heng en kjetting fra taket. I speilet blir den en perfekt bue.', a => a.hengDen()],
-    ['bilde', 'Fra et bilde', 'Ta bilde av en tegning på papir. Strekene blir til stoff.', a => a.ui.visFotostart()],
-    ['beist', 'Strandbeistet', 'Slipp det, så går det av seg selv.', forsok('beist')]]],
+    ['regn', 'Regn først', 'Regn ut svaret på papir, og la bordet måle om det stemmer.', a => a.regn()]]]] : []),
 ];
 // Forsøkene som allerede har et stort bilde, tas ikke med en gang til
 const STORE = new Set(['bane', 'krasj', 'kjede', 'elv', 'bjeller', 'navn', 'heng', 'beist', 'krok']);

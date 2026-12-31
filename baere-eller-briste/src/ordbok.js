@@ -1,5 +1,6 @@
 // Ordboka: hvert fagord har én forklaring og én liten tegning som beveger seg. I tekstene blir ordene til noe du kan trykke på.
 // Tegningene er 240 × 104 og bruker de samme fargene som ellers: oransje er strekk, blått er trykk, og messing er last.
+import { SKOLE } from './valg.js';
 import { h } from './ui.js';
 
 const PI = Math.PI, B = 240, H = 104, klem = (v, a, b) => Math.max(a, Math.min(b, v)), puls = (t, p = 3) => .5 - .5 * Math.cos(2 * PI * t / p), myk = u => (u = klem(u, 0, 1)) * u * (3 - 2 * u);
@@ -95,7 +96,7 @@ export class Ordbok {
   _ord(o, tekst) { const e = h('button.ord', { 'data-ord': o.id, 'aria-haspopup': 'dialog', onclick: q => { q.preventDefault(); q.stopPropagation(); this.vis(o, e); } }, tekst); return e; }
   visId(id, ved) { this.vis(ORD.find(o => o.id === id), ved); }
   vis(o, ved) {
-    const igjen = this.ved === ved && this.el; this.lukk(); if (igjen) return; this.ved = ved; const e = this.el = h('div#ordkort.ordforklaring', { role: 'dialog', 'aria-label': o.navn }, ordbilde(o), h('div', {}, h('h3', {}, o.navn), h('p', {}, o.t), h('div.ordveier', {}, o.vei && h('button.lenke', { onclick: () => { this.lukk(); o.vei[1](this.app); } }, o.vei[0]), h('button.lenke', { onclick: () => { this.lukk(); this.alle(o.id); } }, 'Alle ordene')))); document.body.append(e); ved.setAttribute('aria-expanded', 'true');
+    const igjen = this.ved === ved && this.el; this.lukk(); if (igjen) return; this.ved = ved; const e = this.el = h('div#ordkort.ordforklaring', { role: 'dialog', 'aria-label': o.navn }, ordbilde(o), h('div', {}, h('h3', {}, o.navn), h('p', {}, o.t), h('div.ordveier', {}, o.vei && (SKOLE || !/aapneMoment|aapneSnitt|aapneFagverk|regnEgen/.test(String(o.vei[1]))) && h('button.lenke', { onclick: () => { this.lukk(); o.vei[1](this.app); } }, o.vei[0]), h('button.lenke', { onclick: () => { this.lukk(); this.alle(o.id); } }, 'Alle ordene')))); document.body.append(e); ved.setAttribute('aria-expanded', 'true');
     const r = ved.getBoundingClientRect(), b = e.offsetWidth, hh = e.offsetHeight, over = r.top - hh - 8, pl = ved.closest('#regn, #skuff, #slutt, #snittpanel')?.getBoundingClientRect().left || 0, stripe = ved.matches('.stripe'), ved_ = pl > b + 24 || stripe; /* ved siden av panelet når det er plass, så teksten fortsatt kan leses */ e.style.left = `${stripe ? Math.max(8, r.right - b - 76) : ved_ ? pl - b - 12 : klem(r.left + r.width / 2 - b / 2, 8, innerWidth - b - 8)}px`; e.style.top = `${klem(stripe ? r.top + 30 : ved_ ? r.top - 24 : over > 8 ? over : r.bottom + 8, 8, Math.max(8, innerHeight - hh - 8))}px`; e.tabIndex = -1; e.focus({ preventScroll: true }); this.app.lyd?.klikk?.('velg');
   }
   lukk(tilbake) { if (!this.el) return; this.el.remove(); this.el = null; this.ved?.removeAttribute('aria-expanded'); if (tilbake && this.ved?.isConnected) this.ved.focus({ preventScroll: true }); this.ved = null; }

@@ -1,5 +1,6 @@
 // Dalen på skjermen: alt du har klart, står i samme landskap om vinteren, og folk går forbi og ser.
 // Hvert byggverk er sin egen lille verden (dalen.js), tegnet av den samme tegneren som bordet og klippet ut langs kanten.
+import { SKOLE } from './valg.js';
 import { Elv } from './elv.js';
 import { Hus, iDalen, uvaer, terning, dagsnr, gangvei } from './dalen.js';
 import { Fjord, SkipHus, iFjorden, skipsramme, bolge, VANN } from './fjorden.js';
@@ -23,7 +24,7 @@ const LYS = ['#f3e2a4', '#f0a93c', '#d8476a', '#7a49c4', '#3a7fe0', '#35c4a4', '
 export class Dalen {
   // visning: hele dalen satt opp på forhånd, bare til å se og høre på. spill: begynn med en konsert
   constructor(app, { visning = false, spill = false, laat = null, lese = false } = {}) {
-    Object.assign(this, { app, visning, vilSpille: spill, bane: true, mat: 'gran', h: 1, lodd: [], tid: 0, status: 'ro', valgt: null, dra: null, fart: 0, sno: 0, front: null, _sprite: {} }); this.ork = new Orkester(this); this.laatd = this.laatinn = laat; this.spiller = false; const bru = !visning && !spill && !lese && Array.isArray(app.innst?.ovebru) ? app.innst.ovebru : []; this.juv = !visning && !spill && !lese && (bru.length || app.innst?.ove?.length) ? new Juv(this, bru.filter(s => s && typeof s === 'object'), app.innst?.dalbru || 0) : null; this.vedBru = false; this.dag = uvaer(); this.sist = !visning && app.innst?.dalen?.dag === this.dag.dag ? app.innst.dalen : null; this._legg(); this.lese = lese ? new Leseokt(this) : null; const n = Math.floor(app.innst?.lest?.n || 0); this.lykter = !visning && n > 0 ? faste(n, this.land, this.tomter.filter(q => !q.skip).map(q => q.x)) : [];
+    Object.assign(this, { app, visning, vilSpille: spill, bane: true, mat: 'gran', h: 1, lodd: [], tid: 0, status: 'ro', valgt: null, dra: null, fart: 0, sno: 0, front: null, _sprite: {} }); this.ork = new Orkester(this); this.laatd = this.laatinn = laat; this.spiller = false; const bru = SKOLE && !visning && !spill && !lese && Array.isArray(app.innst?.ovebru) ? app.innst.ovebru : []; this.juv = !visning && !spill && !lese && (bru.length || app.innst?.ove?.length) ? new Juv(this, bru.filter(s => s && typeof s === 'object'), app.innst?.dalbru || 0) : null; this.vedBru = false; this.dag = uvaer(); this.sist = !visning && app.innst?.dalen?.dag === this.dag.dag ? app.innst.dalen : null; this._legg(); this.lese = lese ? new Leseokt(this) : null; const n = Math.floor(app.innst?.lest?.n || 0); this.lykter = !visning && n > 0 ? faste(n, this.land, this.tomter.filter(q => !q.skip).map(q => q.x)) : [];
   }
   _f(o) { return this.visning ? { stjerner: 3 } : this.app.framgang[o.id]; }
   _navn(q) { return q.navn || this.app.tone(q.o.navn); }
