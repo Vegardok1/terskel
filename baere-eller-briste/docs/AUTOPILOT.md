@@ -40,6 +40,8 @@ Dette stiller Claude seg selv hver gang en runde er ferdig. Promptet får lov ti
 
 **Lærdom 7:** Når teksten sier «kutt snora», må det virke på alle måtene folk kommer til å gjøre det på: trykk, drag og rett snitt. Prøv hver oppfordring i teksten bokstavelig.
 
+**Lærdom 8:** En robot som tegner perfekt, sier ingenting om hvor vanskelig noe er. `node test/menneske.mjs 31,32,33` spiller «Ut på tur» som fire slags folk som skjelver, bommer og bruker tid. Mål: en nybegynner kommer 30 til 80 m, en vanlig spiller rundt 100, en flink rundt 150, og ingen skal dø på samme sted hver gang. Kjør den når du endrer hindre, blekk eller fart.
+
 **6. Stopp i tide.** Stopp når dommeren ikke finner noe alvorlig og alle karakterene er 8 eller mer, og den neste ideen bare ville gjort appen større og ikke bedre. Si fra hva som ble gjort, og hva som er igjen.
 
 **Faste rammer:** Ingen deling med andre mennesker, ingen penger, ingen endringer på PC-en, ikke rør andre repoer enn `terskel`, ingen private opplysninger i koden. Ikke påstå at noe er testet hvis det ikke er det.
