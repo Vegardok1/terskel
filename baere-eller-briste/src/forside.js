@@ -17,6 +17,8 @@ export class Forside {
   }
   // Ny krok: han står i den igjen
   nullstill() { this.w = null; this.feste = null; this.fall = null; this.vink = this.t + 2.2; }
+  // Natta er framme før innstillingene. Når de kommer, får han på seg lua han har valgt
+  nylue() { const S = { __proto__: Turen.prototype }; Turen.prototype.konstruer.call(S, { innst: { tur: { lue: this.app.innst?.tur?.lue } }, ro: true, view: this.S.V, ui: {}, lyd: null }); this.lue = S.lue; }
   av() { this.c.remove(); }
   // Hvor bakken er: like under loddet, og over knappene på telefon
   _bakke(V) { const { app } = this, knapp = app.smal ? document.getElementById('spill')?.getBoundingClientRect().top : 0, lodd = V.h / 2 + V.cy * V.k + .012 * V.k; return knapp > 200 ? Math.max(knapp - 26, Math.min(lodd, knapp - 14)) : Math.min(V.h * .955, Math.max(lodd, V.h * .86)); }
