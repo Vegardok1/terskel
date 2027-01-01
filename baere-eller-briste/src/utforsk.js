@@ -6,11 +6,12 @@ import { h } from './ui.js';
 
 const forsok = id => a => a.kjorForsok(id), oppdrag = id => a => a.startOppdrag(a.oppdragene.find(o => o.id === id));
 // De åtte det er best å begynne med. Resten ligger bak én knapp
-export const BEST = { tur: 'Han går av seg selv. Tegn veien foran ham.', sand: 'Bygg før floa kommer.', fyrverk: 'Tegn en form, og se den gå av.', duell: 'To bygger om kapp. Hvem mister lasten først?', bane: 'Tegn en bane, og kjør den.', krasj: 'Bygg noe som tar av for støtet.', laat: 'Tegn instrumentene, og spill på dem.', oppdrag: 'Små byggenøtter, og en ny hver dag.' };
+export const BEST = { tur: 'Han går av seg selv. Tegn veien foran ham.', parade: 'Mus, elefant og måne. Hvem blir for tung?', sand: 'Bygg før floa kommer.', fyrverk: 'Tegn en form, og se den gå av.', duell: 'To bygger om kapp. Hvem mister lasten først?', bane: 'Tegn en bane, og kjør den.', laat: 'Tegn instrumentene, og spill på dem.', oppdrag: 'Små byggenøtter, og en ny hver dag.' };
 // [bilde, navn, hva du gjør, åpne]
 export const GRUPPER = [
   ['spill', 'Spill', [
     ['tur', 'Ut på tur', 'Han går av seg selv, og du tegner veien foran ham. 24 etapper, og en ny løype hver dag.', a => a.aapneTur()],
+    ['parade', 'Paraden', 'Tegn en bro, og slipp dem løs. Mus, elg, bil, elefant og måne går over til den ryker.', a => a.aapneParade()],
     ['oppdrag', 'Oppdrag', a => `Bygg noe som holder, med så lite stoff som mulig. ${a.oppdragene?.length || 39} av dem, og ett nytt hver dag.`, a => a.ui.visKart()],
     ['sand', 'Sandslottet', 'Bygg i sand med bøtter, spade og drypp. Så kommer floa. Hvor lenge står flagget?', a => a.aapneSand()],
     ['bane', 'Berg-og-dal-banen', 'Tegn en bane i én strek, og kjør den. Fargen på skinna er kraften i setet.', a => a.aapneBane()],

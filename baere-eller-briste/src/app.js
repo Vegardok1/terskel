@@ -197,6 +197,9 @@ class App {
   async aapneTur() {
     const m = await hent('./turvis.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 2, t: 1, mat: 'staal' }), H = new m.Turen(this); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.heng = H; H.panel(); this.velgVerktoy('hand', true); H._kamera(9); this.rordBilde(1200);
   }
+  async aapneParade() {
+    const m = await hent('./paradevis.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 2, t: 1, mat: 'staal' }), H = new m.Paraden(this); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.heng = H; H.panel(); this.velgVerktoy('hand', true); H._kamera(); this.rordBilde(1200);
+  }
   async aapneAtom() {
     const m = await hent('./atomvis.js'); if (!m) return; this.ui.lukk(); this.oppdrag = null; this.lukkAapning(); const w = new World({ bredde: 2, t: 1, mat: 'staal' }), H = new m.Atomsmie(this); this._nyScene(w, { ramme: H.ramme(), side: 'heng' }); this.heng = H; H.panel(); this.velgVerktoy('hand', true); this.tilpass(true); this.rordBilde(1200);
   }
