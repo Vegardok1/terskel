@@ -12,7 +12,7 @@ export class Reserve {
   draw(w, v, o = {}) {
     const { x, canvas: c } = this, d = v.dpr || 1, B = Math.round(v.w * d), H = Math.round(v.h * d); if (c.width !== B || c.height !== H) { c.width = B; c.height = H; } const L = slipper(o.filter ?? 0), lys = L > .3, k = v.k;
     x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = rgb([.05 + .91 * L, .043 + .9 * L, .036 + .88 * L]); x.fillRect(0, 0, v.w, v.h); const s = 10 ** -Math.floor(Math.log10(k / 9)); x.strokeStyle = lys ? 'rgba(60,40,10,.10)' : 'rgba(255,225,170,.06)'; x.lineWidth = 1; x.beginPath();
-    for (let a = Math.ceil((v.cx - v.w / 2 / k) / s) * s; a < v.cx + v.w / 2 / k; a += s) { const X = v.w / 2 + (a - v.cx) * k; x.moveTo(X, 0); x.lineTo(X, v.h); } for (let a = Math.ceil((v.cy - v.h / 2 / k) / s) * s; a < v.cy + v.h / 2 / k; a += s) { const Y = v.h / 2 - (a - v.cy) * k; x.moveTo(0, Y); x.lineTo(v.w, Y); } x.stroke();
+    for (let a = Math.ceil((v.cx - v.w / 2 / k) / s) * s; a < v.cx + v.w / 2 / k; a += s) { const X = v.w / 2 + (a - v.cx) * k; x.moveTo(X, 0); x.lineTo(X, v.h); } for (let a = Math.ceil((v.cy - v.h / 2 / k) / s) * s; a < v.cy + v.h / 2 / k; a += s) { const Y = v.h / 2 - (a - v.cy) * k; x.moveTo(0, Y); x.lineTo(v.w, Y); } if (!o.utenruter) x.stroke(); /* vinternatta har ingen ruter */
     for (const t of w.ting) {
       x.save(); const f = t.vis || { x: 0, y: 0, a: 0 }; x.translate(v.w / 2 + (t.x + f.x - v.cx) * k, v.h / 2 - (t.y + f.y - v.cy) * k); x.scale(k, -k); x.rotate(t.a + f.a);
       if (t.fem && t.s) {
