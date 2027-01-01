@@ -39,7 +39,7 @@ function krokform(x, y, R, b, skaft) {
 // Åpningen: en krok med et lodd som gynger
 export function aapning() {
   const w = new World({ bredde: .8, t: .01, mat: 'akryl' }), R = .1, y = .29, k = w.add({ type: 'del', flate: krokform(0, y, R, .05, .07), mat: 'akryl' }); w.join({ type: 'bolt', x: 0, y: y + R * 1.62 + .07 });
-  const l = w.add({ type: 'lodd', x: 0, y: .002, kg: 100, str: .05 }); w.join({ type: 'tau', a: [0, y - R - .006], b: [0, .002 + .094] }); l.pb.setLinearVelocity({ x: .24 * w.S, y: 0 }); k.merke = 'krok'; l.merke = 'lodd'; return w;
+  const l = w.add({ type: 'lodd', x: 0, y: .002, kg: 100, str: .05 }); w.join({ type: 'tau', a: [0, y - R - .006], b: [0, .002 + .094] }); l.pb.setLinearVelocity({ x: .24 * w.S, y: 0 }); k.merke = 'krok'; l.merke = 'lodd'; w.handkraft *= 2.2; /* den skal ryke samme hvor på kroken du tar tak */ return w;
 }
 export const AAPNINGSRAMME = [-.17, 0, .17, .555];
 

@@ -418,6 +418,7 @@ Det som åpnes herfra, husker hvor du var (`ui.fra`, eller `heng.fra`), så krys
 - `_dekk` finner veien gjestene går på. En stav som står på veien, går de tvers forbi. `_sperret` sier fra når det er for bratt.
 - `paradevis.js` arver skjermen fra `Turen` og går gjennom `app.heng` som de andre skjermbildene (`dekker`). Rekorden ligger i `innst.parade`.
 - En strek som går inn i fjellet, stopper i veggen (`_til_veggen`). Etter et brudd slipper alt som bare holdes i den ene enden (`_holde`), og veien under den som faller, kuttes i biter (`_knus`).
+- Steder kan ha `bunn`, `stein`, `tak`, `dy`, `flak` med `vann` (mykt opplager, `MYKT`) og `taarn` (knagger i toppen). Forskyvningene i `fem.solve` er uten E og tykkelse, og det må mykheten også være.
 - `start(fra)` begynner med gjest nummer `fra`. `paradevis.js` bruker det når broen er den samme som sist, pluss noe nytt.
 - `paradefilm.js` spiller den samme broen en gang til i en egen `Paraden` på 360 x 640, og tar den opp med MediaRecorder. Den lagrer ingenting i innstillingene.
 - Endrer du vekt, blekk eller bredde: kjør `node test/parade.mjs tall`. Den sjekker at én strek stopper ved bilen, og at månen går an på alle steder.
