@@ -42,7 +42,7 @@ export class Parade {
     const g = sted.gap * H / 2, y2 = (sted.dy || 0) * H; this.xa = -g; this.xb = g; this.bunn = sted.bunn ? -sted.bunn * H : null; this.grunn = [{ x0: -30 * H, x1: -g, y: 0 }, { x0: g, x1: 30 * H, y: y2 }]; if (sted.stein) { const [x, y, b] = sted.stein; this.grunn.push({ x0: (x - b / 2) * H, x1: (x + b / 2) * H, y: y * H, smal: true }); } if (this.bunn !== null) this.grunn.push({ x0: -g, x1: g, y: this.bunn, gulv: true }); if (sted.tak) { const [x, y] = sted.tak; this.grunn.push({ x0: (x - 1.1) * H, x1: (x + 1.1) * H, y: y * H, tak: true }); }
     this.grunn.forEach((b, i) => { b.nr = i * 3 + 1; const a = b.tak ? b.y : b.y - 12 * H, c = b.tak ? b.y + 12 * H : b.y; b.flate = [[b.x0, a], [b.x1, a], [b.x1, c], [b.x0, c]]; b.t = w.add({ type: 'fast', flate: [b.flate], mu: .9 }); b.t.laast = b.t.gjemt = 1; }); this.bakke = this.grunn.filter(b => !b.gulv && !b.tak).map(b => ({ ...b, yb: b.y })); this.tank = sted.blekk; for (const P of streker) this.streker.push(P.map(p => [...p])); this._bygg();
   }
-  get blekk() { return this.tank - this.streker.reduce((a, P) => a + lengde(P), 0); }
+  get blekk() { return Math.max(0, this.tank - this.streker.reduce((a, P) => a + lengde(P), 0)); }
 
   // ---------- tegningen ----------
   // Nærmeste sted på det som alt er tegnet, eller på noe som står fast. Endene går foran midten av en strek
@@ -54,7 +54,7 @@ export class Parade {
   legg(P) {
     if (this.status !== 'bygger' || P.length < 2) return null; let L = lengde(P); const a = P[0], b = P.at(-1), c = hyp(b[0] - a[0], b[1] - a[1]) / H; if (L < .25) return null; let avvik = 0; if (c > .2) for (const p of P) avvik = Math.max(avvik, Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / (c * H * H)); const rett = c > .2 && avvik < Math.max(.13, .07 * c); let Q = rett ? [[a[0], a[1]], [b[0], b[1]]] : forenkle(P.map(p => [p[0], p[1]]), .02 * H);
     for (const i of [0, Q.length - 1]) { const q = this._fest_til(Q[i][0], Q[i][1]); if (!q) continue; const dx = q[0] - Q[i][0], dy = q[1] - Q[i][1], n = Q.length; Q = rett ? Q.map((p, j) => (j === i ? q : p)) : Q.map((p, j) => { const u = Math.max(0, 1 - Math.abs(j - i) / (n * .5)); return [p[0] + dx * u, p[1] + dy * u]; }); } // en bue følger mykt med når enden fester seg
-    if (rett) Q = this._ved_siden(Q, P); L = lengde(Q); if (L < .25) return null; const rest = this.blekk; if (L > rest + 1e-6) { if (rest < .25) return null; Q = kutt(Q, rest); } this.streker.push(Q); this._bygg(); return Q;
+    if (rett) Q = this._ved_siden(Q, P); L = lengde(Q); if (L < .25) return null; const rest = this.blekk; if (rest < .25 && L > rest) return null; if (L > rest + .35 /* mangler det bare en fingerbredd, skal ikke søylen henge i lufta */) { Q = kutt(Q, rest); } this.streker.push(Q); this._bygg(); return Q;
   }
   // Tegner du en rett strek oppå en som er der, legger den seg inntil, så broen blir tykkere
   _ved_siden(Q, P) {
