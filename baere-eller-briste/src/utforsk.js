@@ -11,7 +11,7 @@ export const BEST = { tur: 'Han går av seg selv. Tegn veien foran ham.', parade
 export const GRUPPER = [
   ['spill', 'Spill', [
     ['tur', 'Ut på tur', 'Han går av seg selv, og du tegner veien foran ham. 24 etapper, og en ny løype hver dag.', a => a.aapneTur()],
-    ['parade', 'Paraden', 'Tegn en bro, og slipp dem løs. Mus, elg, bil, elefant og måne går over til den ryker.', a => a.aapneParade()],
+    ['parade', 'Bygg bro', 'Tegn en bro, og slipp dem løs. Mus, elg, bil, elefant og måne går over til den ryker.', a => a.aapneParade()],
     ['oppdrag', 'Oppdrag', a => `Bygg noe som holder, med så lite stoff som mulig. ${a.oppdragene?.length || 39} av dem, og ett nytt hver dag.`, a => a.ui.visKart()],
     ['sand', 'Sandslottet', 'Bygg i sand med bøtter, spade og drypp. Så kommer floa. Hvor lenge står flagget?', a => a.aapneSand()],
     ['bane', 'Berg-og-dal-banen', 'Tegn en bane i én strek, og kjør den. Fargen på skinna er kraften i setet.', a => a.aapneBane()],
