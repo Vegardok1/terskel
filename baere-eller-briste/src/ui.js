@@ -418,6 +418,7 @@ export class Ui {
 
   // ---------- korte beskjeder ----------
   visKort(o) { // { slag, tittel, tekst, knapper: [[navn, fn, hoved]], tid }
+    if (o?.knapper && this.app.oppdrag && !this.app.fag && !this.app.regnO) o = { ...o, knapper: o.knapper.map(k => (k && { 'Spol tilbake': 1, 'Se igjen': 1 }[k[0]] ? [k[0] === 'Se igjen' ? 'Sakte film' : 'Prøv igjen', ...k.slice(1)] : k)) };
     const e = this.kort; clearTimeout(this._kt); this._hjelpen = false; if (!o) { e.hidden = true; this._kid = null; return; } e.hidden = false; e.className = o.slag || ''; if (this.app.side === 'aapning') { const t = document.getElementById('begynn')?.getBoundingClientRect().top; if (t > 0) document.body.style.setProperty('--begynn', `${Math.round(innerHeight - t)}px`); } /* på telefon legger beskjeden seg over knappen, ikke oppå den */ this._kid = o.id || null; this.kortT = h('span', {}, this.app.tone(o.tekst) || ''); fyll(e, h('div', {}, o.tittel && h('strong', {}, o.tittel), o.tittel && ' ', this.kortT, this.mer = h('p.mer', { hidden: true })), h('div.knapper', {}, ...(o.knapper || []).map(([n, f, k]) => h('button', { class: k || '', onclick: f }, n)), !o.tid && knapp('Lukk', 'lukk', () => this.visKort(null), { str: 18 }))); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; if (o.tid) this._kt = setTimeout(() => this.visKort(null), o.tid);
   }
   si(tekst, tid = 2600) { this.visKort({ slag: 'info', tekst, tid }); }
