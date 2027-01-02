@@ -423,6 +423,10 @@ Det som åpnes herfra, husker hvor du var (`ui.fra`, eller `heng.fra`), så krys
 - `paradefilm.js` spiller den samme broen en gang til i en egen `Paraden` på 360 x 640, og tar den opp med MediaRecorder. Den lagrer ingenting i innstillingene.
 - Endrer du vekt, blekk eller bredde: kjør `node test/parade.mjs tall`. Den sjekker at én strek stopper ved bilen, og at månen går an på alle steder.
 
+## Film (`src/paradefilm.js` og `src/turfilm.js`)
+- `filmvindu(par, F, filnavn, tittel)` viser og tar opp en film. `F` er et spill på en egen skjerm (`skjermfor`) med `steg(dt)`, `bilde(x)`, `andel` og `ferdig`. `par` får `par.film` så lenge vinduet er åpent, og `tilbake()` lukker det.
+- «Ut på tur» skriver ned alt som gjøres (`skrivned(T)` i `tur.js`), og filmen spiller det om igjen. Derfor må `Tur` gi samme svar hver gang: ikke bruk `Math.random()`, klokka eller lagrede svar fra andre spill der. `World.tilf` slår på det samme i fysikken (faste sprekker, fast antall deler per steg, ingen deling mellom nesten like former). `node test/tur.mjs tall` prøver det.
+
 ## Musikken (`src/musikk.js`)
 `Musikk(lyd)` spiller bakgrunnsmusikken på åpningsbildet: seksten takter i D-dur på 76 slag i minuttet, satt sammen note for note, så det er ingen lydfil. `start()` og `stopp()` toner inn og ut, og alt går gjennom `lyd.master`, så lydstyrken og «Lyd» gjelder også her. `app._musikk()` bestemmer om den skal gå: bare på åpningsbildet, bare etter det første trykket (nettleseren slipper ingen lyd før det), og bare når `innst.musikk` ikke er `false`.
 `Musikk(lyd, { stil, maal })` har to stiler: `hjem` (åpningsbildet) og `dalen` (58 slag i minuttet, klokkespill, uten trommer, med vind). `maal()` gir hvor spent det er akkurat nå, fra 0 til 1. Ti ganger i sekundet følger `_foelg()` etter: lysere flate, en kvint som skjelver, og flere sekstendedeler på `_tre` og `_staal` i den akkorden som spilles. Ved 0 er ingenting av dette med. `brudd()` demper alt et øyeblikk. `lyd.stemt` gjør at strengen fra kroken faller på toner i D-dur pentatont, til den er rett ved bruddet. `app._musikk()` bestemmer hvilken som spiller, og kalles når scenen byttes.
